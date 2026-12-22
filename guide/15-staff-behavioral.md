@@ -1,0 +1,228 @@
+# 15. Staff-level behavioral and leadership
+
+**After this chapter you can:** tell eight true stories that prove staff scope, and handle follow-up questions.
+
+```mermaid
+mindmap
+  root((Behavioral))
+    Stories
+      Impact
+      Conflict
+      Failure
+    Shape
+      STAR
+      Reflection
+      Reach
+    Influence
+      Listen
+      Proof
+      Adoption
+```
+
+> [!TIP]
+> **Remember:** What I did, what it cost, what changed, who else benefited.
+
+This round often decides the *level*. A strong technical result with senior-size stories usually ends in a senior offer.
+
+## What is being tested
+
+| Signal | Weak | Strong |
+|---|---|---|
+| Scope | "My team's suite" | "Six teams changed how they release" |
+| Problem finding | "I was asked to..." | "I noticed, measured, and proposed..." |
+| Influence | "I told them to" | "They were against it because..., so I..." |
+| Judgment | One option | Options, choice, what it cost |
+| Results | "It went better" | "42 minutes to 11, over 3 months" |
+| Honesty | "I work too hard" | A real mistake, and what changed afterwards |
+| Growing others | "I helped people" | "She now leads that area" |
+
+## Structure: STAR plus two
+
+```mermaid
+pie title Where your speaking time goes
+  "Situation" : 15
+  "Task" : 10
+  "Action" : 50
+  "Result" : 15
+  "Reflection" : 10
+```
+
+- **Situation** (15%): context and why it mattered.
+- **Task** (10%): your responsibility.
+- **Action** (50%): what *you* did, the options, resistance and choice.
+- **Result** (15%): numbers and lasting change.
+- **Reflection** (10%): what you would do differently.
+- **Reach:** who else benefited.
+
+Two to three minutes. Then stop and let them ask. Say "I" for your own actions and "we" for the team's.
+
+## Example (invented, to show the level)
+
+> **Situation.** Our 14 teams shared one end-to-end suite. It took 70 minutes, and about one build in three failed for no real reason. People had started merging on red.
+>
+> **Task.** Nobody owned it. I was on the payments team, but I proposed to my manager and two directors that I take it on for a quarter.
+>
+> **Action.** First I collected four weeks of results. It turned out that 6% of the tests caused 80% of the false failures, mostly through shared accounts. I had three options: rewrite, buy a service, or repair. A rewrite was popular, but it would have copied the data problem, so I argued for repair and showed the numbers. Two teams refused quarantine, because they feared losing coverage. I sat with them, we agreed on which journeys could never be quarantined, and on a two-week limit for the rest. I built the data-isolation fixture and paired with one engineer per team, so that they made the changes themselves.
+>
+> **Result.** After three months: 18 minutes, and false failures below 2%. Merging on red stopped. The quarantine rule became an engineering standard.
+>
+> **Reflection.** I waited too long to involve the two sceptical teams. Now I speak to the likely opponents first.
+
+Use the shape with *your* facts. **Never invent experience.** Follow-ups go three levels deep, and references are checked.
+
+## In depth: one story, before and after
+
+**First version, as most people tell it:**
+
+> "Our tests were very flaky, so we decided to improve them. We introduced quarantine and better test data. It took some time, but in the end the pipeline was much more stable and everybody was happy."
+
+The interviewer's questions show what is missing:
+
+| Sentence | Question | What the answer adds |
+|---|---|---|
+| "very flaky" | How flaky? How do you know? | You measure |
+| "we decided" | Who? What did *you* do? | Your own part |
+| "introduced quarantine" | What else did you consider? | Judgment |
+| "it took some time" | What went wrong? | Honesty |
+| "everybody was happy" | Who was against it? | Influence |
+| "more stable" | From what to what? Is it still? | Result that lasts |
+
+Do this with each of your stories: write it down, let an agent ask after every sentence, and add the answers *in advance*. The example above shows the result.
+
+## In depth: how deep the follow-ups go
+
+A real chain for the example story. If you did the work yourself, all of these are easy. If you decorated the story, you fail at the third.
+
+1. *How did you measure false failures?* "Same commit, red and then green, over four weeks."
+2. *Couldn't a retry also hide a real bug?* "Yes. We looked at the 30 most frequent ones by hand. Four were product bugs."
+3. *What did you do with these four?* "Three were fixed within the sprint. The fourth was a rare race in the session handling, and it took a month to get it prioritized."
+4. *How did you get it prioritized?* "I counted support tickets with the same symptom. There were eleven."
+5. *What did the two sceptical teams say afterwards?* "One is now the strictest about deadlines. The other still thinks that two weeks is too short, and they have a point for tests that depend on the bank."
+
+Notice the last answer: not everything ended perfectly. **Small imperfections make a story believable.**
+
+## In depth: three difficult stories
+
+**Failure.** Bad: "I was too ambitious" (a disguised compliment), or "the team did not deliver" (blame). A good shape: *a decision that was mine → why it seemed right → the damage, with a number → what I did immediately → what I do differently since, with an example where that helped.* The last part is what counts: a lesson without a second case is only an intention.
+
+**Conflict.** The interviewer imagines being the other person. So describe their view so fairly that they would agree with it: "He was responsible for the date, and from his side I was the third person that week who wanted more time." Then: what you did to understand, what you changed in *your own* position, how it ended, and what the relationship is like now. If only the other one had to change, it is not a good conflict story.
+
+**Influence without authority.** The core is the moment when somebody says no. Prepare: *what exactly was the reason, and which of your actions addressed it?* "They were afraid of losing coverage, so I let them choose the tests that could never be quarantined." If you addressed a time problem with more arguments, you did not listen.
+
+## Under fire: follow-ups with spoken answers
+
+These are shapes. Fill them with your own facts.
+
+**"That sounds like your manager's idea."**
+"The goal was his. How to do it was mine: he had suggested buying a tool, and I showed with four weeks of data that the cause was our test data, which a tool wouldn't solve." If it *was* the manager's idea, say so and explain your part. This earns more than a claim that breaks.
+
+**"What would your worst critic say about you?"**
+"That I [a true thing]. She'd say it because of [a concrete situation]. I've changed [behavior]. I notice that it comes back when [situation], and then I [countermeasure]." Perfectionism is not an answer.
+
+**"Tell me about a time when you were wrong about something technical."**
+Choose something with weight. "I argued for [X] because [reason]. After [time] we saw [signal]. I'd underestimated [factor]. I said it openly in [place], and we [change]. Since then I ask [question] before such a decision." The interviewer looks at how quickly you noticed it, and whether you said it yourself.
+
+**"You have no example at this scale?"**
+"Not at this scale. The nearest is [story], with [n] teams. What I'd expect to be different here is [two real differences], and I'd deal with them by [step]." An honest gap plus thought beats an inflated story.
+
+**"What do you do when two directors want opposite things?"**
+"I try to get from the positions to the goals behind them. One wants the date, the other fewer incidents: these are often compatible with a smaller first release. I write down the options with the consequences for both, on one page, and ask them to decide together. I give a recommendation. What I don't do is tell each of them what they want to hear."
+
+## The eight stories you need
+
+1. **Biggest impact** across teams.
+2. **Influence without authority:** someone disagreed at first.
+3. **Conflict** with an engineer or manager.
+4. **Failure** that was truly yours.
+5. **Ambiguity:** no clear problem or owner.
+6. **Trade-off:** quality against a deadline.
+7. **Growing someone.**
+8. **Technical depth:** the hardest bug or design.
+
+Good extra: something you *stopped* or decided not to build.
+
+One story can answer several questions. Map them in `stories/story-bank.md`.
+
+## If your scope feels too small
+
+You may have more than you think:
+
+- Did another team copy your pipeline, template or framework?
+- Did you change a rule or standard?
+- Did a leader use your data for a decision?
+- Did you teach a skill that spread, such as agents?
+
+If a story is really missing, create it now: write a one-page proposal for a cross-team problem at your present job, get two teams to agree, measure before and after. Four weeks are enough for a small, true story.
+
+## Influence toolkit
+
+```mermaid
+flowchart LR
+  N["Someone says no"]:::bad --> U["Understand why"]:::key --> D["Data in their terms"]:::sys --> P["Small proof, one team"]:::sys --> E["Make adoption cheap"]:::sys --> S["It spreads"]:::good
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef bad fill:#ffe0e0,stroke:#c92a2a,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
+1. **Understand the no.** Time, risk, ownership or trust?
+2. **Data**, in their terms: hours lost, incidents, delay.
+3. **Small proof** with one willing team.
+4. **Talk one-to-one first.** No surprises in the big meeting.
+5. **Write it down:** problem, options, recommendation, cost, how to undo it.
+6. **Make adoption cheap.** Do the first migration for them.
+7. **Disagree and commit**, unless it concerns safety or ethics.
+8. **Escalate** the decision together, not against a person.
+
+## Writing a test strategy or proposal
+
+One or two pages: problem with data, goals and non-goals, options with trade-offs, recommendation, rollout, risks, measures, decision needed and by when. Practice by writing one for your current company, without confidential details in anything you share.
+
+## Your first 90 days
+
+```mermaid
+flowchart LR
+  A["Days 1-30<br/>LEARN + measure"]:::sys --> B["Days 31-60<br/>PROVE: one visible fix"]:::key --> C["Days 61-90<br/>DIRECT: 6-12 month plan"]:::good
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef bad fill:#ffe0e0,stroke:#c92a2a,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
+- **Days 1-30, learn:** talk with 15 people, read incidents, ship a small fix, measure suite duration, flakiness, lead time and escapes.
+- **Days 31-60, prove:** fix one visible pain with one team. Share a short written assessment.
+- **Days 61-90, direct:** propose a 6-12 month plan with priorities, owners, measures and a list of things not to do.
+
+Do not arrive with "at my last company we...". Learn why things are as they are.
+
+## Common questions, and what is behind them
+
+| Question | Listening for |
+|---|---|
+| Tell me about a conflict | Respect, facts, a relationship that survived |
+| A decision you disagreed with | Courage, then commitment |
+| Your biggest failure | Ownership without excuses, changed behavior |
+| Quality against speed | Risk thinking, not dogma |
+| How do you set priorities? | A method and saying no |
+| An underperforming colleague | Direct, private, kind, clear next step |
+| How do you raise quality across 20 teams? | System thinking, not heroics |
+| Why are you leaving? | Looking forward, no blame |
+
+**"Developers don't write tests. What do you do?"** Find the reason first: too slow, too hard, no time, no skill, or not valued? Pick one team, remove the largest obstacle, pair on real work, agree on a definition of done, show results. Rules come after it is easy.
+
+**"Should there be a separate QA team?"** It depends on risk, regulation and maturity. My default: teams own quality, a small platform group provides tools, and specialists help in high-risk areas. Moving there takes time and training.
+
+**"You find that the release process cannot catch a class of bug, but leaders do not care."** Turn it into cost: past incidents, probability and exposure. Offer a cheap first step. If they accept the risk knowingly, record it and set a trigger to review it.
+
+## Delivery
+
+- Record yourself. Cut the introduction: most people take 90 seconds to reach the action.
+- Prepare bullets, not a script.
+- Numbers you cannot share: use percentages or ranges.
+- If you do not remember, say so and estimate openly.
+
+## Check yourself
+
+1. Which story proves that you find problems rather than receive them?
+2. For each story, what would the person who disagreed say about it?
+3. Can you answer "what would you do differently?" for all eight?

@@ -1,0 +1,376 @@
+{
+  "stages": [
+    {
+      "stage": 1,
+      "title": "The role, and JavaScript/TypeScript from the ground up",
+      "gate": "You can draw the event loop from memory, predict every output in chapter 2 and its deep dive, and climb each ladder without notes.",
+      "tasks": [
+        {
+          "id": "w1-role",
+          "text": "Read guide/01-role-and-interviews.md"
+        },
+        {
+          "id": "w1-js",
+          "text": "Read guide/02-javascript-typescript.md and predict every output before reading it"
+        },
+        {
+          "id": "d-js",
+          "text": "Read guide/deep-01-runtime-and-types.md and climb its ladders aloud"
+        },
+        {
+          "id": "w1-stories",
+          "text": "Fill in raw facts for 4 stories in stories/story-bank.md"
+        },
+        {
+          "id": "w1-code",
+          "text": "Exercises: twoSum, isBalanced, longestUnique, groupAnagrams"
+        },
+        {
+          "id": "d-code1",
+          "text": "Exercises: debounce, promiseAll, deepEqual, EventBus"
+        },
+        {
+          "id": "w1-cards",
+          "text": "Cards: see every card in topics role and js"
+        }
+      ]
+    },
+    {
+      "stage": 2,
+      "title": "Algorithms and testing fundamentals",
+      "gate": "Given an unseen easy or medium problem, you name the pattern and its cost before coding. You can run CRAFT on any product without a template.",
+      "tasks": [
+        {
+          "id": "w2-dsa",
+          "text": "Read guide/03-algorithms.md"
+        },
+        {
+          "id": "d-dsa",
+          "text": "Read guide/deep-02-algorithm-reasoning.md"
+        },
+        {
+          "id": "w2-testing",
+          "text": "Read guide/04-testing-fundamentals.md"
+        },
+        {
+          "id": "d-testing",
+          "text": "Read guide/deep-03-test-strategy-cases.md; attempt each case before reading its answer"
+        },
+        {
+          "id": "w2-code",
+          "text": "Exercises: topK, mergeIntervals, binarySearch, reverseList"
+        },
+        {
+          "id": "d-code2",
+          "text": "Exercises: levelOrder, countIslands, courseOrder, coinChange, MinHeap"
+        },
+        {
+          "id": "d-code2b",
+          "text": "Redo every exercise so far from a blank file, explaining aloud"
+        },
+        {
+          "id": "w2-cards",
+          "text": "Cards: see every card in topics dsa and testing"
+        }
+      ]
+    },
+    {
+      "stage": 3,
+      "title": "UI automation and framework architecture",
+      "gate": "You can explain what happens inside a click, defend a framework design against 'why?' three times, and prove that a flake is fixed with numbers.",
+      "tasks": [
+        {
+          "id": "w3-ui",
+          "text": "Read guide/05-ui-automation.md"
+        },
+        {
+          "id": "d-ui",
+          "text": "Read guide/deep-04-browser-automation-internals.md"
+        },
+        {
+          "id": "w3-framework",
+          "text": "Read guide/06-framework-architecture.md"
+        },
+        {
+          "id": "d-flaky",
+          "text": "Read guide/deep-05-flakiness-and-statistics.md"
+        },
+        {
+          "id": "w3-code",
+          "text": "Exercises: retry, pollUntil, mapLimit, findFlaky, shardByDuration, runsToProveFix"
+        },
+        {
+          "id": "w3-lab",
+          "text": "Lab part 1: UI tests against the buggy shop (lab/README.md)"
+        },
+        {
+          "id": "w3-cards",
+          "text": "Cards: see every card in topics ui and framework"
+        }
+      ]
+    },
+    {
+      "stage": 4,
+      "title": "API, data and distributed systems",
+      "gate": "You found at least 6 of the 8 lab bugs yourself, can explain each failure mode of 'send a request twice', and scored 42 or more on exam 1.",
+      "tasks": [
+        {
+          "id": "w4-api",
+          "text": "Read guide/07-api-and-data-testing.md"
+        },
+        {
+          "id": "d-data",
+          "text": "Read guide/deep-06-data-and-distributed-systems.md"
+        },
+        {
+          "id": "w4-lab",
+          "text": "Lab part 2: API tests, find all 8 seeded bugs, then compare with lab/answers"
+        },
+        {
+          "id": "d-lab3",
+          "text": "Lab part 3: fix the bugs and make the suite parallel"
+        },
+        {
+          "id": "w4-code",
+          "text": "Exercises: LRUCache, TokenBucket, summarizeLog"
+        },
+        {
+          "id": "w4-exam",
+          "text": "Sit exams/exam-1.md closed book, then mark it and record the score"
+        },
+        {
+          "id": "w4-cards",
+          "text": "Cards: see every card in topic api"
+        }
+      ]
+    },
+    {
+      "stage": 5,
+      "title": "Delivery: CI/CD, Linux, containers, Kubernetes",
+      "gate": "You can draw a pipeline and defend each gate, and take 'the pod keeps restarting' to a root cause aloud.",
+      "tasks": [
+        {
+          "id": "w5-cicd",
+          "text": "Read guide/08-cicd-and-git.md"
+        },
+        {
+          "id": "w5-containers",
+          "text": "Read guide/09-linux-networking-containers.md"
+        },
+        {
+          "id": "d-platform",
+          "text": "Read guide/deep-07-delivery-and-containers.md"
+        },
+        {
+          "id": "d-ci",
+          "text": "Build: a CI workflow that runs the lab in shards and merges the reports"
+        },
+        {
+          "id": "w5-code",
+          "text": "Exercises: maxConcurrent, affectedPackages"
+        },
+        {
+          "id": "w5-cards",
+          "text": "Cards: see every card in topics cicd and containers"
+        }
+      ]
+    },
+    {
+      "stage": 6,
+      "title": "AWS and system design",
+      "gate": "You have built the small AWS project yourself, and scored mostly 3s and 4s on two different mock C prompts.",
+      "tasks": [
+        {
+          "id": "w6-aws",
+          "text": "Read guide/10-aws.md"
+        },
+        {
+          "id": "d-aws",
+          "text": "Read guide/deep-08-aws-in-practice.md"
+        },
+        {
+          "id": "d-awsbuild",
+          "text": "Build: the small AWS project at the end of chapter 10"
+        },
+        {
+          "id": "w6-design",
+          "text": "Read guide/11-system-design.md"
+        },
+        {
+          "id": "d-design",
+          "text": "Read guide/deep-09-system-design-worked.md; draw each design before reading it"
+        },
+        {
+          "id": "w6-mock",
+          "text": "Mock C twice, with different prompts (exams/mock-interviews.md)"
+        },
+        {
+          "id": "w6-cards",
+          "text": "Cards: see every card in topics aws and design"
+        }
+      ]
+    },
+    {
+      "stage": 7,
+      "title": "Reliability, security and AI",
+      "gate": "You can read a latency chart critically, defend an SLO, and explain how you would trust or reject an AI feature with evidence.",
+      "tasks": [
+        {
+          "id": "w7-perf",
+          "text": "Read guide/12-performance-reliability.md"
+        },
+        {
+          "id": "d-perf",
+          "text": "Read guide/deep-10-performance-and-incidents.md"
+        },
+        {
+          "id": "w7-security",
+          "text": "Read guide/13-security-a11y-mobile.md"
+        },
+        {
+          "id": "w7-ai",
+          "text": "Read guide/14-ai-engineering-and-testing.md"
+        },
+        {
+          "id": "d-ai",
+          "text": "Read guide/deep-11-agents-and-evals.md"
+        },
+        {
+          "id": "d-aibuild",
+          "text": "Build: a small version of the AI failure triage project, with an eval"
+        },
+        {
+          "id": "w7-mock",
+          "text": "Mocks: coding (A) and debugging (D)"
+        },
+        {
+          "id": "w7-cards",
+          "text": "Cards: see every card in topics perf, security and ai"
+        }
+      ]
+    },
+    {
+      "stage": 8,
+      "title": "Leadership and full rehearsal",
+      "gate": "Exam 2 at 50 or more, every mock mostly 3s and 4s, and 8 true stories that survive three follow-ups each.",
+      "tasks": [
+        {
+          "id": "w7-stories",
+          "text": "Read guide/15-staff-behavioral.md and finish 8 stories"
+        },
+        {
+          "id": "d-leadership",
+          "text": "Read guide/deep-12-staff-scenarios.md"
+        },
+        {
+          "id": "w5-resume",
+          "text": "Read guide/16-job-search.md and rewrite your resume"
+        },
+        {
+          "id": "w8-testdesign",
+          "text": "Mock: test strategy (B)"
+        },
+        {
+          "id": "w8-behavioral",
+          "text": "Mock: behavioral (E), answers spoken and recorded"
+        },
+        {
+          "id": "w8-exam",
+          "text": "Sit exams/exam-2.md closed book, then mark it and record the score"
+        },
+        {
+          "id": "w8-repair",
+          "text": "Relearn the three weakest topics in your progress view, then redo their ladders"
+        },
+        {
+          "id": "w8-cards",
+          "text": "Cards: at least 80% strong in every topic"
+        }
+      ]
+    },
+    {
+      "stage": "A",
+      "track": true,
+      "title": "Algorithms track for big tech (alongside stages 2-8)",
+      "gate": "You name the pattern of 9 in 10 unseen problems before coding, solve most unseen mediums in about 25 minutes while speaking, and score mostly 3s and 4s on three mock F sessions.",
+      "tasks": [
+        {
+          "id": "a-1",
+          "text": "Read guide/algo-01-big-tech-method.md and start an error log"
+        },
+        {
+          "id": "a-2",
+          "text": "Read guide/algo-02-arrays-strings.md"
+        },
+        {
+          "id": "a-2p",
+          "text": "Problems: maxArea, maxSubarray, productExceptSelf, longestConsecutive, subarraySum, insertInterval, rotateMatrix, spiralOrder"
+        },
+        {
+          "id": "a-2h",
+          "text": "Problems: threeSum, nextPermutation, trapRain, minWindow"
+        },
+        {
+          "id": "a-3",
+          "text": "Read guide/algo-03-lists-stacks-queues.md"
+        },
+        {
+          "id": "a-3p",
+          "text": "Problems: MinStack, decodeString, cycleStart, slidingWindowMax, reverseKGroup, calculate, largestRectangle"
+        },
+        {
+          "id": "a-4",
+          "text": "Read guide/algo-04-search-sort-heaps.md"
+        },
+        {
+          "id": "a-4p",
+          "text": "Problems: searchRotated, minSpeed, kthLargest, mergeKSorted, MedianFinder"
+        },
+        {
+          "id": "a-5",
+          "text": "Read guide/algo-05-trees-tries.md"
+        },
+        {
+          "id": "a-5p",
+          "text": "Problems: isValidBST, lowestCommonAncestor, Trie, buildTree, wordSearch, serialize, maxPathSum"
+        },
+        {
+          "id": "a-6",
+          "text": "Read guide/algo-06-graphs.md"
+        },
+        {
+          "id": "a-6p",
+          "text": "Problems: spreadTime, groupByShared, networkDelay, wordLadder, alienOrder"
+        },
+        {
+          "id": "a-7",
+          "text": "Read guide/algo-07-dynamic-programming.md"
+        },
+        {
+          "id": "a-7p",
+          "text": "Problems: robHouses, uniquePaths, wordBreak, longestIncreasing, canPartition, longestPalindrome, editDistance, longestCommon"
+        },
+        {
+          "id": "a-8",
+          "text": "Read guide/algo-08-backtracking-greedy-bits.md"
+        },
+        {
+          "id": "a-8p",
+          "text": "Problems: singleNumber, permutations, generateParens, combinationSum, minJumps, countQueens"
+        },
+        {
+          "id": "a-more",
+          "text": "Unseen problems: at least 6 from the \"More\" list of every chapter"
+        },
+        {
+          "id": "a-repeat",
+          "text": "Solve every hard problem again from blank, at least 10 days later"
+        },
+        {
+          "id": "a-mock",
+          "text": "Mock F three times, on different days"
+        }
+      ]
+    }
+  ]
+}

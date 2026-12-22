@@ -1,0 +1,260 @@
+# Deep dive 2. Algorithm reasoning
+
+> [!TIP]
+> **Remember:** do not memorize solutions. Find the repeated work, then choose the structure that removes it.
+
+## From brute force to better
+
+```mermaid
+flowchart TD
+  B["Write the brute force"]:::sys --> Q{"What is repeated?"}:::key
+  Q -->|"searching again"| H["Remember: Map, Set"]:::good
+  Q -->|"recounting a range"| W["Slide a window, or prefix sums"]:::good
+  Q -->|"finding the min or max again"| P["Heap, or monotonic stack"]:::good
+  Q -->|"same subproblem"| D["Cache: dynamic programming"]:::good
+  Q -->|"checking impossible options"| S["Sort, then skip; or prune"]:::good
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
+## Proving that code is right
+
+**Loop invariant:** a statement that is true before every iteration. For lower-bound search: *everything left of `low` is smaller than the target; everything from `high` on is at least the target.*
+
+1. True at the start: both regions are empty.
+2. Each step keeps it true.
+3. Each step makes the range smaller, so the loop ends.
+4. At the end `low === high`, so that position is the answer.
+
+Saying this for 20 seconds removes doubt about off-by-one errors.
+
+## Prefix sums
+
+Question: how many contiguous runs of days have exactly `k` failures?
+
+Let `prefix[i]` be the total up to day i. A run from j to i has sum `prefix[i] - prefix[j]`. So for each i, count earlier prefixes equal to `prefix[i] - k`.
+
+```ts
+function countRuns(failures: number[], k: number): number {
+  const seen = new Map([[0, 1]]); // the empty prefix
+  let sum = 0;
+  let count = 0;
+  for (const f of failures) {
+    sum += f;
+    count += seen.get(sum - k) ?? 0;
+    seen.set(sum, (seen.get(sum) ?? 0) + 1);
+  }
+  return count;
+}
+```
+
+Why not a sliding window? A window needs "growing makes the sum larger". Negative numbers break that; prefix sums still work. That is a favorite follow-up.
+
+## Monotonic stack
+
+Question: for each day, how many days until a warmer one? Keep a stack of days still waiting, with falling temperatures.
+
+```ts
+function daysUntilWarmer(t: number[]): number[] {
+  const out = new Array(t.length).fill(0);
+  const waiting: number[] = [];
+  for (let i = 0; i < t.length; i++) {
+    while (waiting.length && t[i] > t[waiting.at(-1)!]) {
+      const day = waiting.pop()!;
+      out[day] = i - day;
+    }
+    waiting.push(i);
+  }
+  return out;
+}
+```
+
+| Day | Temp | Stack before | Popped | Stack after |
+|---|---|---|---|---|
+| 0 | 70 | [] | - | [0] |
+| 1 | 68 | [0] | - | [0, 1] |
+| 2 | 75 | [0, 1] | 1, 0 | [2] |
+
+It is O(n) although there is a `while` inside a `for`: each day is pushed once and popped at most once. This is **amortized** analysis.
+
+## Binary search on the answer
+
+Question: 5 machines, tests with durations, order fixed. What is the smallest possible time limit per machine?
+
+You cannot search the list, but you can search the **answer**: if limit 60 works, 61 works too. The yes/no flips once.
+
+```ts
+function smallestLimit(ms: number[], machines: number): number {
+  const fits = (limit: number) => {
+    let used = 1;
+    let load = 0;
+    for (const t of ms) {
+      if (load + t > limit) { used++; load = 0; }
+      load += t;
+    }
+    return used <= machines;
+  };
+  let low = Math.max(...ms);                    // no test can be split
+  let high = ms.reduce((a, b) => a + b, 0);     // one machine does all
+  while (low < high) {
+    const mid = low + Math.floor((high - low) / 2);
+    if (fits(mid)) high = mid;
+    else low = mid + 1;
+  }
+  return low;
+}
+```
+
+O(n log S), where S is the total time. Signal words: "minimize the maximum" or "smallest value such that...".
+
+## Greedy: when may you trust it?
+
+A greedy algorithm takes the best local step and never goes back. Prove it with an **exchange argument**: take any best solution; swap in the greedy choice; show that it does not get worse.
+
+- *Most non-overlapping meetings:* always take the one that ends first. Swapping it for the first meeting of an optimal plan never causes a new overlap. **Correct.**
+- *Coins [1, 3, 4] for 6:* greedy gives 4+1+1, best is 3+3. **Wrong.**
+- *Longest-first sharding:* **not optimal**, but close: the finish time is at most about 4/3 of the best. The exact problem is NP-hard. Saying this in an interview, and that 4/3 is good enough because durations vary anyway, shows both depth and judgment.
+
+## Dynamic programming, step by step
+
+Problem: edit distance. The fewest inserts, deletes and replacements to turn "cat" into "cut". (This is how test tools show similar locator names.)
+
+1. **State:** `d[i][j]` = cost to turn the first i letters of A into the first j letters of B.
+2. **Choices for the last letters:** equal: `d[i-1][j-1]`. Otherwise 1 + the smallest of replace `d[i-1][j-1]`, delete `d[i-1][j]`, insert `d[i][j-1]`.
+3. **Base:** `d[i][0] = i`, `d[0][j] = j`.
+4. **Order:** row by row.
+
+| | "" | c | u | t |
+|---|---|---|---|---|
+| **""** | 0 | 1 | 2 | 3 |
+| **c** | 1 | 0 | 1 | 2 |
+| **a** | 2 | 1 | 1 | 2 |
+| **t** | 3 | 2 | 2 | **1** |
+
+O(mn) time. Only the previous row is needed, so memory can be O(min(m, n)).
+
+## Shortest path with costs: Dijkstra
+
+BFS counts steps. When edges have different costs, always expand the cheapest known node, using a heap.
+
+```ts
+function cheapest(graph: Map<string, [string, number][]>, from: string, to: string): number {
+  const heap = new MinHeap<[number, string]>((a, b) => a[0] - b[0]);
+  const done = new Set<string>();
+  heap.push([0, from]);
+  while (heap.size) {
+    const [cost, node] = heap.pop()!;
+    if (node === to) return cost;
+    if (done.has(node)) continue; // an older, more expensive entry
+    done.add(node);
+    for (const [next, w] of graph.get(node) ?? []) heap.push([cost + w, next]);
+  }
+  return -1;
+}
+```
+
+It needs non-negative costs: a finished node must never get cheaper later. O(E log E) in this form.
+
+## Union-find
+
+For "are these connected?" while links are being added. Example: group failures that share an error or a machine.
+
+```ts
+class UnionFind {
+  #parent = new Map<string, string>();
+  find(x: string): string {
+    const p = this.#parent.get(x) ?? x;
+    if (p === x) return x;
+    const root = this.find(p);
+    this.#parent.set(x, root); // path compression
+    return root;
+  }
+  union(a: string, b: string) { this.#parent.set(this.find(a), this.find(b)); }
+}
+```
+
+With path compression plus union by size, operations are practically constant.
+
+## Testing your own algorithm
+
+Compare a fast solution with a simple slow one on random small inputs:
+
+```ts
+for (let i = 0; i < 1000; i++) {
+  const input = randomSmallArray();
+  assert.deepEqual(fast(input), bruteForce(input), JSON.stringify(input));
+}
+```
+
+Proposing this in the interview is a strong SDET signal. Small inputs matter: they find edge cases and are easy to read.
+
+## Ladders
+
+### Ladder: top k
+
+- **L1.** Count, sort, take k: O(n log n).
+- **L2. Better?** A min-heap of size k: O(n log k). Remove the smallest when it is too large.
+- **L3. Average O(n)?** Quickselect: partition around a random pivot and continue on one side. Worst case O(n²), and no fixed order in the result.
+- **L4. Endless stream, a thousand machines?** Exact counts need memory for each distinct item. Use an approximate structure (count-min sketch plus heap), merge per machine, and agree on the acceptable error with whoever uses the number.
+
+### Ladder: LRU cache
+
+- **L1.** Remove the least recently used item when full.
+- **L2. Why two structures?** The map gives O(1) lookup; the linked list gives O(1) reorder.
+- **L3. When is LRU bad?** One scan of many items pushes out the popular ones. LFU or a segmented LRU resists this.
+- **L4. As a shared service?** Discuss expiry, stampedes, memory limits, consistency after writes, and what happens when the cache is down. It must be a speed-up, not a dependency that takes everything with it.
+
+### Ladder: hash map
+
+- **L1.** Average O(1) lookup.
+- **L2. How?** Hash the key, choose a bucket, compare the keys in it.
+- **L3. Worst case?** Many collisions: O(n). Resizing is O(n) once in a while, amortized O(1).
+- **L4. Security?** An attacker can send colliding keys to slow the service. Engines use random seeds; also limit the input size.
+
+## In depth: one problem, four levels of answer
+
+*Group test failures that belong together. Two belong together if they share an error text or a machine.*
+
+| Level | Idea | Cost | Problem |
+|---|---|---|---|
+| 1 | Compare each with each | n² | 100,000 failures: 10 billion comparisons |
+| 2 | Map from error text to failures | n | Finds only direct matches |
+| 3 | Graph: failures and properties as nodes, then search for connected parts | n | Everything must be known in advance |
+| 4 | Union-find: connect each failure with its text and its machine | about n | Handles new failures at any time |
+
+**Why is level 2 not enough?** Failure 1 has text A on machine X. Failure 2 has text B on machine X. Failure 3 has text B on machine Y. 1 and 3 share nothing, but both belong to 2. This "through others" is the signal for union-find.
+
+**And is the result useful?** Here a staff engineer asks further. If *one* machine runs everything, *everything* is one group. A property that connects too much is worthless. So ignore values that occur in more than, say, 20% of the failures. **The algorithm was right, and the result would still be useless.** Saying this shows that you think beyond the task.
+
+## In depth: checking an invariant step by step
+
+Lower bound of 5 in `[1, 3, 5, 5, 8]`:
+
+| low | high | mid | Value | Left of low: all < 5 | From high: all ≥ 5 |
+|---|---|---|---|---|---|
+| 0 | 5 | 2 | 5 | (empty) ✓ | (empty) ✓ |
+| 0 | 2 | 1 | 3 | (empty) ✓ | 5 5 8 ✓ |
+| 2 | 2 | - | | 1 3 ✓ | 5 5 8 ✓ |
+
+At the end both areas touch: position 2 is the first number that is not smaller. This is not a memorized template any more, it is a proof.
+
+## Under fire: follow-ups with spoken answers
+
+**"Prove that your algorithm ends."**
+"I need something that gets smaller with each step and can't go below zero. In binary search it's `high − low`. In a sliding window it's the number of steps that both pointers have left. In a recursion it's the size of the rest. If I can't name such a number, I might have an endless loop."
+
+**"Your random test compares with brute force. What if both are wrong?"**
+"Possible, if I misunderstood the task: then both make the same mistake. That's why I also keep two or three examples that I calculated by hand, or that come from the task itself. Random tests find coding errors, not misunderstandings."
+
+**"NP-hard, so what do you do?"**
+"First I check whether the inputs are small: with 20 items, an exact solution can still work. Otherwise an approximation whose error I know, like longest-first with 4/3. And I ask whether better is even useful. If test durations vary by 20%, a perfect plan is an illusion."
+
+**"Which data structure would you choose if you had only one?"**
+"The hash map. It turns 'search again' into 'remember', and that's the most frequent improvement in practice. The price is memory, and that the order gets lost."
+
+## Prove it to yourself
+
+1. Solve `maxConcurrent`, then explain why ends come before starts in the sort.
+2. Give a counterexample for a greedy idea of your own.
+3. Fill the edit distance table for "lock" and "clock" by hand (answer: 1).

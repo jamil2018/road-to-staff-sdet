@@ -1,0 +1,234 @@
+# Algorithms 5. Trees and tries
+
+> [!TIP]
+> **Remember:** ask two questions. What do I need from my children? What do I tell my parent?
+
+```mermaid
+flowchart TD
+  Q{"Where does the information flow?"}:::key
+  Q -->|"down: path, limits"| D["Pass it as a parameter"]:::good
+  Q -->|"up: height, sum, found?"| U["Return it"]:::good
+  Q -->|"up, but the answer may lie inside"| B["Return one thing, record another"]:::good
+  Q -->|"level by level, nearest"| L["BFS"]:::good
+  Q -->|"sorted order in a BST"| I["In-order"]:::good
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+```
+
+## Orders
+
+```mermaid
+flowchart TD
+  A(("4")):::key --> B(("2")):::sys & C(("6")):::sys
+  B --> D(("1")):::good & E(("3")):::good
+  C --> F(("5")):::good & G(("7")):::good
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
+| Order | Result | Use |
+|---|---|---|
+| Pre: node, left, right | 4 2 1 3 6 5 7 | Copy, serialize |
+| In: left, node, right | 1 2 3 4 5 6 7 | Sorted, in a BST |
+| Post: left, right, node | 1 3 2 5 7 6 4 | Sizes, delete, calculate upward |
+| Level | 4 2 6 1 3 5 7 | Nearest, views |
+
+**In-order without recursion**, often asked:
+
+```ts
+function* inorder(root?: TreeNode) {
+  const stack: TreeNode[] = [];
+  let node = root;
+  while (node || stack.length) {
+    while (node) { stack.push(node); node = node.left; }
+    node = stack.pop()!;
+    yield node.value;
+    node = node.right;
+  }
+}
+```
+
+As a generator it is also the "BST iterator" problem: O(h) memory, O(1) amortized per step.
+
+## Information down: valid BST
+
+Wrong: compare a node only with its children. In the tree below, 4 is a legal left child of 8, but it lies in the right half of 5.
+
+```mermaid
+flowchart TD
+  A(("5")):::sys --> B(("3")):::good & C(("8")):::sys
+  C --> D(("4")):::bad & E(("9")):::good
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef bad fill:#ffe0e0,stroke:#c92a2a,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
+Pass the allowed range down: 8 gets (5, ∞), so its left child gets (5, 8). 4 is outside.
+
+## Information up, answer inside
+
+**Longest path (diameter), largest path sum, balanced tree** are one problem.
+
+- *To the parent* you can only give a path that goes **down one side**.
+- *The best answer* may **bend** at this node: left + node + right. Record it outside.
+
+```text
+        -10            node 20: down = 20 + max(15, 7) = 35    bend = 15 + 20 + 7 = 42  ← best
+        /  \           node -10: down = -10 + 35 = 25          bend = 9 - 10 + 35 = 34
+       9    20
+           /  \
+         15    7
+```
+
+Drop negative branches with `Math.max(0, …)`. Start "best" at −∞, for trees with only negative values.
+
+## Lowest common ancestor
+
+Return what you find: a, b, or nothing. If *both* sides report something, this node is the answer; otherwise pass on what was found.
+
+- **BST:** simply walk: both smaller, go left; both larger, go right; else here. O(h).
+- **With parent pointers:** the same as "where do two lists meet".
+- **Many queries:** store the 2^k-th ancestor of each node (binary lifting): O(log n) per query.
+- **What if one is missing?** The simple version then lies. Count the hits. Ask about it first.
+
+## Build and serialize
+
+Pre-order says *what the root is*; in-order says *what is left of it*. A map from value to in-order index avoids searching: O(n) instead of O(n²).
+
+One order alone is not unique, unless you also write down the empty places. This is why `1,2,#,#,3,#,#` is enough. *SDET follow-up:* test it with the property `deserialize(serialize(t))` equals `t`, on random trees, including one-sided ones, negative values and depth 10,000 (recursion!).
+
+## BST operations
+
+- **Delete a node with two children:** replace its value with the smallest one of the right subtree, then delete that one there.
+- **k-th smallest:** in-order, stop at k. For many queries, store subtree sizes: O(h).
+- **Balanced?** A plain BST from sorted input becomes a list: O(n). AVL and red-black trees rotate to stay at O(log n). B-trees have many keys per node, because disks read pages. Know *why*; nobody asks you to write rotations.
+
+## Tries
+
+```mermaid
+flowchart TD
+  R(("root")):::sys --> L(("l")):::sys --> O(("o")):::sys --> G(("g ✓")):::good --> I(("i")):::sys --> N(("n ✓")):::good
+  O --> A(("a")):::sys --> D(("d ✓")):::good
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
+Words `log`, `login`, `load`. Searching costs the word's length, however many words there are. The end mark matters: without it, `logi` would count as a word.
+
+- **Autocomplete:** store the top 5 at each node: fast reading, slower writing.
+- **Wildcard `.`:** try all children at this place.
+- **Many words in a letter grid:** walk the grid and the trie *together*, and stop as soon as no word begins this way. Remove found words, so that branches die. That is "Word Search II".
+
+## Range questions: segment tree and Fenwick tree
+
+"Sum of l..r, while values change." A prefix sum needs O(n) per update. These trees need O(log n) for both.
+
+```ts
+class Fenwick {
+  #tree: number[];
+  constructor(n: number) { this.#tree = new Array(n + 1).fill(0); }
+  add(i: number, delta: number) { for (i++; i < this.#tree.length; i += i & -i) this.#tree[i] += delta; }
+  sum(count: number) { let s = 0; for (let i = count; i > 0; i -= i & -i) s += this.#tree[i]; return s; } // first `count` items
+}
+```
+
+`i & -i` is the lowest set bit: the length of the piece that this place is responsible for. It is rare in SDET rounds. Knowing *when* it fits is usually enough.
+
+## Basics you must be able to explain
+
+| Word | Meaning |
+|---|---|
+| Root, leaf | The node without a parent; a node without children |
+| Depth of a node | Steps from the root down to it |
+| Height of a tree | Steps from the root to the deepest leaf. Some count nodes instead of steps: *ask* |
+| Balanced | Left and right heights differ by at most one, at *every* node |
+| Complete | All levels full, the last filled from the left: a heap |
+| BST | *Everything* left is smaller, *everything* right is larger |
+
+**Why log n?** A full tree with height 1 has 3 nodes, height 2 has 7, height 19 has about a million. In a balanced BST, each comparison removes half of the rest: 20 comparisons for a million. If you insert 1, 2, 3, 4 in order into a plain BST, it becomes a list, and it is n.
+
+**How do you trust a recursion?** Using height as an example:
+
+```ts
+type TreeNode = { value: number; left?: TreeNode; right?: TreeNode };
+const levels = (node?: TreeNode): number => (node ? 1 + Math.max(levels(node.left), levels(node.right)) : 0);
+```
+
+1. *Meaning:* "`levels(x)` returns the number of levels under and including x."
+2. *Smallest case:* no node, 0 levels.
+3. *Assume it works for both children.* Do not follow the calls in your head.
+4. *Combine:* one more than the higher side.
+
+If step 1 is a clear sentence, the rest is nearly automatic. If you cannot say it, no code will help.
+
+## In depth: maxPathSum, from idea to code
+
+*The largest sum along any path. It may begin and end anywhere.*
+
+**The conflict:** a parent can continue my path only if it goes down on *one* side. But the best path may use *both*. So one number is not enough: **return** one thing, **record** another.
+
+```ts
+function maxPathSum(root: TreeNode): number {
+  let best = -Infinity;
+  const down = (node?: TreeNode): number => {        // best path that starts here and goes DOWN
+    if (!node) return 0;
+    const left = Math.max(0, down(node.left));       // a negative branch: rather leave it out
+    const right = Math.max(0, down(node.right));
+    best = Math.max(best, left + node.value + right); // the path may bend here
+    return node.value + Math.max(left, right);        // but the parent gets only one side
+  };
+  down(root);
+  return best;
+}
+```
+
+Three typical mistakes: returning `left + value + right` (that would be a fork, not a path); starting `best` at 0 (wrong for a tree of only negative values); forgetting `Math.max(0, …)`.
+
+The same pattern solves *diameter* (lengths instead of sums), *longest path with equal values*, and *is it balanced* (return the height, record whether a violation was found).
+
+## In depth: iterative, when the recursion is too deep
+
+```ts
+function levelOrder(root?: TreeNode): number[][] {
+  const out: number[][] = [];
+  let level = root ? [root] : [];
+  while (level.length) {
+    out.push(level.map((n) => n.value));
+    level = level.flatMap((n) => [n.left, n.right].filter((c): c is TreeNode => c !== undefined));
+  }
+  return out;
+}
+```
+
+Memory: a full tree has half of its nodes in the last level, so BFS needs O(n) there, while DFS needs only O(log n). For a tree like a list it is the opposite: BFS 1, DFS n. **"Which needs less memory?" depends on the shape.**
+
+## Under fire: follow-ups with spoken answers
+
+**"Your BST check compares with the parent. Is that enough?"**
+"No. A node must fit *all* its ancestors, not only the direct one. In 5 with right child 8, the left child of 8 could be 4: smaller than 8, but it's in the right half of 5. So I pass down a range. Alternative: walk in-order, and check that the values rise."
+
+**"What about duplicates in a BST?"**
+"There's no universal rule, so I'd ask. Usually: not allowed, or always to the right. With 'always right', my range on this side must include the equal value."
+
+**"Hash map or trie for a dictionary?"**
+"For 'does this word exist' the map: simpler and quicker. The trie wins for prefixes: autocomplete, or stopping early in a word search. It can need much memory, because each letter is an object with its own map. If the words are fixed, a sorted array with binary search also finds prefixes, with far less memory."
+
+**"Why does a database use a B-tree and not a binary tree?"**
+"Because reading a page from disk is the expensive part, not comparing. A binary tree with a billion keys has 30 levels, so perhaps 30 reads. With some hundred keys per page, it's about four."
+
+**"How would you test a tree function?"**
+"Empty, one node, only left, only right, full, and very deep because of the recursion. Then random trees against a simple version. And for `serialize`: reading back must give the same tree."
+
+## Ladder: recursion on trees
+
+- **L1. Depth of a tree?** 1 + max(left, right).
+- **L2. Memory?** O(h) for the call stack: log n if balanced, n at worst.
+- **L3. A million nodes in one line?** Stack overflow. Use your own stack, or BFS.
+- **L4. The tree does not fit on one machine?** Send subtrees to workers and combine summaries: works for everything that flows *up* (size, sum, height). For what flows down, pass the summary of the path from the root as a start value.
+
+## Practice
+
+**Here** (`practice/exercises/07-trees-graphs.ts`): isValidBST, lowestCommonAncestor, Trie, buildTree, wordSearch, serialize, maxPathSum.
+
+**More:** Invert Binary Tree · Same Tree · Diameter of Binary Tree · Balanced Binary Tree · Right Side View · Path Sum III · Kth Smallest in a BST · BST Iterator · Delete Node in a BST · Vertical Order Traversal · Design Add and Search Words · Word Search II · Range Sum Query Mutable

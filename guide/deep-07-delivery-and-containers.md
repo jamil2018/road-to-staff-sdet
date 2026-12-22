@@ -1,0 +1,199 @@
+# Deep dive 7. Delivery, containers and Kubernetes
+
+> [!TIP]
+> **Remember:** delivery is about making changes small, visible and easy to undo. Tools come second.
+
+## Batch size: the idea behind CI/CD
+
+If each change has a 2% chance to cause trouble, a release with 50 changes is clean with 0.98⁵⁰ ≈ 36%. And when it fails, there are 50 suspects. With one change per release there is one suspect.
+
+That is why frequent releases can be *safer*, and it is the answer to "won't daily releases reduce quality?"
+
+## What a gate costs
+
+A gate has two kinds of mistakes: it lets a bug through, or it stops a good change.
+
+Example: a gate stops 2% of the good changes by mistake. At 200 merges a day, 4 people lose about 30 minutes: 2 hours a day, some 500 hours a year. If it finds one serious bug a year, is it worth it? Perhaps. But now it is a *calculation*, and it can be compared with running the same test after the merge.
+
+```mermaid
+flowchart LR
+  T["A check"]:::sys --> A{"Finds real bugs?"}:::key
+  A -->|no| D["Delete"]:::bad
+  A -->|yes| B{"Fast and reliable?"}:::key
+  B -->|yes| G["Block the merge"]:::good
+  B -->|no| C{"Damage easy to undo?"}:::key
+  C -->|yes| P["Run after merge, alert the owner"]:::good
+  C -->|no| F["Block the deploy, and make it faster"]:::key
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef bad fill:#ffe0e0,stroke:#c92a2a,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
+## Canary analysis that is honest
+
+- **Compare like with like.** A new instance has a cold cache. Start a *baseline* of the same size with the old version at the same time, and compare those two.
+- **Do you have enough traffic?** Normal error rate 0.1%, canary gets 1,000 requests: you expect 1 error. Seeing 3 says little. To notice a change from 0.1% to 0.2% reliably takes about 23,000 requests per group. With little traffic, use a longer canary, or a larger share.
+- **Look at business signals too.** A broken "Buy" button gives no errors, just fewer orders.
+- **What a canary cannot find:** problems at full load, slow leaks, rare customers, damage already written to the data.
+
+## Database changes during a rolling update
+
+Old and new code run at the same time. Renaming `name` to `full_name`:
+
+| Release | Database | Code | Can go back? |
+|---|---|---|---|
+| 1 | Add `full_name`, nullable | Writes both, reads `name` | yes |
+| - | Backfill in batches | | yes |
+| 2 | | Reads `full_name`, writes both | yes |
+| 3 | | Uses only `full_name` | yes, to release 2 if it can handle rows with an old `name` |
+| 4 | Drop `name` | | no: the point of no return |
+
+**Test in CI:** apply the new migration, then run the *previous* version's tests against it. A simple check that catches most of these outages.
+
+## What a container really is
+
+```mermaid
+flowchart LR
+  P["Normal Linux process"]:::sys --> N["Namespaces<br/>what it can SEE"]:::key --> C["Cgroups<br/>what it can USE"]:::key --> F["Layered filesystem<br/>what it has"]:::key --> S["Fewer capabilities, seccomp<br/>what it may DO"]:::bad --> R["A container"]:::good
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef bad fill:#ffe0e0,stroke:#c92a2a,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
+Consequences:
+
+- The kernel is shared: a kernel hole affects all containers. For untrusted code use stronger isolation (gVisor, micro-VMs, separate machines).
+- `--privileged`, or mounting the Docker socket, practically gives away the host. "Docker in Docker" in CI has exactly this risk.
+- The first process (**PID 1**) must react to SIGTERM and collect finished children. A shell as PID 1 often does neither. Use the exec form, or an init such as `tini`.
+
+## CPU throttling: the silent cause of flakes
+
+A limit of 1 CPU means 100 ms of CPU time in each 100 ms period, for all threads *together*. A browser with 8 busy threads uses this in 12.5 ms and then stands still for 87.5 ms.
+
+The average looks fine and the test times out. Check `nr_throttled` in the cgroup's `cpu.stat`, or the container throttling metric. Then raise or remove the CPU limit, or run fewer browsers. Memory limits must stay.
+
+## The life and death of a pod
+
+```mermaid
+sequenceDiagram
+  participant K as Kubernetes
+  participant P as Pod
+  participant S as Service endpoints
+  K->>P: start
+  K->>P: startup probe, then readiness
+  P-->>K: ready
+  K->>S: add pod
+  Note over K,P: later: delete
+  par at the same time
+    K->>S: remove pod
+  and
+    K->>P: SIGTERM
+  end
+  Note over P: keep serving a few seconds, finish requests, exit
+  K->>P: SIGKILL after the grace period (default 30 s)
+```
+
+Removing endpoints and SIGTERM happen in parallel. If the app stops at once, some requests still arrive and fail: errors during *every* deployment. A short `preStop` wait plus graceful shutdown fixes it.
+
+**Test:** send constant traffic during a rollout and require zero errors. Few teams have this test. Suggest it.
+
+## Debugging, worked
+
+"Our service restarts every few minutes since yesterday."
+
+1. `kubectl get pods`: restart count 14, on all pods. So not one bad node.
+2. `describe`: last state *terminated*, exit code 137, reason **OOMKilled**? No: the reason is "Error", and the events say **liveness probe failed: timeout**.
+3. So Kubernetes killed it, not the memory limit. (Both can give 137. This is why you read the reason.)
+4. What does the liveness probe do? It calls `/health`, which queries the database.
+5. The database has been slow since yesterday: a new report runs each few minutes.
+6. **Relieve:** pause the report. **Fix:** liveness checks only the process itself. **Prevent:** a policy check in CI that flags dependency calls in liveness probes, and an alert on restarts.
+
+## Supply chain
+
+```mermaid
+flowchart LR
+  D["Dependency"]:::bad --> B["Build"]:::key --> R["Registry"]:::sys --> P["Production"]:::good
+  D -.- d1["lock file, review, scan, wait before new versions"]:::sys
+  B -.- b1["isolated, short-lived credentials, pinned actions"]:::sys
+  R -.- r1["sign, SBOM, provenance"]:::sys
+  P -.- p1["admit only signed images"]:::sys
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef bad fill:#ffe0e0,stroke:#c92a2a,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
+A test pipeline is an attractive target: it runs new code, has credentials and is watched less than production. A tag such as `@v4` can be moved to other code; a full commit hash cannot.
+
+## Ladders
+
+### Ladder: fast pipelines
+
+- **L1. The pipeline takes 40 minutes. What do you do?** Measure each step first.
+- **L2. Then?** Critical path: only steps *on the longest chain* matter. Speeding up a parallel step that ends earlier changes nothing.
+- **L3. Next limit?** Queue time for runners. The build takes 12 minutes, but people wait 25. Look at the time from push to result, not at the build alone.
+- **L4. How do you keep it fast?** A budget with an owner, a trend per step, an alert on the p95, and new checks must fit in or replace something. Say what 10 minutes are worth: people switch tasks when they wait longer.
+
+### Ladder: rollback
+
+- **L1.** Return to the previous version.
+- **L2. When does it not work?** After data was changed in a new format, or when clients already depend on the new API.
+- **L3. Then?** Roll forward, or turn off the flag. Keep each step backward compatible, so that it does not come to this.
+- **L4. How do you know it works?** Practice it: roll back regularly in production at a quiet time, and measure how long it takes. An untested rollback is a hope.
+
+### Ladder: preview environments
+
+- **L1.** A temporary environment for each pull request.
+- **L2. Why?** Isolation and early feedback.
+- **L3. 60 services?** Do not start them all. Deploy the changed ones, and route by a request header to them; everything else uses a shared stable environment.
+- **L4. What breaks?** Shared databases and queues: messages do not carry the header by themselves, so you must pass it on in events. Also cost and ownership. I'd begin with stateless services and measure how many bugs it finds earlier.
+
+## The basics behind this chapter
+
+**Why is a queue for a merge useful?** Pull request 1 renames `getUser` to `fetchUser`. Pull request 2, opened earlier, adds a new call of `getUser`. Both are green, because each was tested against the old main. There is no text conflict, because they touch different files. After both merges, main does not compile. A merge queue tests 2 *on top of* 1, and it is rejected before it does damage.
+
+**What does Kubernetes do when you say "I want three"?**
+
+1. You send a description: Deployment, image v2, 3 copies.
+2. It is stored. Nothing is running yet.
+3. A controller compares wish and reality: 0 of 3. It creates three pods.
+4. The scheduler looks for a machine with enough *requested* CPU and memory for each.
+5. The kubelet on that machine loads the image, starts the container and runs the probes.
+6. If a pod dies, the comparison says 2 of 3, and one is created again.
+
+This constant comparison is called **reconciliation**. It explains why deleting a pod by hand does not help: it comes back. And why you change the *description*, not the running thing.
+
+## In depth: the cost of slow feedback, calculated carefully
+
+120 developers, 3 pull requests each per week, 2 pipeline runs each: 720 runs a week. The pipeline is shortened from 30 to 12 minutes, so 18 minutes less per run.
+
+- **Naive:** 720 × 18 min = 216 hours per week. Impressive, and wrong: people do something else while they wait.
+- **More honest:** suppose a third really wait or lose their thread: 72 hours per week.
+- **Cost:** two people for six weeks, 480 hours. Paid back after about seven weeks.
+
+Present the *second* calculation, and say what you assumed. If a director finds the error in the first one, all your other numbers lose their value as well. And even with only 10% it would pay off in under six months: this kind of statement ("it is still worth it if I am wrong by a factor of three") is more convincing than an exact number.
+
+## Under fire: follow-ups with spoken answers
+
+**"Daily releases? Our customers are banks."**
+"Then I separate deployment and release. We can deploy small changes daily, switched off, and turn them on at the agreed date, with approval. The bank gets its fixed dates and its records. We get small changes that are easy to undo. And an audit is easier with one commit per change than with 300 in one release."
+
+**"The canary looked fine, and at 100% the site went down."**
+"The canary shows errors that depend on the *request*, not those that depend on the total load. Perhaps each new instance opens twice as many database connections: with one instance nobody notices, with forty the limit is reached. So I'd also compare consumption per instance, and go up in steps: 5, 25, 50, with a wait."
+
+**"Who may skip a gate?"**
+"Somebody must be able to, or people find a secret way in an emergency. So: an official way, with a name, a reason, and an automatic entry in a list that we look at every week. If the same gate is skipped every week, the gate is wrong and not the people."
+
+**"Exit code 137. Memory, right?"**
+"Often, but it only says SIGKILL. It can also be a failed liveness probe or a shutdown that took too long. I look at the reason in `describe`: OOMKilled, or the events. I've seen that people double the memory and nothing changes, because it was the probe." (Say the last sentence only if it is true for you.)
+
+**"Why not test with `latest`? Then we always have the newest."**
+"Because then two runs of the same commit can use different images. If it fails today and passed yesterday, I don't know whether it's us or them. I pin the version and let a bot suggest updates as pull requests. I still get the newest, but as a visible change that I can undo."
+
+## Prove it to yourself
+
+1. Exit code 137: name two causes and how you tell them apart.
+2. Draw the column rename and mark the point of no return.
+3. Write the CI workflow for the lab, then defend each line against an agent.

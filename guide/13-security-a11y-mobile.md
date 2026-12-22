@@ -1,0 +1,245 @@
+# 13. Security, accessibility and mobile testing
+
+**After this chapter you can:** include these three in any test strategy, with concrete checks.
+
+```mermaid
+mindmap
+  root((Wider quality))
+    Security
+      Access control
+      Injection
+    Accessibility
+      Keyboard
+      Contrast
+    Mobile
+      Life cycle
+      Upgrades
+```
+
+> [!TIP]
+> **Remember:** Scanners find patterns. Only you know the rules.
+
+Only test the security of systems you own or have written permission to test.
+
+## Security
+
+```mermaid
+flowchart LR
+  C["Commit<br/>secret scan"]:::sys --> P["Pull request<br/>SAST, SCA, authorization matrix"]:::key --> N["Nightly<br/>DAST"]:::sys --> R["Release<br/>monitoring"]:::good --> Y["Yearly<br/>penetration test"]:::sys
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef bad fill:#ffe0e0,stroke:#c92a2a,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
+**Threat modeling** asks four questions: What are we building? What can go wrong? What will we do? Did we do well? **STRIDE** helps with the second: spoofing, tampering, repudiation, information disclosure, denial of service, elevation of privilege.
+
+| Risk | What it is | Test | Defense |
+|---|---|---|---|
+| Broken access control | Reading another user's data (IDOR), calling admin functions | User × role × object matrix | Check on the server for every request |
+| SQL injection | Input becomes part of a query | `' OR '1'='1` in inputs; code review | Parameterized queries |
+| XSS | Input runs as script in someone's browser | `<img src=x onerror=alert(1)>` in stored fields | Output encoding, CSP |
+| CSRF | Another site triggers an action with the user's cookie | Send without the token or from another origin | SameSite cookies, tokens |
+| SSRF | The server is made to call internal addresses | A URL field pointing at internal or metadata addresses | Allow-list, network rules |
+| Authentication flaws | Guessing, weak reset, fixed session | Rate limits, token expiry, logout | MFA, short sessions |
+| Misconfiguration | Debug on, public bucket | Configuration scan | Secure defaults as code |
+| Vulnerable dependencies | Known holes in packages | Dependency scan | Updates, SBOM |
+| Data exposure | Too many fields, secrets in logs | Inspect responses and logs | Minimal output, redaction |
+
+**Tools by moment:** SAST reads code (pull request; many false positives). SCA checks dependencies (pull request and daily). Secret scanning (before commit). DAST attacks a running app (nightly). Penetration tests by people (yearly or on major change).
+
+**Authorization is best automated by you.** Scanners do not know your business rules. Generate the matrix, so a new endpoint without a rule fails the build.
+
+**Authentication and authorization:** who you are, and what you may do. **Hashing** is one-way, **encryption** is reversible with a key, **encoding** is only a format. Passwords need a slow, salted hash such as Argon2 or bcrypt.
+
+**Test data privacy:** avoid real personal data. If it is needed: minimize, mask, limit access and set expiry. Remember traces, videos and logs, which can contain it too.
+
+### The attacks, one level deeper
+
+**IDOR, the one to know best.** You are logged in and open `/invoices/1001`. You change the address to `1002` and see another customer's invoice. The server checked *that you are logged in*, but not *that this invoice is yours*. No scanner finds it, because the answer is a perfectly normal 200. Random IDs make guessing harder, but they are not protection: IDs leak through links, logs and exports.
+
+A matrix that finds it automatically:
+
+```ts
+const actors = ['owner', 'sameTeam', 'otherTenant', 'anonymous'] as const;
+const rules = {
+  'GET /invoices/:id':    { owner: 200, sameTeam: 200, otherTenant: 404, anonymous: 401 },
+  'DELETE /invoices/:id': { owner: 204, sameTeam: 403, otherTenant: 404, anonymous: 401 },
+} as const;
+
+for (const [endpoint, expected] of Object.entries(rules)) {
+  for (const actor of actors) {
+    test(`${actor} ${endpoint} -> ${expected[actor]}`, async () => { /* call and compare */ });
+  }
+}
+
+test('every endpoint in the API description has a rule', async () => {
+  expect(Object.keys(rules).sort()).toEqual(await endpointsFromOpenApi());
+});
+```
+
+The last test is the staff part: a new endpoint *cannot* be added without someone deciding who may use it.
+
+**SQL injection, seen from the inside.** The code builds text: `"SELECT * FROM users WHERE name = '" + name + "'"`. With the input `' OR '1'='1`, the database receives `WHERE name = '' OR '1'='1'`, which is true for every row. A parameterized query sends the query and the value *separately*, so the value can never become part of the command. "Escaping the quotes" is the weak answer: it is easy to miss one place.
+
+**XSS in three kinds.** *Stored:* the script is saved, for example in a comment, and runs for everyone who reads it. *Reflected:* it comes from the link and is shown at once. *DOM-based:* the page's own JavaScript writes it with `innerHTML`, and the server never sees it. React escapes by default; the holes are `dangerouslySetInnerHTML` and links that begin with `javascript:`. Test: save a harmless marker such as `<img src=x onerror="window.__xss=1">`, open every page that shows this field, and check that `window.__xss` is undefined. Do not forget emails, PDF exports and the admin area.
+
+**SSRF.** "Enter the URL of your avatar." The attacker enters an *internal* address. Your server fetches it from inside your network, where no firewall stops it. In clouds, the metadata address `169.254.169.254` could hand out credentials. Test internal addresses, redirects to internal addresses, and other schemes such as `file://`.
+
+**Hashing passwords: why slow?** A normal hash such as SHA-256 is fast: a graphics card tries billions per second. Argon2 and bcrypt are slow on purpose, so an attacker manages perhaps thousands. The *salt*, a random value per user, makes equal passwords look different, so that one prepared table does not break all.
+
+## Accessibility
+
+```mermaid
+mindmap
+  root((WCAG))
+    Perceivable
+      Contrast
+      Alternative text
+    Operable
+      Keyboard
+      Visible focus
+    Understandable
+      Clear errors
+    Robust
+      Role, name, state
+```
+
+It means people with disabilities can use the product. It is often a legal requirement, and it improves locators and usability for everyone.
+
+**WCAG** has four principles: perceivable, operable, understandable, robust. **Level AA** is the usual target.
+
+```ts
+import AxeBuilder from '@axe-core/playwright';
+
+test('checkout has no detectable accessibility violations', async ({ page }) => {
+  await page.goto('/checkout');
+  const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+  expect(results.violations).toEqual([]);
+});
+```
+
+Automated rules find only part of the problems. They cannot judge whether alternative text makes sense. Also check by hand:
+
+1. Use only the keyboard: everything reachable, order logical, focus visible, no traps.
+2. Screen reader (NVDA, VoiceOver, TalkBack): name, role and state are announced.
+3. Zoom to 200% and reflow at 320 pixels width.
+4. Text contrast: at least 4.5:1, or 3:1 for large text.
+5. Errors: described in text, not only by color, and announced.
+6. Reduced motion is respected.
+
+Use native elements first: `<button>` gives focus, keyboard and role for free. Bad ARIA is worse than none.
+
+**Rolling it out:** record the current violations as a baseline, block *new* ones, repair by user impact, fix shared components first, and train designers.
+
+### Accessibility, one level deeper
+
+**Who benefits, concretely?** A blind person with a screen reader. Someone with tremor who uses only the keyboard. Someone who is deaf and needs captions. But also: a broken arm, bright sunlight on the display, a noisy train. Permanent, temporary, situational.
+
+**What a screen reader hears:**
+
+| Code | Announced | Problem |
+|---|---|---|
+| `<div class="btn" onclick>` | "Save" | Not a button, not reachable by keyboard |
+| `<button><svg/></button>` | "button" | What does it do? |
+| `<button aria-label="Delete order 12">` | "Delete order 12, button" | Good |
+| `<input placeholder="Email">` | Maybe "Email" | Disappears when typing, low contrast. Use a `<label>` |
+| Error only as red border | Nothing | The user does not learn that something failed |
+
+**A dialog, the standard test case.** When it opens, focus moves inside. Tab stays inside. Escape closes it. Afterwards, focus returns *to the button that opened it*. The page behind cannot be reached. This can be automated without axe:
+
+```ts
+await page.getByRole('button', { name: 'Delete' }).press('Enter');
+const dialog = page.getByRole('dialog', { name: 'Delete order?' });
+await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
+await page.keyboard.press('Escape');
+await expect(page.getByRole('button', { name: 'Delete' })).toBeFocused();
+```
+
+**Dynamic content.** "3 results found" appears after the search. A sighted person sees it, a screen reader stays silent, unless the area has `role="status"`. Such an area is also the best thing to wait for in your tests: one fix, two benefits.
+
+**What does axe find?** Missing labels, contrast, invalid ARIA. Not: whether "image123" is a useful description, whether the order makes sense, or whether the process can be completed. Studies give different shares, often between a third and a half of the problems. So say "part of them", not a precise number.
+
+## Mobile
+
+```mermaid
+stateDiagram-v2
+  [*] --> Foreground: launch
+  Foreground --> Background: home or call
+  Background --> Foreground: return
+  Background --> Killed: system needs memory
+  Killed --> Foreground: relaunch, is state restored?
+```
+
+What differs from web:
+
+| Area | Test |
+|---|---|
+| Life cycle | Background and return, killed by the system, rotation, incoming call |
+| Network | Offline, slow, switch Wi-Fi to cellular in the middle of a request |
+| Permissions | Denied, denied forever, revoked later |
+| Fragmentation | OS versions, screen sizes, manufacturers |
+| Install | Fresh, *upgrade from an old version with data*, low storage |
+| Push and links | App closed, open, logged out |
+| Resources | Battery, memory, start time, app size |
+| Releases | Store review, staged rollout; users stay on old versions |
+
+You cannot roll back an installed app. So use server-side flags, staged rollout, crash monitoring, a minimum-version mechanism and APIs that support old clients.
+
+**Device selection:** use your own analytics. Cover the most used combinations, plus the oldest supported OS, one low-memory device and one large screen. Emulators on pull requests, a small real-device set before release, wider coverage in a device cloud.
+
+**Strategy:** business logic in unit tests, screens in component or screenshot tests, a few journeys in Appium, exploratory sessions on real devices.
+
+### Mobile, one level deeper
+
+**Why does the system kill apps?** Memory is limited, and the app in front has priority. The user writes a long message, answers a call, comes back, and the text is gone. For the user it looks like a bug, for the developer it "works". You can provoke it: on Android, activate "Don't keep activities" or use `adb shell am kill <package>` while the app is in the background.
+
+**The upgrade test, step by step.** (1) Install the version from six months ago. (2) Log in and create data, including unsent offline data. (3) Install the new version *over* it. (4) Start: is the user still logged in, was the local database converted, is the unsent data still there? (5) Repeat with a jump over several versions, because users skip updates. A crash at step 4 is the worst mobile bug of all: the app no longer starts, and you cannot reach the user with a fix except through the store.
+
+**A staged rollout, with a decision rule.** 1% on day 1, then 5, 20, 50 and 100. Stop when crash-free sessions fall below, for example, 99.5%, or below the old version by more than 0.2 points. At 1% of 100,000 users you have 1,000, which is enough to see a crash at start, and not enough for a bug on one rare device.
+
+**Native, hybrid or cross-platform:**
+
+| Type | Consequence for tests |
+|---|---|
+| Native (Swift, Kotlin) | Two code bases: business rules are tested twice, or shared through the API |
+| React Native, Flutter | Logic once. Flutter draws its own controls, so check that identifiers reach the accessibility tree |
+| WebView | Switch the context in Appium. The browser version depends on the device |
+
+## Under fire: follow-ups with spoken answers
+
+**"Which security bug would you look for first in our product?"**
+"Access control between customers. It's common, serious, and no tool finds it for you. I'd take two test tenants and call every endpoint of one with the token of the other. That's a day of work and covers the whole API."
+
+**"The API returns 403 correctly. Is it secure?"**
+"For this request. I'd also check the other ways to the same data: the list endpoint, search, export, GraphQL, notifications by email. Teams often protect the detail page and forget the export."
+
+**"We passed the automated accessibility check. Are we done?"**
+"No. That proves the absence of certain mistakes. I'd take the keyboard, and try to buy something. Ten minutes, and in my experience this finds more than the scan. For the important journeys I'd want at least one session with a person who really uses a screen reader."
+
+**"Accessibility isn't in the budget."**
+"Then I'd make it cheaper. Most problems come from a few shared components. If we repair the button, the form field and the dialog in the design system, every team gets it for free. And I'd ask the legal team, since in many markets it's required by law, for example by the European Accessibility Act."
+
+**"Which devices do you test on?"**
+"The ones our users have. I take our analytics and choose until I cover about 80% of the sessions with few combinations. Then I add the extremes: oldest supported system, least memory, and a manufacturer that changes Android strongly, because those stop background work aggressively. And I review the list each quarter."
+
+### Weak and strong, side by side
+
+| Question | Sounds junior | Sounds staff |
+|---|---|---|
+| Security testing? | "We run OWASP ZAP" | "Tools for known patterns, a generated matrix for our own rules, and people for the rest." |
+| Mobile bug in production? | "We release a hotfix" | "We turn off the feature on the server. A store release takes days, and some users never update." |
+
+## Questions with model answers
+
+**How do you add security testing with no security team?** Start with cheap, high-value checks: secret and dependency scans, an authorization matrix in API tests, a one-page threat model for risky features. Fix the process for handling findings before adding more scanners.
+
+**A scanner reports 900 issues.** Do not send them all to the teams. Remove false positives and duplicates, rank by exposure and exploitability, block only new serious ones, and plan the old ones with owners.
+
+**How do you test offline sync?** Define the conflict rule first. Then test edits on two devices offline, reconnect in both orders, interrupted sync, clock differences, duplicates and schema change between versions.
+
+## Check yourself
+
+1. Why does a scanner miss an IDOR?
+2. What does automated accessibility testing not find?
+3. Why does mobile need upgrade tests?

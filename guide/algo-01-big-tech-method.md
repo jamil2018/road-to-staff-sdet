@@ -1,0 +1,189 @@
+# Algorithms 1. The big tech coding round, and a method that holds under stress
+
+> [!TIP]
+> **Remember:** you are not graded on knowing the answer. You are graded on how you get there.
+
+Read chapter 3 first. It has the pattern map. This track goes deeper, one family at a time.
+
+## What the round looks like
+
+Companies differ and change their format, so ask your recruiter. Typical: 45 to 60 minutes, one or two medium problems or one hard, often in a plain editor without running code. For SDET roles some rounds add "now test it" or a practical task.
+
+```mermaid
+flowchart TD
+  C["Clarify + example"]:::key --> B["Brute force, with its cost"]:::sys --> I["Better idea, agreed aloud"]:::key --> W["Write clean code"]:::sys --> T["Trace by hand, edge cases"]:::good --> F["Follow-up: bigger, streaming, parallel"]:::key
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
+| Graded | Weak | Strong |
+|---|---|---|
+| Problem solving | Jumps to a memorized solution | Derives it, compares options |
+| Coding | One long function, fixes by guessing | Small steps, correct first time |
+| Testing | "Looks fine" | Finds own bug with a chosen case |
+| Communication | Silent, or talks without saying anything | You always know what comes next |
+
+**If you know the problem already, say so.** Pretending is easy to notice.
+
+## Let the input size choose for you
+
+| n up to | Affordable | Typical idea |
+|---|---|---|
+| 12 | n! | Permutations |
+| 20-25 | 2ⁿ | Subsets, bitmask |
+| 500 | n³ | Interval DP |
+| 5,000 | n² | Pairs, 2D DP |
+| 1,000,000 | n log n | Sort, heap, binary search |
+| 100,000,000 | n | One pass, two pointers |
+| Larger | log n or 1 | Binary search, formula |
+
+Roughly 10⁸ simple steps take about a second. So ask "how large can n be?" It is a hint you are allowed to request.
+
+## Complexity you must be able to derive
+
+- **Nested loops that do not reset** (sliding window, monotonic stack): count how often each *element* is touched, not how the loops look. Usually O(n).
+- **Halving:** O(log n).
+- **Divide in two, linear merge:** T(n) = 2T(n/2) + n = O(n log n). There are log n levels with n work each.
+- **Divide in two, constant merge:** O(n). Example: visiting a tree.
+- **Backtracking:** number of leaves × work per leaf.
+- **Memoized recursion:** number of states × work per state.
+- **Space** includes the recursion depth: O(h) for a tree. That is O(n) for a tree shaped like a list.
+
+## Recursion you can trust
+
+Do not trace every call. Think like this:
+
+1. **Meaning:** "`depth(node)` returns the depth of this subtree."
+2. **Base:** an empty tree has depth 0.
+3. **Trust:** assume it works for the children.
+4. **Combine:** 1 + the larger of both.
+
+If you cannot write sentence 1, the code will not work.
+
+## When you are stuck
+
+```mermaid
+flowchart TD
+  S["Stuck"]:::bad --> A["Solve a tiny case by hand. What did your brain do?"]:::key
+  A --> B["What do I compute twice?"]:::key
+  B --> C["Would sorting help? A map? Going backwards?"]:::key
+  C --> D["Drop one condition, solve the easier problem"]:::key
+  D --> E["Say what you have, ask a precise question"]:::good
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef bad fill:#ffe0e0,stroke:#c92a2a,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+```
+
+A precise question: "I have O(n²), and the repeated work is finding the maximum of the window. I'm looking for a structure that keeps it. Am I on the right track?"
+
+## Sentences that keep you in control
+
+- "Let me restate it, to be sure that I have it right."
+- "The simple way is O(n²). I'll look for something better before I write code."
+- "I'm choosing the map because lookups are the repeated work. It costs O(n) memory."
+- "Before I say it's finished, I'd like to trace this input."
+- "I see a bug: with an empty input, this line fails. I'll fix it."
+
+## Test like an SDET
+
+Always try: empty, one element, two elements, all equal, sorted, reversed, negative, zero, maximum size, answer at the first and at the last position, no answer. Choose the three that threaten *your* code, and say why.
+
+## In depth: deriving complexity, with the working shown
+
+**Example 1: a loop that doubles.**
+
+```ts
+for (let i = 1; i < n; i *= 2) work();
+```
+
+i takes the values 1, 2, 4, 8, … How many before n? 2ᵏ = n, so k = log₂ n. For a million: 20. **Multiplying or halving means log.**
+
+**Example 2: a triangle.**
+
+```ts
+for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) work();
+```
+
+(n−1) + (n−2) + … + 1 = n(n−1)/2. For n = 1,000 that is 499,500, half of n². The half is a constant, so O(n²).
+
+**Example 3: two recursive calls.**
+
+```ts
+const fib = (n: number): number => (n < 2 ? n : fib(n - 1) + fib(n - 2));
+```
+
+Each call makes two more, n levels deep: at most 2ⁿ calls. `fib(50)` would run for minutes or longer. But only n *different* inputs exist, so with a cache it is O(n). Memory: only one path is open at a time, so the stack is O(n) and not O(2ⁿ).
+
+**Example 4: why merge sort is n log n.**
+
+```text
+level 0:  8                    8 work
+level 1:  4 4                  8 work
+level 2:  2 2 2 2              8 work
+level 3:  1 1 1 1 1 1 1 1      8 work     log₂ 8 = 3 merging levels × 8
+```
+
+**Example 5: two inputs.** For lists of length a and b, say O(a + b) or O(a × b), not O(n). Interviewers notice.
+
+## In depth: from stuck to solved, as a transcript
+
+*Problem: for each day, how many days until a warmer temperature?*
+
+**You:** "Brute force: from each day, look forward until it's warmer. O(n²) in the worst case, when the temperatures fall all the time."
+*(silence, 20 seconds)*
+**You:** "Let me do a small one by hand: 70, 68, 75. When I get to 75, I can answer for 68 *and* 70 at once. So while I walk, I'm carrying days that are *still waiting*."
+**You:** "Which one does a new temperature answer first? The most recent one, because it's the coldest of those waiting. If a waiting day were colder than a later one, the later one would already have answered it. So the waiting ones fall in temperature, and I need the last one first: that's a stack."
+**Interviewer:** "What does it cost?"
+**You:** "Each day goes on once and comes off at most once. So O(n), although there's a loop inside the loop."
+
+Look at what broke the block: a *small example by hand* and the question "what am I carrying?" Not memory. This is a skill that you can train, by saying these sentences each time you practice.
+
+## Under fire: follow-ups with spoken answers
+
+**"I think there's a bug in your code."**
+"Where would it show? Let me trace the smallest case… With one element, `right` starts at 0, the loop doesn't run, and I return 0. That should be 1. You're right: the update of `best` has to be inside." Do not defend, do not change things at random. *Trace, name the cause, repair, trace again.*
+
+**"Can you do it without extra memory?"**
+"Then I lose the map, so I need order from somewhere else. Sorting in place gives me that: O(n log n) time and no map. The price is slower, and the input is changed. Is the caller fine with that?"
+
+**"Have you seen this problem before?"**
+"Yes, a similar one. I'm happy to do another one. Or I explain why the approach works, and we go to the harder variant."
+
+**"You have five minutes left and it isn't finished."**
+"I'll write the main part and leave `isValid` as a function with a clear signature. I'll say what it does and what it costs. If time remains, I fill it in." A finished skeleton with one named gap beats half a line of everything.
+
+**"Why this variable name / this style?"**
+Harmless. Answer in one sentence and continue. "It's the index of the last valid one, `lastValid` is better. I'll change it."
+
+## How to practice
+
+```mermaid
+flowchart LR
+  N["New problem, 30-40 min alone"]:::sys --> R{"Solved?"}:::key
+  R -->|yes| X["Compare with the solution, write one line: signal → idea"]:::good
+  R -->|no| H["Read one hint, continue"]:::key --> X
+  X --> Z["Repeat from blank: after 3, 10 and 30 days"]:::good
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
+Keep an **error log** with the *reason*: wrong pattern, right pattern but wrong detail, off by one, missed case, too slow. After 20 problems the log tells you what to train.
+
+**You are ready when** you solve most unseen mediums in 25 minutes while speaking, name the pattern of 9 in 10 before coding, and your first version is usually right.
+
+## The JavaScript toolbox
+
+| Need | Use | Careful |
+|---|---|---|
+| Queue | Array + front index | `shift()` can be O(n) |
+| Heap | Write it, about 30 lines | Ask: "May I assume a heap class?" |
+| Sorted map | Does not exist | Sort once, or explain a balanced tree |
+| Character counts | `Map`, or array of 26 | `Map` for Unicode |
+| Grid of values | `Array.from({ length: r }, () => new Array(c).fill(0))` | Not `fill([])` |
+| Integer division | `Math.floor`, `Math.trunc` | Different for negatives |
+| Large integers | `BigInt` | Exact numbers only up to 2⁵³ − 1 |
+| Key of a pair | `` `${r},${c}` `` or `r * cols + c` | Arrays as Map keys compare by identity |
+
+Languages: use the one you think in. TypeScript is generally accepted, but check. If you often need heaps and sorted structures, Python has a shorter toolbox.

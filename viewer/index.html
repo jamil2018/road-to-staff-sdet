@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Road to Staff SDET</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { --ink: #1b2430; --soft: #5b6675; --line: #dde2e8; --bg: #f6f7f9; --blue: #1d4ed8; --green: #2d6a4f; --amber: #b45309; --red: #c92a2a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 17px/1.65 "Segoe UI", system-ui, sans-serif; color: var(--ink); background: var(--bg); display: grid; grid-template-columns: 290px minmax(0, 1fr); }
+  nav { position: sticky; top: 0; height: 100vh; overflow-y: auto; background: #fff; border-right: 1px solid var(--line); padding: 1rem .75rem; font-size: .9rem; }
+  nav h2 { font-size: .8rem; color: var(--soft); margin: 1.2rem .6rem .3rem; }
+  nav a { display: block; padding: .35rem .6rem; border-left: 4px solid var(--area, transparent); margin-bottom: 2px; color: inherit; text-decoration: none; border-radius: 0 6px 6px 0; }
+  nav a:hover, nav a.on { background: #e8eefc; }
+  nav a.on { font-weight: 600; }
+  nav a.read::after { content: " \2713"; color: var(--green); font-weight: 700; }
+  main { max-width: 1080px; width: 100%; margin: 0 auto; padding: 2rem 2rem 6rem; }
+  h1 { line-height: 1.2; font-size: 2rem; }
+  main h2 { margin-top: 2.8rem; padding: .35rem .8rem; border-left: 6px solid var(--area, var(--blue)); background: #fff; border-radius: 0 8px 8px 0; font-size: 1.4rem; }
+  table { border-collapse: collapse; width: 100%; background: #fff; margin: 1rem 0; font-size: .95rem; }
+  th, td { border: 1px solid var(--line); padding: .5rem .7rem; text-align: left; vertical-align: top; }
+  th { background: #e8eefc; }
+  code { font: .88em Consolas, monospace; background: #e9ecf1; padding: .1em .3em; border-radius: 4px; }
+  pre { background: #18212d; color: #e8edf4; padding: 1rem; border-radius: 8px; overflow-x: auto; line-height: 1.5; }
+  pre code { background: none; padding: 0; }
+  .mermaid { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 1rem; margin: 1rem 0; text-align: center; cursor: zoom-in; }
+  .mermaid svg { max-height: 720px; }
+  dialog { width: 96vw; height: 94vh; max-width: none; max-height: none; border: 0; border-radius: 12px; }
+  dialog svg { width: 100%; height: calc(94vh - 6rem); max-width: none !important; }
+  blockquote { margin: 1rem 0; padding: .6rem 1rem; background: #fff; border-left: 6px solid var(--blue); border-radius: 0 8px 8px 0; }
+  blockquote.tip { background: #fff3bf; border-color: #e67700; font-size: 1.1rem; }
+  .legend { display: flex; flex-wrap: wrap; gap: .5rem; font-size: .85rem; }
+  .legend span { padding: .15rem .6rem; border-radius: 6px; border: 2px solid; }
+  button, select { font: inherit; padding: .5rem 1rem; border-radius: 8px; border: 1px solid var(--line); background: #fff; cursor: pointer; }
+  button:hover { border-color: var(--blue); }
+  :focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+  .card { display: grid; place-content: center; width: 100%; min-height: 280px; padding: 2rem; margin: 1rem 0; font-size: 1.35rem; text-align: center; background: #fff; border: 3px solid var(--blue); border-radius: 16px; }
+  .card.back { border-color: var(--green); background: #f1faf3; font-size: 1.15rem; }
+  .grades { display: flex; gap: .75rem; }
+  .grades button { flex: 1; border-width: 2px; }
+  .bar { height: 14px; background: #e3e7ec; border-radius: 7px; overflow: hidden; display: flex; }
+  .bar i { display: block; height: 100%; }
+  .row { display: grid; grid-template-columns: 7rem 1fr 9rem; gap: 1rem; align-items: center; margin: .5rem 0; font-size: .95rem; }
+  .task { display: flex; gap: .7rem; padding: .3rem 0; }
+  .task input { width: 1.2rem; height: 1.2rem; margin-top: .3rem; flex: none; }
+  .task.done span { color: var(--soft); text-decoration: line-through; }
+  .week { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: .4rem 1.1rem 1rem; margin: 1rem 0; }
+  .week.now { border: 3px solid #e67700; }
+  blockquote.gate { font-size: .95rem; }
+  .quiz { background: #fff; border: 2px solid #e67700; border-radius: 10px; padding: .6rem 1.1rem; margin: 1.6rem 0; }
+  .quiz.passed { border-color: var(--green); }
+  .quiz summary { cursor: pointer; font-weight: 600; }
+  .question { border-top: 1px solid var(--line); margin-top: .8rem; padding-top: .8rem; }
+  .question > p { margin: 0 0 .6rem; }
+  .question .q { font-weight: 600; }
+  .option { display: block; width: 100%; text-align: left; margin: .4rem 0; border-width: 2px; }
+  .option:disabled { color: inherit; cursor: default; }
+  .option.right { border-color: var(--green); background: #d8f3dc; }
+  .option.wrong { border-color: var(--red); background: #ffe0e0; }
+  .question .why { background: var(--bg); border-radius: 8px; padding: .6rem .9rem; margin-top: .6rem; }
+  .question .actions { display: flex; gap: .6rem; flex-wrap: wrap; }
+  .error { color: var(--red); }
+  @media (max-width: 800px) { body { display: block; } nav { position: static; height: auto; } main { padding: 1rem; } }
+</style>
+</head>
+<body>
+<nav aria-label="Materials"></nav>
+<main tabindex="-1"></main>
+<dialog aria-label="Enlarged diagram"><button autofocus>Close</button><div></div></dialog>
+<script src="/lib/mermaid.js"></script>
+<script type="module">
+import { marked } from '/lib/marked.js';
+
+const CHAPTERS = [
+  ['01-role-and-interviews', 'Role and interviews', 'people'], ['02-javascript-typescript', 'JavaScript and TypeScript', 'code'],
+  ['03-algorithms', 'Algorithms', 'code'], ['04-testing-fundamentals', 'Testing and strategy', 'test'],
+  ['05-ui-automation', 'UI automation', 'test'], ['06-framework-architecture', 'Framework and flakiness', 'test'],
+  ['07-api-and-data-testing', 'API, data, events', 'test'], ['08-cicd-and-git', 'CI/CD and Git', 'platform'],
+  ['09-linux-networking-containers', 'Linux, network, containers', 'platform'], ['10-aws', 'AWS', 'platform'],
+  ['11-system-design', 'System design', 'platform'], ['12-performance-reliability', 'Performance, reliability', 'platform'],
+  ['13-security-a11y-mobile', 'Security, a11y, mobile', 'test'], ['14-ai-engineering-and-testing', 'AI engineering', 'code'],
+  ['15-staff-behavioral', 'Staff behavioral', 'people'], ['16-job-search', 'Job search', 'people'],
+];
+const DEEP = [
+  ['deep-01-runtime-and-types', 'Runtime and types', 'code'], ['deep-02-algorithm-reasoning', 'Algorithm reasoning', 'code'],
+  ['deep-03-test-strategy-cases', 'Test strategy cases', 'test'], ['deep-04-browser-automation-internals', 'Browser automation internals', 'test'],
+  ['deep-05-flakiness-and-statistics', 'Flakiness and statistics', 'test'], ['deep-06-data-and-distributed-systems', 'Data, distributed systems', 'platform'],
+  ['deep-07-delivery-and-containers', 'Delivery and containers', 'platform'], ['deep-08-aws-in-practice', 'AWS in practice', 'platform'],
+  ['deep-09-system-design-worked', 'System designs, worked', 'platform'], ['deep-10-performance-and-incidents', 'Performance, incidents', 'platform'],
+  ['deep-11-agents-and-evals', 'Agents and evals', 'code'], ['deep-12-staff-scenarios', 'Staff scenarios', 'people'],
+];
+const ALGO = [
+  ['algo-01-big-tech-method', 'The round and the method', 'code'], ['algo-02-arrays-strings', 'Arrays, strings', 'code'],
+  ['algo-03-lists-stacks-queues', 'Lists, stacks, queues', 'code'], ['algo-04-search-sort-heaps', 'Search, sorting, heaps', 'code'],
+  ['algo-05-trees-tries', 'Trees, tries', 'code'], ['algo-06-graphs', 'Graphs', 'code'],
+  ['algo-07-dynamic-programming', 'Dynamic programming', 'code'], ['algo-08-backtracking-greedy-bits', 'Backtracking, greedy, bits', 'code'],
+];
+const AREA = { people: '#c2410c', code: '#1d4ed8', test: '#2d6a4f', platform: '#7c3aed' };
+const OTHER = [['exams/exam-1', 'Exam 1'], ['exams/exam-2', 'Exam 2'], ['exams/mock-interviews', 'Mock interviews'], ['lab/README', 'Buggy shop lab'], ['stories/story-bank', 'Story bank']];
+
+const main = document.querySelector('main');
+const nav = document.querySelector('nav');
+const dialog = document.querySelector('dialog');
+const el = (tag, props = {}, ...children) => {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+};
+const json = async (url) => (await fetch(url)).json();
+const [plan, cards, questions] = await Promise.all([json('/plan'), json('/cards'), json('/quiz')]);
+const loadState = async () => ({ quiz: {}, ...await json('/state') });
+let state = await loadState();
+
+async function prep(command, ...args) {
+  const res = await fetch('/prep', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ command, args }) });
+  if (!res.ok) throw new Error(await res.text());
+  state = await loadState();
+  drawNav();
+}
+const rightCount = (list) => list.filter((q) => state.quiz[q.id]?.right).length;
+const missedQuestions = () => questions.filter((q) => state.quiz[q.id]?.right === false);
+const localDate = () => {
+  const d = new Date();
+  return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
+};
+const isDue = (c) => !state.cards[c.id] || state.cards[c.id].due <= localDate();
+
+mermaid.initialize({ startOnLoad: false, theme: 'default', themeVariables: { fontSize: '16px', xyChart: { plotColorPalette: '#2d6a4f, #1d4ed8, #e67700, #c92a2a' } }, xyChart: { width: 760, height: 380 } });
+
+function drawNav() {
+  const link = (hash, text, area) => {
+    const a = el('a', { href: `#${hash}`, textContent: text });
+    if (area) a.style.setProperty('--area', AREA[area]);
+    if (location.hash === `#${hash}` || (!location.hash && hash === 'progress')) { a.classList.add('on'); a.setAttribute('aria-current', 'page'); }
+    return a;
+  };
+  const isRead = (file) => plan.stages.flatMap((s) => s.tasks).some((t) => t.text.includes(`guide/${file}`) && state.tasks[t.id]);
+  const chapterLink = ([file, title, area], i) => {
+    const a = link(`guide/${file}`, `${i + 1}. ${title}`, area);
+    if (isRead(file)) a.classList.add('read');
+    const own = questions.filter((q) => q.chapter === file);
+    const right = rightCount(own);
+    if (right) a.append(` (${right}/${own.length})`);
+    return a;
+  };
+  nav.replaceChildren(
+    link('progress', 'My progress'), link('cards', `Flash cards (${cards.filter((c) => state.cards[c.id] && isDue(c)).length} due)`),
+    link('missed', `Missed questions (${missedQuestions().length})`),
+    el('h2', { textContent: 'Guide' }),
+    ...CHAPTERS.map(chapterLink),
+    el('h2', { textContent: 'Deep dives' }), ...DEEP.map(chapterLink),
+    el('h2', { textContent: 'Algorithms (big tech)' }), ...ALGO.map(chapterLink),
+    el('h2', { textContent: 'Practice' }), ...OTHER.map(([file, title]) => link(file, title)),
+  );
+}
+
+function legend() {
+  const box = el('p', { className: 'legend' });
+  for (const [text, bg, line] of [['Green: goal or good choice', '#d8f3dc', '#2d6a4f'], ['Yellow: decision or key point', '#fff3bf', '#e67700'], ['Red: risk or failure', '#ffe0e0', '#c92a2a'], ['Blue: normal step or system', '#dbeafe', '#1d4ed8']]) {
+    const s = el('span', { textContent: text });
+    s.style.background = bg;
+    s.style.borderColor = line;
+    box.append(s);
+  }
+  return box;
+}
+
+const inline = (tag, className, text) => el(tag, { className, innerHTML: marked.parseInline(text) });
+const shuffle = (list) => {
+  const a = [...list];
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+};
+
+// One question. `onResult` runs after the answer is saved.
+function questionBox(question, onResult = () => {}) {
+  const box = el('div', { className: 'question' });
+  const ask = () => {
+    const why = inline('div', 'why', question.why);
+    const again = el('button', { textContent: 'Try again', onclick: ask });
+    const record = guard(async (right) => { await prep('answer', question.id, right ? 'right' : 'wrong'); onResult(); });
+    box.replaceChildren(inline('p', 'q', question.q));
+    if (question.options.length) {
+      const buttons = shuffle(question.options).map((option) => {
+        const b = inline('button', 'option', option.text);
+        b.onclick = () => {
+          for (const other of buttons) { other.disabled = true; if (other.isRight) other.classList.add('right'); }
+          if (!option.right) b.classList.add('wrong');
+          box.append(el('p', { role: 'status', textContent: option.right ? 'Right.' : 'Not quite.' }), why, again);
+          record(option.right);
+        };
+        b.isRight = option.right;
+        return b;
+      });
+      return box.append(...buttons);
+    }
+    const reveal = el('button', { textContent: 'I said my answer aloud. Show the model answer' });
+    reveal.onclick = () => {
+      const actions = el('div', { className: 'actions' });
+      for (const [label, right] of [['I had the key points', true], ['I missed something', false]]) {
+        actions.append(el('button', { textContent: label, onclick: () => { actions.replaceChildren(el('span', { role: 'status', textContent: right ? 'Saved: right.' : 'Saved: missed.' }), again); record(right); } }));
+      }
+      reveal.replaceWith(why, actions);
+    };
+    box.append(reveal);
+  };
+  ask();
+  return box;
+}
+
+function addQuizzes(chapter) {
+  const own = questions.filter((q) => q.chapter === chapter);
+  if (!own.length) return;
+  const total = el('p');
+  const drawTotal = () => { total.textContent = `Section quizzes: ${rightCount(own)} of ${own.length} right.`; };
+  drawTotal();
+  main.querySelector('.legend').after(total);
+  for (const heading of main.querySelectorAll('h2')) {
+    const list = own.filter((q) => plain(q.section) === heading.textContent.trim());
+    if (!list.length) continue;
+    const summary = el('summary');
+    const box = el('details', { className: 'quiz' }, summary);
+    const draw = () => {
+      const right = rightCount(list);
+      summary.textContent = `Quick check: ${list.length} question${list.length > 1 ? 's' : ''}, ${right} right`;
+      box.classList.toggle('passed', right === list.length);
+      drawTotal();
+    };
+    draw();
+    box.append(...list.map((q) => questionBox(q, draw)));
+    let end = heading;
+    while (end.nextElementSibling && end.nextElementSibling.tagName !== 'H2') end = end.nextElementSibling;
+    end.after(box);
+  }
+}
+const plain = (markdown) => el('div', { innerHTML: marked.parseInline(markdown) }).textContent.trim();
+
+function showMissed() {
+  const list = missedQuestions();
+  main.replaceChildren(el('h1', { textContent: 'Missed questions' }),
+    el('p', { textContent: list.length ? 'Read the section again first, then answer. A right answer removes the question from this page on your next visit.' : 'Nothing here. Questions you miss in a chapter will appear on this page.' }));
+  for (const q of list) {
+    main.append(el('section', { className: 'week' }, el('p', {}, el('a', { href: `#guide/${q.chapter}`, textContent: `${q.chapter}: ${plain(q.section)}` })), questionBox(q)));
+  }
+}
+
+async function showDocument(file) {
+  const res = await fetch(`/md/${file}.md`);
+  if (!res.ok) throw new Error('This page does not exist.');
+  const text = await res.text();
+  if (decodeURIComponent(location.hash.slice(1)) !== file) return; // user already moved on
+  main.innerHTML = marked.parse(text);
+  const chapter = [...CHAPTERS, ...DEEP, ...ALGO].find(([f]) => file === `guide/${f}`);
+  main.style.setProperty('--area', chapter ? AREA[chapter[2]] : 'var(--blue)');
+  if (chapter) main.querySelector('h1').after(legend());
+  for (const quote of main.querySelectorAll('blockquote')) {
+    const p = quote.querySelector('p');
+    if (p?.innerHTML.startsWith('[!TIP]')) { p.innerHTML = p.innerHTML.replace(/^\[!TIP\]\s*(<br>)?/, ''); quote.className = 'tip'; }
+  }
+  const diagrams = [...main.querySelectorAll('code.language-mermaid')].map((code) => {
+    const div = el('div', { className: 'mermaid', textContent: code.textContent, title: 'Click to enlarge' });
+    code.parentElement.replaceWith(div);
+    return div;
+  });
+  if (chapter) addQuizzes(chapter[0]);
+  await mermaid.run({ nodes: diagrams });
+  for (const d of diagrams) {
+    d.tabIndex = 0;
+    d.setAttribute('role', 'button');
+    d.setAttribute('aria-label', 'Enlarge diagram');
+    d.onclick = () => { dialog.querySelector('div').innerHTML = d.innerHTML; dialog.showModal(); };
+    d.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); d.click(); } };
+  }
+  main.dataset.ready = file;
+}
+dialog.querySelector('button').onclick = () => dialog.close();
+
+function showCards(topic = '') {
+  const pool = cards.filter((c) => (!topic || c.topic === topic) && isDue(c))
+    .sort((a, b) => Number(!state.cards[a.id]) - Number(!state.cards[b.id]));
+  const select = el('select', {}, el('option', { value: '', textContent: 'All topics' }),
+    ...[...new Set(cards.map((c) => c.topic))].map((t) => el('option', { value: t, textContent: t })));
+  select.value = topic;
+  select.onchange = () => showCards(select.value);
+  main.replaceChildren(el('h1', { textContent: 'Flash cards' }), el('label', {}, 'Topic ', select));
+  const card = pool[0];
+  if (!card) return main.append(el('p', { textContent: 'Nothing due here. Pick another topic or come back tomorrow.' }));
+  const face = el('button', { className: 'card', textContent: card.q });
+  const grades = el('div', { className: 'grades', hidden: true });
+  grades.style.display = 'none';
+  for (const [grade, label, color] of [['miss', 'Missed it', '--red'], ['hard', 'Hard', '--amber'], ['good', 'Got it', '--green']]) {
+    const b = el('button', { textContent: label });
+    b.style.borderColor = `var(${color})`;
+    b.onclick = guard(async () => { await prep('grade', card.id, grade); showCards(topic); });
+    grades.append(b);
+  }
+  face.onclick = () => {
+    const back = face.classList.toggle('back');
+    face.textContent = back ? card.a : card.q;
+    if (back) { grades.hidden = false; grades.style.display = ''; }
+  };
+  main.append(el('p', { textContent: `${card.topic}: ${pool.length} left. Say the answer aloud, then click the card.` }), face, grades);
+}
+
+function showProgress() {
+  const tasks = plan.stages.flatMap((s) => s.tasks);
+  const open = plan.stages.filter((s) => s.tasks.some((t) => !state.tasks[t.id]));
+  const current = open.find((s) => !s.track) ?? open[0]; // tracks run alongside the numbered stages
+  const done = tasks.filter((t) => state.tasks[t.id]).length;
+  const bar = (...parts) => {
+    const b = el('div', { className: 'bar' });
+    for (const [share, color] of parts) { const i = el('i'); i.style.cssText = `width:${share * 100}%;background:${color}`; b.append(i); }
+    return b;
+  };
+  const row = (name, b, note) => el('div', { className: 'row' }, el('span', { textContent: name }), b, el('span', { textContent: note }));
+  main.replaceChildren(el('h1', { textContent: 'My progress' }));
+  main.append(el('p', { textContent: current ? `Now: ${current.track ? '' : `stage ${current.stage} of ${plan.stages.filter((s) => !s.track).length}, `}${current.title}` : 'Every stage is complete.' }));
+  main.append(row('Plan', bar([done / tasks.length, 'var(--green)']), `${done}/${tasks.length} tasks`), el('h2', { textContent: 'Card strength' }),
+    el('p', { textContent: 'Green: strong. Yellow: learning. Gray: not seen.' }));
+  for (const topic of new Set(cards.map((c) => c.topic))) {
+    const own = cards.filter((c) => c.topic === topic);
+    const seen = own.filter((c) => state.cards[c.id]);
+    const strong = seen.filter((c) => state.cards[c.id].box >= 4).length;
+    main.append(row(topic, bar([strong / own.length, 'var(--green)'], [(seen.length - strong) / own.length, '#f2b134']), `${strong} strong, ${seen.length}/${own.length} seen`));
+  }
+  if (state.scores.length) {
+    main.append(el('h2', { textContent: 'Exams and mocks' }));
+    for (const s of state.scores) main.append(row(s.id, bar([s.score / s.max, s.score / s.max >= .7 ? 'var(--green)' : 'var(--red)']), `${s.score}/${s.max}, ${s.date}`));
+  }
+  main.append(el('h2', { textContent: 'Plan' }));
+  for (const s of plan.stages) {
+    const box = el('section', { className: s === current ? 'week now' : 'week' }, el('h3', { textContent: s.track ? s.title : `Stage ${s.stage}: ${s.title}` }),
+      el('blockquote', { className: 'tip gate', textContent: `Move on when: ${s.gate}` }));
+    for (const t of s.tasks) {
+      const check = el('input', { type: 'checkbox', checked: Boolean(state.tasks[t.id]) });
+      check.onchange = guard(async () => { await prep(check.checked ? 'done' : 'undo', t.id); const y = scrollY; showProgress(); scrollTo(0, y); });
+      box.append(el('label', { className: check.checked ? 'task done' : 'task' }, check, el('span', { textContent: t.text })));
+    }
+    main.append(box);
+  }
+}
+
+function guard(fn) {
+  return async (...args) => {
+    try { await fn(...args); } catch (e) { main.prepend(el('p', { className: 'error', role: 'alert', textContent: e.message })); }
+  };
+}
+const route = guard(async () => {
+  const page = decodeURIComponent(location.hash.slice(1)) || 'progress';
+  delete main.dataset.ready;
+  drawNav();
+  scrollTo(0, 0);
+  if (page === 'progress') showProgress();
+  else if (page === 'cards') showCards();
+  else if (page === 'missed') showMissed();
+  else await showDocument(page);
+});
+addEventListener('hashchange', route);
+route();
+</script>
+</body>
+</html>

@@ -1,0 +1,181 @@
+# 1. The staff role and how you will be interviewed
+
+**After this chapter you can:** explain what staff means, map your experience to it, and know what each round measures.
+
+```mermaid
+mindmap
+  root((Staff SDET))
+    Scope
+      Many teams
+      Finds problems
+    Rounds
+      Coding
+      Design
+      Behavioral
+    Evidence
+      Numbers
+      Reach
+    Pitch
+      Now
+      Proof
+      Direction
+```
+
+> [!TIP]
+> **Remember:** Senior solves the problem. Staff chooses it.
+
+## What an SDET is
+
+An SDET (software development engineer in test) builds software that helps a team release safely: test frameworks, pipelines, environments, tooling and quality signals. A tester asks "does this work?" An SDET also asks "how will we know, every day, cheaply, without me?"
+
+## What changes at staff
+
+```mermaid
+flowchart LR
+  A["Mid: solves tasks"]:::sys --> B["Senior: solves problems for one team"]:::sys --> C["Staff: finds the right problems for many teams"]:::good
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef bad fill:#ffe0e0,stroke:#c92a2a,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
+| | Senior | Staff |
+|---|---|---|
+| Scope | One team or system | Several teams or an organization |
+| Problems | Given a problem, designs a solution | Finds which problem is worth solving |
+| Output | Own high-quality work | Other teams move faster because of your work |
+| Influence | Within the team | Without authority, across teams |
+| Time horizon | Quarter | One to two years |
+| Failure mode | Slow delivery | Building the wrong thing well |
+
+Common staff shapes:
+
+- **Tech lead**: guides one critical area.
+- **Architect**: owns direction for a domain, such as test infrastructure.
+- **Solver**: is sent to the hardest problem, fixes it, moves on.
+- **Right hand**: extends a senior leader's reach.
+
+Know which shape you are and which one the job wants. Ask the recruiter.
+
+## Your profile, read as an interviewer would
+
+| You have | How it reads | What to do |
+|---|---|---|
+| 5 years of infrastructure and test automation | Core strength | Prove impact in numbers, not tool names |
+| TypeScript, Playwright, Cypress, Selenium, Cucumber, Appium | Breadth | Lead with one or two. Explain how you *choose* |
+| AI agent engineering | A differentiator | Have one real story with evaluation results and cost |
+| CI/CD from scratch | Strong | Tell it as a business outcome: lead time, failure rate |
+| Beginner AWS | A gap for infrastructure-heavy roles | Learn chapter 10. Say honestly what you have and have not run |
+| 8 years in total | At the low end for staff at some companies | Scope and influence stories matter more than years |
+
+The most likely objection is: "Strong senior, but is the scope staff?" Chapter 15 and the story bank exist to answer that.
+
+## The typical process
+
+```mermaid
+flowchart TD
+  R["Recruiter"]:::sys --> H["Hiring manager"]:::sys --> C["Coding"]:::key --> P["Practical / take-home"]:::key --> D["Test strategy + system design"]:::key --> B["Behavioral"]:::key --> L{"Level decision"}:::key
+  L --> S["Staff offer"]:::good
+  L --> N["Senior offer"]:::sys
+  L --> X["No offer"]:::bad
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef bad fill:#ffe0e0,stroke:#c92a2a,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
+Companies vary. Ask the recruiter for the list of rounds, what each evaluates, the language, and whether AI tools are allowed. That is a normal question.
+
+| Round | Length | What it measures | Prepare with |
+|---|---|---|---|
+| Recruiter screen | 30 min | Fit, level, pay, communication | Pitch below, chapter 16 |
+| Hiring manager | 45-60 min | Scope, judgment, motivation | Story bank |
+| Coding | 45-60 min | Problem solving, clean code, testing your own code | Chapters 2-3, `practice/` |
+| Practical or take-home | 1-4 h | Framework design, real test code | Chapters 5-7, `lab/` |
+| Test strategy | 45-60 min | Risk thinking, layers, trade-offs | Chapter 4 |
+| System design | 60 min | Test platforms, or a normal product design | Chapter 11 |
+| Debugging | 45 min | Method under uncertainty | Mock D |
+| Behavioral or leadership | 45-60 min | Influence, conflict, failure | Chapter 15 |
+
+How the mix shifts by company type:
+
+- **Big tech:** more algorithms and general system design. One weak coding round can sink you.
+- **Product companies and startups:** practical coding, framework design, ownership.
+- **Enterprise and fintech:** tools, process, compliance, API and data depth, sometimes Java. Ask about language.
+
+## The rubric behind the rounds
+
+Interviewers write down evidence, usually for signals like these:
+
+1. **Problem framing.** Did you clarify before solving?
+2. **Judgment.** Did you name options, choose one, and say what you gave up?
+3. **Technical depth.** Did you survive three "why?" questions?
+4. **Communication.** Could they follow you without effort?
+5. **Scope.** Did the impact reach beyond your team?
+
+So say your reasoning aloud. Silent correct thinking produces no evidence.
+
+## Your 60-second pitch
+
+Structure: **now, proof, direction**.
+
+> "I'm a test infrastructure engineer with eight years of experience, the last five focused on automation platforms and CI. Most recently I [built X], which took [metric] from [A] to [B] for [N] teams. I also build AI agent systems, and I've applied that to [real use]. I'm looking for a staff role where I can own quality infrastructure across teams, and that's what drew me to [specific fact about them]."
+
+Fill in the brackets with true figures. If you have none, start measuring now: suite duration, flake rate, time from merge to deploy, escaped defects.
+
+## In depth: one problem at three levels
+
+The same situation, "our end-to-end suite is flaky", shows the difference better than any definition.
+
+| | What they do | What they say afterwards |
+|---|---|---|
+| **Mid** | Repairs the tests that are assigned | "I fixed 12 flaky tests" |
+| **Senior** | Finds the pattern (shared accounts), builds a fixture that isolates data, repairs the team's suite | "Our suite went from 8% to 1% false failures" |
+| **Staff** | Asks whether other teams have it too, measures it, finds that 9 teams lose 40 hours a week, gets agreement on one standard, makes the first migrations easy, and sets a budget so it stays fixed | "Nine teams trust their builds again, and it no longer needs me" |
+
+The staff version contains less coding *per team* and more choosing, measuring and convincing. Note the last words, "it no longer needs me". That is the most reliable sign.
+
+**A trap:** "staff" is not "senior who works more hours", and not "manager without reports". You are still expected to be technically strong. The difference is what you aim that strength at.
+
+## In depth: what an interviewer writes down
+
+After each round, the interviewer fills in a form. Compare the notes for two candidates who built the *same* thing:
+
+> **Candidate A.** "Built Playwright framework with page objects and reporting. Knows the tool well. I asked why Playwright, he said it is faster and more modern. I asked about results, he said that the team was happy." **→ Senior, not sure.**
+
+> **Candidate B.** "Chose Playwright over staying on Selenium after a two-week comparison on the 20 worst tests. Named the cost: three months with two suites. Would not have migrated if the cause had been test data. Feedback time from 45 to 14 minutes. Two other teams copied it." **→ Staff signal: judgment, trade-offs, reach.**
+
+B did not do more. B *said* more of what matters: the alternative, the cost, the condition that would change the decision, the number, the reach. Use these five as a checklist for every project you mention.
+
+## Under fire: follow-ups with spoken answers
+
+> **How to use these sections in every chapter.** Cover the answer, say your own aloud, then compare the *reasoning*. Do not learn the sentences by heart. Where an answer says "in my experience" or names a result, use a true one of yours or leave it out: the next question will be about it.
+
+**"You have eight years. Our staff engineers have twelve. Convince me."**
+"I'd rather show you scope than years. [One story: several teams, a problem that you found yourself, a measured result.] If the work at this level is mostly about X, I've done that. Where I'm thinner is Y, and this is how I'd close it." Do not argue about the number of years, and do not apologize for it.
+
+**"Isn't this simply a senior project?"**
+"The first part was. What made it bigger is what happened afterwards: [the second team, the standard, the decision that changed]." If nothing happened afterwards, choose another story. Do not inflate this one, because the next question will find it.
+
+**"What would you do in your first month here?"**
+"Listen and measure. I'd talk to the people who release and to those who are on call, read the last ten incidents, and get four numbers: time from pull request to result, false failure rate, lead time to production, and escaped bugs. I'd also ship something small, to learn how a change really gets to production here. I wouldn't propose a strategy before I know why things are the way they are."
+
+**"Why should an SDET be at staff level at all? Testing is a support function."**
+"Because release safety limits the speed of every team. If 100 engineers wait 30 minutes per change or are afraid to deploy, that costs more than almost any single feature brings. Fixing this needs the same skills as other staff work: architecture, influence and judgment. Only the product is different: it's confidence."
+
+**"Do you still want to write code?"**
+"Yes, and I think I have to. If I don't use the platform myself, I lose the feeling for where it hurts. But I choose where: prototypes, the hard core pieces, and pairing. Not the tasks that would help someone else grow."
+
+## Questions to ask them
+
+- What would make this hire a clear success after 12 months?
+- Who owns quality today, and what happens when a release goes wrong?
+- How long from merge to production, and what slows it?
+- How does a staff engineer here get other teams to adopt something?
+- Why is the role open?
+
+## Check yourself
+
+1. Give the difference between senior and staff in one sentence, with an example from your own work.
+2. Say your pitch in under 60 seconds. Record it.
+3. What is the strongest argument against hiring you at staff? Answer it with evidence.

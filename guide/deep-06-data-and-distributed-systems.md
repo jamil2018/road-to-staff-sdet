@@ -1,0 +1,220 @@
+# Deep dive 6. Data and distributed systems
+
+> [!TIP]
+> **Remember:** in a network, "no answer" does not mean "it did not happen".
+
+## The one problem behind most others
+
+```mermaid
+sequenceDiagram
+  participant C as Client
+  participant S as Payment service
+  Note over C,S: Case 1: request lost
+  C-xS: charge $10
+  Note over C: timeout
+  Note over C,S: Case 2: response lost
+  C->>S: charge $10
+  S->>S: charged
+  S--xC: OK
+  Note over C: timeout. Looks exactly like case 1
+```
+
+The client cannot tell these apart. Not retrying may lose the payment; retrying may charge twice. The answer: retry **and** make repeating harmless.
+
+## Idempotency, properly
+
+```mermaid
+flowchart TD
+  R["Request + key"]:::sys --> I{"Insert key: is it new?"}:::key
+  I -->|"new"| W["Do the work, save the response, in ONE transaction"]:::good --> OK["Return response"]:::good
+  I -->|"exists, finished"| H{"Same request body?"}:::key
+  H -->|yes| OLD["Return the saved response"]:::good
+  H -->|no| E["Error: key reused"]:::bad
+  I -->|"exists, still running"| B["409: try again later"]:::key
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef bad fill:#ffe0e0,stroke:#c92a2a,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
+- "Insert, and see whether it worked" is atomic thanks to a **unique constraint**. "Look first, then insert" has a race.
+- The key belongs to one user. Otherwise one client could read another's response.
+- Keys expire, for example after 24 hours. Define what happens then.
+- An *external* call cannot be in your transaction. Pass your key to the provider, or record "started" first and reconcile later.
+
+**Tests:** same key twice in sequence; 20 at the same time; a different body; crash after the work and before the response; expiry.
+
+## Isolation levels through their failures
+
+**Lost update.** Both read 100. A writes 110, B writes 120. A's change is gone.
+Fix: `UPDATE accounts SET balance = balance + 10`, a lock, or a version check.
+
+**Write skew.** Rule: at least one doctor on call. Two are.
+
+| Time | Ana's transaction | Bob's transaction |
+|---|---|---|
+| 1 | Reads: 2 on call | Reads: 2 on call |
+| 2 | Sets Ana off | Sets Bob off |
+| 3 | Commit | Commit |
+
+Now nobody is on call. They changed *different* rows, so snapshot isolation sees no conflict. Fix: serializable isolation (and retry on serialization errors), or lock the rows that the rule reads.
+
+**Testing for races:** running it 1,000 times and hoping is weak. Better: place a **pause between read and write** (two database connections in the test, or a test hook), so that the bad order happens every time.
+
+```ts
+await a.query('BEGIN'); await b.query('BEGIN');
+await a.query('SELECT ...'); await b.query('SELECT ...');   // both have read
+await a.query('UPDATE ...'); await a.query('COMMIT');
+await b.query('UPDATE ...');                                // must fail or see the new state
+```
+
+## Indexes: enough to answer three whys
+
+A B-tree index is a sorted tree. Finding one row in a billion takes only a few page reads. An index on `(user_id, created_at)` is sorted by user, *then* by date, like a phone book by last name, then first name. So it helps for:
+
+- one user: yes
+- one user, newest first: yes, and no extra sort
+- a date alone: generally no
+
+It is not used, or not helpful, when: a function wraps the column (`LOWER(email)`, unless there is an index on that expression), the pattern starts with a wildcard (`LIKE '%x'`), or most rows match anyway.
+
+**As a test:** run the critical queries on production-like volume and check the *plan* or the rows examined. Timing alone is noisy, and with 100 test rows a full scan is always fast. This is why N+1 and missing indexes escape: the test data is too small. Count queries per request instead: "loading 50 orders runs at most 3 queries".
+
+## Consistency models
+
+| Model | Promise | Test |
+|---|---|---|
+| Linearizable | Behaves like one copy | After a write is confirmed, each read sees it |
+| Read your writes | *You* see your own changes | Write, then read with the same session |
+| Monotonic reads | You never go back in time | Repeated reads never show an older state |
+| Eventual | Copies agree some day | Poll with an agreed limit |
+
+Typical bug: save the profile, reload, old name. The write went to the primary and the read to a replica. Users call it "it didn't save". Fix: read from the primary for a short time after a write.
+
+**CAP in one honest sentence:** *while* the network is split, a system either refuses some requests or risks giving inconsistent answers. **PACELC** adds: *else*, in normal operation, you still trade latency against consistency. The second is the daily choice.
+
+## Queues: ordering and duplicates
+
+- Order is guaranteed at most *per key* (partition, message group). Choose the key by what must be in order: the order id, not the customer.
+- One slow or broken message in an ordered partition blocks all behind it. Decide: skip to a dead-letter queue and lose order, or stop. It is a business decision.
+- **Deduplicate** by storing the event id in the same transaction as the effect.
+- **Version numbers** solve wrong order: ignore an event that is older than the current state.
+
+```ts
+// "paid" (v2) arrives before "created" (v1)
+await handle({ orderId, version: 2, state: 'paid' });
+await handle({ orderId, version: 1, state: 'created' });
+expect(await stateOf(orderId)).toBe('paid');
+```
+
+**Property test for consumers:** take a valid list of events. Shuffle it, duplicate some at random, and process it. The final state must equal the clean run. One test, and it covers a whole class of bugs.
+
+## Distributed locks and fencing
+
+A worker takes a 30-second lease and then pauses for 40 (garbage collection, a frozen machine). Another gets the lease. The first wakes up and writes: two owners.
+
+```mermaid
+sequenceDiagram
+  participant A as Worker A
+  participant L as Lock service
+  participant B as Worker B
+  participant D as Storage
+  A->>L: lease, token 33
+  Note over A: long pause, lease expires
+  B->>L: lease, token 34
+  B->>D: write with 34: accepted
+  A->>D: write with 33: REJECTED, too old
+```
+
+The number is a **fencing token**. The *storage* must check it; the lock alone cannot protect you.
+
+## Retry storms
+
+A service slows down. Each of 3 layers tries 3 times: 27 calls for one user action. The overload gets worse, and it stays down even after the cause is gone (a *metastable* failure).
+
+Retry at **one** layer, with backoff, jitter and a budget (for example at most 10% extra traffic). Test it: make a dependency fail and *count the calls* it receives.
+
+## Ladders
+
+### Ladder: idempotency
+
+- **L1.** Repeating an operation has the same effect as doing it once.
+- **L2. Why is it needed?** After a timeout, the client does not know what happened.
+- **L3. How is it built without a race?** Unique constraint on the key; key, effect and response in one transaction.
+- **L4. The effect is an email or an external charge.** Exactly-once is impossible in general. Pass the key on, record the intent first, reconcile, and choose the safer mistake: a second email is annoying, a second charge is not acceptable.
+
+### Ladder: contract tests
+
+- **L1.** Check that consumer and provider agree on messages.
+- **L2. Why not end-to-end tests?** Slower, need everything running, and tell you late and vaguely.
+- **L3. What do they miss?** Meaning and flow: a field `amount` that changes from dollars to cents keeps its shape. Good contracts use examples with meaning, and types such as `amountCents`.
+- **L4. 40 teams, nobody wants to do it.** Start with the pair that broke production most recently. Automate the broker and the deploy check in the shared pipeline. Require contracts only at boundaries that cross teams.
+
+### Ladder: eventual consistency in tests
+
+- **L1.** The data appears after some time.
+- **L2. How do you test it?** Poll until it is there, with a limit.
+- **L3. What limit?** The agreed promise, for example 5 s at p99. A longer limit hides a broken promise. Record the actual delay as a metric.
+- **L4. How do you prove that something does *not* happen?** Do not sleep and hope. Send a marker event after it through the same path; when the marker has arrived, the earlier one was processed too, if order is guaranteed. Then check.
+
+## The basics behind this chapter
+
+| Term | In plain words | Everyday picture |
+|---|---|---|
+| Transaction | Several steps that count as one | A bank transfer: both sides or none |
+| Commit, rollback | Make it final, or undo it all | Sign, or tear up the paper |
+| Lock | Others have to wait | The key to the only toilet |
+| Primary, replica | The original that is written to, and copies for reading | Original and photocopies |
+| Partition (data) | Data divided over several machines | Phone book A-K and L-Z |
+| Partition (network) | Machines cannot reach each other | The telephone line is cut |
+| Consumer group | Several workers share one stream | Several cashiers, one line |
+| Offset | How far a consumer has read | A bookmark |
+
+"Partition" has two meanings, and CAP is about the *second*. Mixing them up is noticed immediately.
+
+**Pessimistic or optimistic lock?** *Pessimistic:* take the key first, then work. Safe, but others wait. *Optimistic:* work without a key, and check at the end whether somebody else was there (`WHERE version = 7`). If so, try again. Few conflicts: optimistic. Many conflicts on the same row: pessimistic, because otherwise everybody repeats all the time.
+
+**Deadlock:** A holds row 1 and wants row 2. B holds row 2 and wants row 1. Both wait forever. The database notices and stops one. Avoid it by always locking in the same order, for example by ascending ID. A test: transfer 1→2 and 2→1 at the same time, 100 times. The sum must be right, and each stopped transaction must be repeated.
+
+## In depth: proving exactly one effect
+
+*Endpoint "pay an order". The same key, 20 requests at the same time.*
+
+```ts
+const key = crypto.randomUUID();
+const results = await Promise.all(
+  Array.from({ length: 20 }, () => api.pay(order.id, { key })),
+);
+const accepted = results.filter((r) => r.status === 200);
+expect(accepted.length).toBeGreaterThan(0);
+expect(results.every((r) => [200, 409].includes(r.status))).toBe(true);   // no 500
+expect(new Set(accepted.map((r) => r.body.paymentId)).size).toBe(1);       // the same payment
+expect(await provider.chargesFor(order.id)).toHaveLength(1);               // the truth is OUTSIDE
+```
+
+The last line is the most important one. The other three check what our service *says*. Only the fake provider knows how often money really moved.
+
+**Is one green run enough?** No. The requests may have been processed one after the other by chance. Two improvements: repeat with new orders 50 times, or build a pause into the fake provider, so that all 20 are definitely inside at the same time. And check that the test *can* fail: remove the unique constraint, and it must turn red.
+
+## Under fire: follow-ups with spoken answers
+
+**"Can you guarantee exactly-once?"**
+"Not for the delivery, because after a lost answer the sender can't know whether it arrived. For the *effect* yes, inside my own system: I store the event ID and the change in one transaction, and ignore repetitions. As soon as something outside is involved, such as an email, I only have 'at least once' or 'at most once', and choose the less harmful one."
+
+**"Why not use serializable everywhere, and be safe?"**
+"It costs throughput, and transactions can be rejected, so all the code must be able to repeat. For most operations a simple `UPDATE` with a condition is enough. I'd use serializable where a rule covers several rows, for example 'at least one doctor on duty', and measure the number of repetitions."
+
+**"The event arrived before the data in the database. How can that be?"**
+"Probably the event was sent *inside* the transaction, before the commit. The consumer was quicker. Or it reads from a replica that is behind. For the first case I use an outbox: the event is in the same transaction and is only published afterwards. For the second case the consumer reads from the primary, or tries again a little later."
+
+**"How do you test a system that is only eventually consistent, without sleeps?"**
+"I poll for the expected state, with the promised time as the limit. For 'nothing happens' I send a marker event through the same path and wait for that one. And I record how long it really took, because if it rises from 1 to 4 seconds with a limit of 5, the test is still green, but we have a problem."
+
+**"Clocks: can you order events by time?"**
+"Not between machines. Their clocks differ by milliseconds, sometimes more, and can even jump back. Within one entity I use a version number that one place increases. For testing I set the clock of one participant five minutes ahead, and check that nothing important depends on it."
+
+## Prove it to yourself
+
+1. Explain write skew with an example from testing (hint: two workers release the last test account).
+2. Fix lab bugs 4 and 5 in `lab/server.mjs`, and explain why your fix has no race.
+3. Name the safer mistake for: a refund, a push notification, deleting a file.

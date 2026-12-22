@@ -1,0 +1,250 @@
+# Algorithms 7. Dynamic programming
+
+> [!TIP]
+> **Remember:** dynamic programming is brute force that takes notes.
+
+## From recursion to a table
+
+*Robber: no two neighboring houses.* At each house: take it (and skip the next), or skip it.
+
+```ts
+// 1. Brute force: say what the function MEANS. "Most money from house i to the end."
+const best = (i: number): number => i >= n ? 0 : Math.max(best(i + 1), money[i] + best(i + 2));
+```
+
+```mermaid
+flowchart TD
+  A["best(0)"]:::key --> B["best(1)"]:::sys & C["best(2)"]:::bad
+  B --> D["best(2) again"]:::bad & E["best(3)"]:::sys
+  C --> F["best(3) again"]:::sys & G["best(4)"]:::sys
+  classDef bad fill:#ffe0e0,stroke:#c92a2a,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
+2. **Notes:** only n different calls exist. Store them: O(2ⁿ) becomes O(n).
+3. **Table:** fill from the end to the start, no recursion.
+4. **Less memory:** only the last two values are needed: O(1).
+
+In an interview, stopping at step 2 is acceptable if you name steps 3 and 4. Correct first, then small.
+
+## The five questions
+
+```mermaid
+flowchart TD
+  S["1. State: what must I know to decide the rest?"]:::key --> C["2. Choices at this state"]:::sys --> R["3. Recurrence"]:::sys --> B["4. Base case"]:::sys --> O["5. Order, and where the answer is"]:::good
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
+**Cost = number of states × choices per state.** Say this formula; it proves your complexity in one sentence.
+
+If the recurrence does not work, the state is missing something. Add it: a day, a remaining amount, "am I holding a stock?".
+
+## The families
+
+| Family | State | Examples |
+|---|---|---|
+| Line | best up to i | Robber, climbing stairs, decode ways |
+| Line, look at all before | best ending at i | Longest rising subsequence, word break |
+| Grid | best at (r, c) | Paths, smallest sum |
+| Two strings | first i of A, first j of B | Edit distance, common subsequence |
+| Knapsack | items so far, capacity | Coins, partition |
+| Interval | part i..j | Palindromes, burst balloons |
+| With a mode | day, holding or not | Stock trading |
+| Subset | bitmask of used ones | Traveling salesman, n ≤ 20 |
+| Tree | node, taken or not | Robber on a tree |
+
+## Two strings: longest common subsequence
+
+`d[i][j]`: the answer for the first i letters of A and the first j of B.
+
+- Equal letters: take both: `d[i-1][j-1] + 1`.
+- Otherwise leave one out: `max(d[i-1][j], d[i][j-1])`.
+
+| | "" | a | c | e |
+|---|---|---|---|---|
+| **""** | 0 | 0 | 0 | 0 |
+| **a** | 0 | **1** | 1 | 1 |
+| **b** | 0 | 1 | 1 | 1 |
+| **c** | 0 | 1 | **2** | 2 |
+| **d** | 0 | 1 | 2 | 2 |
+| **e** | 0 | 1 | 2 | **3** |
+
+To get the *text*, walk back from the corner: where letters were equal, you took one. `git diff` is this idea on lines, with a faster algorithm.
+
+Draw this table in the interview. Two minutes of drawing save ten of debugging.
+
+## Knapsack: the direction of the loop
+
+"Can some numbers sum to S?" One row `reachable[s]`.
+
+- **Each item once:** go *downward*, so `reachable[s − n]` is still from before this item.
+- **Items reusable** (coins): go *upward*, so the item can count again.
+
+```text
+item 3, S = 6, reachable {0}
+downward: 6? 3 no.  3? 0 yes → {0, 3}
+upward:   3? 0 yes → {0, 3}.  6? 3 yes → {0, 3, 6}     3 was used twice
+```
+
+**Count combinations or orders?** Coins outside, amounts inside: 1+2 and 2+1 count once. Amounts outside, coins inside: both count. A popular trap.
+
+**"Pseudo-polynomial":** O(n × S) depends on the *value* of S, not on its length. With S = 10¹² it is useless. For few items, split them in halves (meet in the middle): 2^(n/2).
+
+## Longest rising subsequence in O(n log n)
+
+`tails[k]`: the smallest possible last value of a rising subsequence of length k + 1. A small end is easier to continue.
+
+`10 9 2 5 3 7 101 18`:
+
+```text
+10        [10]
+9         [9]            replace: smaller end
+2         [2]
+5         [2 5]
+3         [2 3]          replace 5
+7         [2 3 7]
+101       [2 3 7 101]
+18        [2 3 7 18]     length 4
+```
+
+`tails` is always sorted, so binary search finds the place. Attention: `tails` is **not** the subsequence itself, only its length is right. Start with the O(n²) version and offer this one.
+
+**Nested envelopes:** sort by width rising, and for equal width by height *falling*, then do this on the heights.
+
+## Interval DP: burst balloons
+
+The natural question "which one first?" leaves pieces that depend on each other. Ask instead: **which is the *last* in this part?** Then both sides are independent.
+
+`best[l][r] = max over last k: best[l][k] + best[k][r] + v[l]·v[k]·v[r]`, with borders that stay. O(n³). Fill by growing length.
+
+"Turn the question around: what happened last?" helps in many hard problems.
+
+## DP as a state machine: stocks with a pause
+
+```mermaid
+stateDiagram-v2
+  [*] --> Free
+  Free --> Holding: buy
+  Holding --> Holding: wait
+  Holding --> Pause: sell
+  Pause --> Free: next day
+  Free --> Free: wait
+```
+
+Each arrow becomes one term:
+
+- `holding = max(holding, free − price)`
+- `pause = holding(yesterday) + price`
+- `free = max(free, pause(yesterday))`
+
+Draw the states and the code writes itself. This works for all stock variants: with a fee, with at most k trades.
+
+## Basics you must be able to explain
+
+**Two conditions.** *Overlapping subproblems:* the same question comes up again and again, so notes are worth it. *Optimal substructure:* the best total solution consists of the best partial solutions. The second can fail. The *longest* simple path from A to C through B is not the longest A-B plus the longest B-C, because both might use the same node.
+
+**Top-down or bottom-up?**
+
+| | Memoization (recursion + notes) | Table (loops) |
+|---|---|---|
+| Finding it | Easier: write the recursion, add a cache | You must know the order |
+| Calculates | Only states that are needed | All |
+| Risk | Stack too deep | Wrong order of the loops |
+| Saving memory | Hardly possible | Keep only the last row |
+
+In the interview: find it top-down, and *offer* bottom-up.
+
+## In depth: the entire way, on coin change
+
+*Coins 1, 3, 4. Fewest coins for 6?*
+
+**1. Try it out.** The last coin is 1, 3 or 4. Then 5, 3 or 2 remain. If I knew the best for those, I would be finished: `best(6) = 1 + min(best(5), best(3), best(2))`.
+
+**2. Recursion, straight from this sentence:**
+
+```ts
+function fewestSlow(coins: number[], amount: number): number {
+  if (amount === 0) return 0;
+  let best = Infinity;
+  for (const c of coins) if (c <= amount) best = Math.min(best, 1 + fewestSlow(coins, amount - c));
+  return best;
+}
+```
+
+**3. What is repeated?** `best(2)` is needed by `best(6)`, `best(5)` and `best(3)`. Only 7 different questions exist (0 to 6).
+
+**4. Table:**
+
+```ts
+function fewest(coins: number[], amount: number): number {
+  const best = new Array(amount + 1).fill(Infinity);
+  best[0] = 0;
+  for (let a = 1; a <= amount; a++)
+    for (const c of coins) if (c <= a) best[a] = Math.min(best[a], best[a - c] + 1);
+  return best[amount] === Infinity ? -1 : best[amount];
+}
+```
+
+| a | 0 | 1 | 2 | 3 | 4 | 5 | 6 |
+|---|---|---|---|---|---|---|---|
+| best | 0 | 1 | 2 | 1 | 1 | 2 | **2** |
+| last coin | | 1 | 1 | 3 | 4 | 1 | 3 |
+
+**5. Which coins?** Remember the last coin per amount (third row) and walk back: 6 → 3 → 0, so 3 + 3. "Now also give me the solution itself" is the most frequent follow-up in all of DP. The answer is always the same: *store the decision, walk backward.*
+
+**6. Why `Infinity`?** It means "not possible", and 1 + Infinity is still impossible. With −1 or 0 as a marker, the minimum would be wrong.
+
+## In depth: edit distance with the way back
+
+"cat" → "cut", see the table in `deep-02`. Each cell asks: what happened to the last letters?
+
+| Movement in the table | Meaning |
+|---|---|
+| Diagonal, letters equal | Keep, costs 0 |
+| Diagonal, letters different | Replace, costs 1 |
+| From above | Delete a letter of A, costs 1 |
+| From the left | Insert a letter of B, costs 1 |
+
+If you walk back from the corner, you get the *list of changes*. This is how a test report can show "expected `Order saved`, received `Order save`" with the difference marked.
+
+**Only one row?** For the number, yes. For the path you need the whole table (or a cleverer method by Hirschberg). So saving memory and showing the way are in conflict. Naming this before they ask is a good moment.
+
+## Under fire: follow-ups with spoken answers
+
+**"How did you know that this is DP?"**
+"The question asks for a minimum over choices, and each choice leaves a smaller version of the same question. And when I drew the calls, the same ones came up again. If they hadn't, a normal recursion would do."
+
+**"Can you explain your recurrence without code?"**
+"`best[a]` is the fewest coins for exactly the amount a. Whatever the best solution is, it has a last coin. If I take it away, the rest must be the best solution for the smaller amount, otherwise I could improve the whole. I don't know which coin was last, so I try them all."
+
+**"What is the complexity, and why?"**
+"Number of states times work per state. There are `amount` states, and I try each coin: amount × coins. Memory is one number per state. Note that this depends on the *value* of the amount: with a trillion it's not usable, even with only three coins."
+
+**"Reduce the memory."**
+"Which old values does a new one need? For edit distance only the row above and the value to the left. So two rows are enough. For coins, I have to look back as far as the largest coin, so a ring of that size would do."
+
+**"I'm not sure your loop order is right."**
+"Let me check: when I calculate a cell, are all the cells it needs finished? Here it needs above, left, and diagonal. Row by row from the left: yes."
+
+## Is it really dynamic programming?
+
+- **Greedy is enough** when a local choice can be proved safe (jump game, meetings).
+- **Graph search** when states can go in circles: DP needs an order without cycles.
+- **Binary search on the answer** for "smallest maximum".
+- **No overlap** between subproblems: simply divide and conquer.
+
+## Ladder: coin change
+
+- **L1. Fewest coins?** `best[a] = 1 + min(best[a − coin])`. O(amount × coins).
+- **L2. Why not greedy?** [1, 3, 4] for 6.
+- **L3. Number of ways?** Coins outside. Start with `ways[0] = 1`: there is one way to pay nothing.
+- **L4. Limited coins, and millions of requests?** Limited: treat each coin as an item, or in groups of powers of two. Many requests with the same coins: one table up to the largest amount answers all in O(1). Real currencies are designed so that greedy works, so check for it once, and then use greedy.
+
+## Practice
+
+**Here** (`practice/exercises/08-choices.ts`, plus coinChange): robHouses, uniquePaths, wordBreak, longestIncreasing, canPartition, longestPalindrome, editDistance, longestCommon.
+
+**More:** Climbing Stairs · Decode Ways · House Robber II · Minimum Path Sum · Coin Change II · Target Sum · Maximum Product Subarray · Best Time to Buy and Sell Stock with Cooldown · Interleaving String · Russian Doll Envelopes · Burst Balloons · Regular Expression Matching · Partition to K Equal Sum Subsets

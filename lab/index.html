@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Practice Shop</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; color: #1c1c1c; }
+  li { display: flex; gap: .75rem; align-items: center; padding: .4rem 0; border-bottom: 1px solid #ddd; }
+  li span { flex: 1; }
+  ul { list-style: none; padding: 0; }
+  input, button { font: inherit; padding: .3rem .6rem; }
+  .qty { width: 4rem; }
+  [role=alert] { color: #a40000; min-height: 1.5rem; }
+</style>
+</head>
+<body>
+<h1>Practice Shop</h1>
+<p role="alert" id="error"></p>
+
+<form id="login">
+  <label>Email <input name="email" type="email" required></label>
+  <label>Password <input name="password" type="password" required></label>
+  <button>Log in</button>
+</form>
+
+<main id="shop" hidden>
+  <h2>Products</h2>
+  <label>Search <input id="search" type="search"></label>
+  <ul id="products" aria-label="Products"></ul>
+  <button id="prev">Previous</button> <span id="page">Page 1</span> <button id="next">Next</button>
+
+  <h2>Cart</h2>
+  <ul id="cart" aria-label="Cart"></ul>
+  <p>Total: <strong data-testid="total">$0.00</strong></p>
+  <form id="coupon"><label>Coupon <input name="code"></label> <button>Apply</button></form>
+  <p><button id="checkout">Check out</button></p>
+  <p role="status" id="status"></p>
+</main>
+
+<script type="module">
+const $ = (id) => document.getElementById(id);
+const money = (cents) => `$${(cents / 100).toFixed(2)}`;
+let token = '';
+let page = 1;
+
+async function call(method, path, body, headers = {}) {
+  const res = await fetch(`/api${path}`, {
+    method,
+    headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json', ...headers },
+    body: body && JSON.stringify(body),
+  });
+  const data = res.status === 204 ? null : await res.json();
+  if (!res.ok) throw new Error(data.error);
+  return data;
+}
+const guard = (fn) => async (event) => {
+  event?.preventDefault();
+  $('error').textContent = '';
+  try { await fn(event); } catch (e) { $('error').textContent = e.message; }
+};
+
+function row(text, ...controls) {
+  const li = document.createElement('li');
+  const span = document.createElement('span');
+  span.textContent = text;
+  li.append(span, ...controls);
+  return li;
+}
+function renderCart(cart) {
+  $('cart').replaceChildren(...cart.items.map((i) => row(`${i.name} x ${i.quantity}`)));
+  document.querySelector('[data-testid=total]').textContent = money(cart.totalCents);
+}
+async function loadProducts() {
+  const q = $('search').value;
+  const { items } = await call('GET', `/products?page=${page}&q=${encodeURIComponent(q)}`);
+  $('page').textContent = `Page ${page}`;
+  $('products').replaceChildren(...items.map((p) => {
+    const qty = Object.assign(document.createElement('input'), { type: 'number', value: 1, className: 'qty' });
+    const add = Object.assign(document.createElement('button'), { textContent: 'Add to cart' });
+    add.onclick = guard(async () =>
+      renderCart(await call('POST', '/cart/items', { productId: p.id, quantity: Number(qty.value) })));
+    return row(`${p.name} - ${money(p.priceCents)}`, qty, add);
+  }));
+}
+
+$('login').onsubmit = guard(async (e) => {
+  token = (await call('POST', '/login', Object.fromEntries(new FormData(e.target)))).token;
+  $('login').hidden = true;
+  $('shop').hidden = false;
+  await loadProducts();
+  renderCart(await call('GET', '/cart'));
+});
+$('search').oninput = guard(async () => { page = 1; await loadProducts(); });
+$('next').onclick = guard(async () => { page++; await loadProducts(); });
+$('prev').onclick = guard(async () => { page = Math.max(1, page - 1); await loadProducts(); });
+$('coupon').onsubmit = guard(async (e) =>
+  renderCart(await call('POST', '/cart/coupon', Object.fromEntries(new FormData(e.target)))));
+$('checkout').onclick = guard(async () => {
+  const order = await call('POST', '/orders', {}, { 'idempotency-key': crypto.randomUUID() });
+  await call('DELETE', '/cart');
+  renderCart(await call('GET', '/cart'));
+  $('status').textContent = `Order ${order.id} placed`;
+});
+</script>
+</body>
+</html>

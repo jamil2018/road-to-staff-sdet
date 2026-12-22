@@ -1,0 +1,20 @@
+{
+  "name": "road-to-staff-sdet",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "prep": "node tools/prep.mjs",
+    "study": "node viewer/server.mjs",
+    "lab": "node lab/server.mjs",
+    "lab:test": "playwright test --config lab/playwright.config.ts",
+    "lab:answers": "playwright test --config lab/playwright.answers.config.ts"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.50.0",
+    "marked": "^18.4.4",
+    "mermaid": "^13.0.0"
+  }
+}

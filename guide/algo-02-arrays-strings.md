@@ -1,0 +1,207 @@
+# Algorithms 2. Arrays and strings
+
+> [!TIP]
+> **Remember:** two indexes that only move forward turn n² into n.
+
+```mermaid
+flowchart TD
+  Q{"What is asked?"}:::key
+  Q -->|"a pair or triple"| P["Sorted: two pointers. Unsorted: map"]:::good
+  Q -->|"best contiguous part, growing is monotonic"| W["Sliding window"]:::good
+  Q -->|"contiguous sum, negatives allowed"| S["Prefix sum + map"]:::good
+  Q -->|"best contiguous sum"| K["Kadane"]:::good
+  Q -->|"each position needs its left and right side"| L["Two passes"]:::good
+  Q -->|"ranges in time"| I["Sort intervals, or sweep"]:::good
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+```
+
+## Two pointers: why may you skip pairs?
+
+**maxArea.** Walls at both ends. Water = width × lower wall. Why move the *lower* wall?
+
+Keep the lower wall and move the other: the width shrinks, and the height is still limited by the lower wall. So *every* remaining pair with this wall is worse. You may drop it without looking. This argument is what the interviewer wants to hear.
+
+```text
+heights: 1 8 6 2 5 4 8 3 7
+L=0(1)           R=8(7)   area 8*1 = 8     move L (lower)
+   L=1(8)        R=8(7)   area 7*7 = 49    move R
+   L=1(8)     R=7(3)      area 6*3 = 18    move R
+   L=1(8)   R=6(8)        area 5*8 = 40    ...   best 49
+```
+
+**threeSum** = sort + fix one + two pointers. The difficulty is duplicates: skip equal values for the first number, and after a hit for the second.
+
+## Trapping rain water, three levels
+
+Water above bar i = min(highest to the left, highest to the right) − height.
+
+1. **Brute force:** look both ways for each bar. O(n²).
+2. **Two passes:** store the left maxima, then the right ones. O(n) memory.
+3. **Two pointers:** if `h[L] < h[R]`, then something on the right is at least as high as h[L], so the left maximum alone decides. O(1) memory.
+
+Presenting this development is better than writing version 3 from memory.
+
+## Sliding window: one template
+
+```ts
+let left = 0;
+for (let right = 0; right < n; right++) {
+  add(right);
+  while (invalid()) remove(left++);   // for "longest"
+  best = Math.max(best, right - left + 1);
+}
+```
+
+For "**shortest** valid part", turn it around: shrink *while valid* and record inside the loop.
+
+**minWindow**, traced for text `ADOBEC`, need `ABC`:
+
+| right | Char | missing | Action |
+|---|---|---|---|
+| 0 | A | 2 | |
+| 3 | B | 1 | |
+| 5 | C | 0 | valid: record `ADOBEC`, drop A → missing 1 |
+
+The trick: allow *negative* counts for spare copies. A letter becomes "missing" again only when its count rises above zero.
+
+**When a window fails:** negative numbers. Growing no longer means more. Use prefix sums.
+
+## Prefix sums
+
+Sum of i..j = prefix[j+1] − prefix[i]. With a map: "how many earlier prefixes equal current − k?" Start with `{0: 1}`, for parts that begin at index 0. Forgetting this is the most common bug.
+
+In 2D: `sum(r1..r2, c1..c2) = P[r2][c2] − P[r1−1][c2] − P[r2][c1−1] + P[r1−1][c1−1]`. The corner was removed twice, so add it back.
+
+**Difference array:** the reverse. To add v to l..r: `d[l] += v`, `d[r+1] -= v`. After all updates, one running sum gives the result.
+
+## Kadane
+
+"Best sum *ending here*" is either this number alone, or this number plus the best ending just before.
+
+| x | −2 | 1 | −3 | 4 | −1 | 2 | 1 | −5 | 4 |
+|---|---|---|---|---|---|---|---|---|---|
+| ending here | −2 | 1 | −2 | 4 | 3 | 5 | **6** | 1 | 5 |
+
+Start with the first number, not with 0, or all-negative input gives a wrong 0. It is dynamic programming with one variable.
+
+## Hashing with an invariant
+
+**longestConsecutive:** put all in a set. Start counting only at numbers *without* a predecessor. The inner loop then touches each number once in total: O(n), although it looks nested.
+
+## Matrices
+
+- **Rotate 90° clockwise:** transpose, then reverse each row. Counter-clockwise: transpose, then reverse each column.
+- **Spiral:** four borders. After the top row and right column, *check again* that a row and column are left. A single row or column is the trap.
+- **Diagonals:** `r − c` is constant in one direction, `r + c` in the other.
+- **Mark in place:** use the first row and column as notes, for O(1) memory.
+
+## Next permutation
+
+`1 3 5 4 2` → ?
+
+1. From the right, find the first drop: 3 < 5. The tail `5 4 2` is already the largest arrangement.
+2. Swap 3 with the *smallest larger* one in the tail: 4. → `1 4 5 3 2`
+3. Reverse the tail: `1 4 2 3 5`.
+
+## Strings
+
+- Comparing or slicing costs O(length). It is easy to forget it in the complexity.
+- **Anagram in a window:** fixed-size counts, and one number for "letters that match".
+- **Pattern search:** brute force O(nm). KMP is O(n + m): the table stores, for each position, the longest prefix that is also a suffix, so the text pointer never goes back. Rabin-Karp uses a rolling hash and must verify hits. Know the ideas; writing KMP is rarely asked.
+
+## Basics you must be able to explain
+
+**What is an array in memory?** One block, items side by side. To find item 500, the computer calculates `start + 500 × size`: one step, whatever the length. Inserting at the front means moving all others: O(n). JavaScript arrays are more flexible than that, but this is the model to use in an interview.
+
+**Subarray, subsequence, subset.** For `[1, 2, 3, 4]`: `[2, 3]` is a *subarray* (contiguous). `[1, 3]` is a *subsequence* (order kept, gaps allowed). A *subset* ignores order. There are about n²/2 subarrays, but 2ⁿ subsequences. **One word in the problem changes the pattern:** contiguous suggests a window or prefix sums, a subsequence suggests dynamic programming.
+
+**In place** means O(1) extra memory. The typical technique is a *write pointer*:
+
+```ts
+function moveZeroes(a: number[]): void {
+  let write = 0;                                  // everything before `write` is finished
+  for (let read = 0; read < a.length; read++) {
+    if (a[read] !== 0) [a[write++], a[read]] = [a[read], a[write]];
+  }
+}
+```
+
+The comment is the *invariant*. If you can say it, you can prove the code.
+
+## In depth: minWindow, complete
+
+*The shortest part of `text` that contains all letters of `need`, including repeats.*
+
+```ts
+function minWindow(text: string, need: string): string {
+  if (need === '') return '';
+  const missing = new Map<string, number>();       // > 0: still needed, < 0: more than needed
+  for (const c of need) missing.set(c, (missing.get(c) ?? 0) + 1);
+  let open = need.length;                          // how many letters are still missing in total
+  let best = '';
+  let left = 0;
+  for (let right = 0; right < text.length; right++) {
+    const c = text[right];
+    if ((missing.get(c) ?? 0) > 0) open--;         // this copy was really needed
+    if (missing.has(c)) missing.set(c, missing.get(c)! - 1);
+    while (open === 0) {                           // valid: record, then try to shrink
+      if (best === '' || right - left + 1 < best.length) best = text.slice(left, right + 1);
+      const out = text[left++];
+      if (missing.has(out)) {
+        missing.set(out, missing.get(out)! + 1);
+        if (missing.get(out)! > 0) open++;         // we lost one that was needed
+      }
+    }
+  }
+  return best;
+}
+```
+
+Traced for text `AAB`, need `AB`:
+
+| right | Letter | A | B | open | Action |
+|---|---|---|---|---|---|
+| 0 | A | 0 | 1 | 1 | |
+| 1 | A | −1 | 1 | 1 | A second A is spare, so `open` stays |
+| 2 | B | −1 | 0 | 0 | Record `AAB`. Drop A: 0, still valid. Record `AB`. Drop A: 1, not valid |
+
+Result `AB`. **Hidden cost:** `slice` copies text at each improvement. For very long texts, store only the two positions and cut once at the end. Mention it before they ask.
+
+## In depth: why "exactly k" becomes two windows
+
+Count the parts of `[1, 2, 1]` with *exactly* 2 different numbers. A window needs a rule that flips once. "At most 2" does: growing can only make it worse. "Exactly 2" does not: 1 is too few, then 2 is right, then 3 too many.
+
+At most 2: `[1] [2] [1] [1,2] [2,1] [1,2,1]` = 6. At most 1: `[1] [2] [1]` = 3. Exactly 2: 6 − 3 = **3**.
+
+How does a window *count*? For each right end, all starts from `left` to `right` are valid: `right − left + 1` of them. Add this up.
+
+## Under fire: follow-ups with spoken answers
+
+**"Two loops inside each other. How is this O(n)?"**
+"I count the movements, not the loops. `right` goes from 0 to n once. `left` also only moves forward, so at most n times over the *entire* run, not per step. Together that's at most 2n."
+
+**"Why may you move the lower wall in maxArea?"**
+"Because every other pair with this wall is worse. The width gets smaller, and the height can't be more than this wall. So I've already seen its best area. I'm not skipping possibilities, I'm excluding them."
+
+**"Your sliding window works. Now there are negative numbers."**
+"Then it's no longer correct. The window relies on this: if the sum is too big, removing from the left makes it smaller. With negatives, removing can make it bigger. I change to prefix sums with a map: how many earlier sums equal the current one minus k?"
+
+**"Is your two-pointer solution for pairs correct with duplicates?"**
+"For 'does a pair exist', yes. For 'list all different pairs', I have to skip equal values after a hit, or I report the same pair twice. Which one do you need?"
+
+**"The array has a billion numbers and doesn't fit into memory."**
+"One-pass methods still work as a stream: Kadane, counting, minimum so far. Two pointers from both ends need access to both ends of the file, which is possible in blocks. A map of a billion entries is the problem. Then I'd split by hash into files and handle each one."
+
+## Ladder: subarray questions
+
+- **L1. Longest part with at most k different letters?** Window with counts. O(n).
+- **L2. *Exactly* k different?** atMost(k) − atMost(k − 1). For counting, not for the longest.
+- **L3. Sum at least k, with negatives, shortest?** Prefix sums with a monotonic queue of prefixes: remove from the front when the condition holds, from the back when the new prefix is smaller.
+- **L4. As a stream over many machines?** Each part keeps a summary that can be combined. For the largest sum: total, best prefix, best suffix, best inside. Two summaries merge in O(1), like a segment tree.
+
+## Practice
+
+**Here** (`practice/exercises/05-arrays.ts`): maxArea, maxSubarray, productExceptSelf, longestConsecutive, subarraySum, insertInterval, rotateMatrix, spiralOrder, threeSum, nextPermutation, trapRain, minWindow.
+
+**More, by their usual names on judge sites:** Best Time to Buy and Sell Stock · Move Zeroes · Longest Repeating Character Replacement · Permutation in String · Subarrays with K Different Integers · Set Matrix Zeroes · First Missing Positive · Meeting Rooms II · Shortest Subarray with Sum at Least K

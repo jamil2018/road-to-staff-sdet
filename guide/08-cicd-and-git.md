@@ -1,0 +1,311 @@
+# 8. CI/CD and Git
+
+**After this chapter you can:** design a pipeline, explain release strategies, secure the build, and debug Git trouble.
+
+```mermaid
+mindmap
+  root((CI/CD))
+    Pipeline
+      Fail fast
+      Build once
+    Release
+      Canary
+      Flags
+      Rollback
+    Security
+      OIDC
+      Least privilege
+    Git
+      Bisect
+      Revert
+```
+
+> [!TIP]
+> **Remember:** Build once. Promote the same thing. Be ready to go back.
+
+## Terms
+
+- **Continuous integration:** everyone merges small changes often; each one is built and tested.
+- **Continuous delivery:** every good build *could* be released at the push of a button.
+- **Continuous deployment:** every good build *is* released automatically.
+
+### The terms, one level deeper
+
+**Continuous integration is a habit, not a server.** A team with Jenkins and branches that live for three weeks does not do CI. The point is to find conflicts while they are small. Two people change the same function: after one day, the merge takes five minutes; after three weeks, both have built on top of their version.
+
+**Delivery and deployment.** In both, every good build is ready. The difference is who presses the button: a person (delivery) or nobody (deployment). Regulated companies often choose delivery, because someone must approve. That is not less mature, if the button could be pressed at any time.
+
+**Deploy and release are different.** *Deploy:* the new code runs on the servers. *Release:* users get the behavior. A feature flag separates them, so you can deploy on Monday, release to 1% on Tuesday, and undo in seconds without a new deploy.
+
+**Words you must use precisely:**
+
+| Term | Meaning | Example |
+|---|---|---|
+| Artifact | The built result that is stored and deployed | A container image `shop:4f2a9c` |
+| Runner or agent | The machine that executes a job | An Ubuntu VM |
+| Job, step | Jobs may run in parallel on separate machines; steps run in order on one | Job "unit", step "npm ci" |
+| Gate | A check that can stop the flow | "No critical vulnerabilities" |
+| Environment | A place where the app runs, with its own configuration | staging |
+
+**Why jobs do not share files:** each starts on a clean machine. To pass a build on, upload it as an artifact. "It works in the build job, but the test job can't find `dist/`" is a typical beginner question.
+
+## Pipeline shape
+
+```mermaid
+flowchart TD
+  subgraph PR["Pull request: under 10 min"]
+    L["Lint, types, secrets"]:::sys --> B["Build once"]:::key
+    U["Unit, component"]:::sys --> B
+    B --> I["Integration, contract"]:::sys --> E["Affected E2E"]:::sys
+  end
+  subgraph MAIN["After merge"]
+    F["Full suite"]:::sys --> S["Staging + smoke"]:::sys --> C["Canary 5%"]:::key --> P["100%"]:::good
+    C -->|"metrics bad"| R["Roll back"]:::bad
+  end
+  E --> F
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef bad fill:#ffe0e0,stroke:#c92a2a,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
+Principles:
+
+1. **Fail fast:** cheap checks first, parallel where possible.
+2. **Build once, promote the same artifact.** Rebuilding per environment means that you tested something else.
+3. **Configuration outside the artifact.**
+4. **Reproducible:** lock files, pinned versions, containers.
+5. **Pipeline as code**, reviewed like code.
+6. **Every gate needs an owner and a reason.** A check nobody acts on should not block.
+
+## GitHub Actions example
+
+```yaml
+name: e2e
+on:
+  pull_request:
+  push: { branches: [main] }
+permissions:
+  contents: read
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test --shard=${{ matrix.shard }}/4 --reporter=blob
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with: { name: blob-${{ matrix.shard }}, path: blob-report }
+  report:
+    needs: test
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with: { path: blobs, pattern: blob-*, merge-multiple: true }
+      - run: npx playwright merge-reports --reporter=html ./blobs
+      - uses: actions/upload-artifact@v4
+        with: { name: html-report, path: playwright-report }
+```
+
+Explain each choice: `fail-fast: false` shows all failures. `concurrency` cancels outdated runs. `!cancelled()` uploads evidence after a failure. `permissions` limits the token. `timeout-minutes` stops hung jobs. Action versions change, so check the current ones; for third-party actions pin the full commit hash.
+
+Other systems use the same ideas: GitLab has stages, `needs` and `rules`; Jenkins has a `Jenkinsfile`, agents and shared libraries, and more maintenance.
+
+## Caching
+
+Key the cache by what defines the content: OS plus the lock file hash. Cache downloads and build outputs. A wrong key gives stale results, which is worse than slow. Artifacts are different: they are *outputs you keep*; a cache is only a speed-up.
+
+## Test selection
+
+Use the dependency graph (Nx, Turborepo, Bazel) to run what a change can affect. Risk: hidden dependencies such as configuration. Safety net: run everything on main and record what selection missed.
+
+**Merge queue:** two pull requests can each be green and break together. A queue tests each change on top of those ahead of it before merging.
+
+## Release strategies
+
+```mermaid
+flowchart TD
+  Q{"What do you need?"}:::key
+  Q -->|"instant switch back"| B["Blue-green"]:::good
+  Q -->|"limit harm, compare metrics"| C["Canary"]:::good
+  Q -->|"release by user group"| F["Feature flag"]:::good
+  Q -->|"real load, no user effect"| S["Shadow traffic"]:::good
+  Q -->|"simple default"| R["Rolling"]:::good
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef bad fill:#ffe0e0,stroke:#c92a2a,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
+| Strategy | How | Good | Cost |
+|---|---|---|---|
+| Rolling | Replace instances gradually | Simple | Two versions together |
+| Blue-green | Two environments, switch traffic | Quick switch back | Double capacity, shared database |
+| Canary | Small share first, compare metrics | Limits harm | Needs good metrics and enough traffic |
+| Feature flag | Ship dark, turn on per group | Separates deploy from release | Old flags add complexity |
+| Shadow | Copy traffic, discard answers | Real load, no user effect | Must block side effects |
+
+Rolling back code is easy; rolling back data is not. Make database changes compatible with the previous version (expand and contract).
+
+Test flags in the states that will exist in production: on, off and the default when the flag service fails. Do not try all combinations. Give each flag an owner and an end date.
+
+## DORA measures
+
+Deployment frequency, lead time for changes, change failure rate, time to restore service. Two for speed, two for stability. Good teams improve both. Use them for a system, never to compare people.
+
+## Pipeline security
+
+- Prefer short-lived cloud credentials through **OIDC** over stored keys.
+- Never expose secrets to pull requests from forks. `pull_request_target` runs with repository privileges, so do not run untrusted code there.
+- Least-privilege tokens, protected branches, required reviews.
+- Scan for secrets, vulnerable dependencies and image problems. Create an SBOM (list of components) and sign artifacts.
+- If a secret leaks: **rotate first**, then clean history, then check for use.
+
+## Git
+
+```mermaid
+gitGraph
+  commit id: "v1.4 good"
+  commit id: "A"
+  branch feature
+  commit id: "B"
+  commit id: "C"
+  checkout main
+  commit id: "D"
+  merge feature id: "merge keeps both"
+  commit id: "revert adds a commit"
+```
+
+- A **commit** is a snapshot with a parent. A **branch** is a movable pointer. **HEAD** is where you are.
+- **Merge** keeps both histories. **Rebase** rewrites commits onto a new base; do not rebase shared branches.
+- `reset --soft` keeps changes staged, `--mixed` (default) unstages them, `--hard` discards them.
+- `revert` adds a commit that undoes another: safe for shared branches.
+- `reflog` finds "lost" commits. `cherry-pick` copies one commit.
+- `push --force-with-lease` refuses to overwrite work you have not seen.
+
+```bash
+git bisect start
+git bisect bad HEAD
+git bisect good v1.4.0
+git bisect run npm test -- checkout   # exit 0 is good, 1-127 except 125 is bad
+git bisect reset
+```
+
+**Trunk-based:** short branches, flags, frequent merges. Suits CI. **GitFlow:** long branches, scheduled releases. Suits versioned or installed products.
+
+### Git, one level deeper
+
+**What is really stored?** Each commit points to a full snapshot of the files and to its parent. Unchanged files are shared, so this is cheap. The commit ID is a hash of content, author, time, message *and parent*. That is why rebase creates **new** commits: another parent means another ID, even with the same changes.
+
+**Why is rebasing a shared branch harmful?** Your colleague has commits A-B. You rewrite them to A'-B' and force-push. Their next pull sees two different histories with the same changes, and they get conflicts with their own work, or bring the old commits back.
+
+**Merge, squash, rebase for pull requests:**
+
+| | History on main | Good for | Cost |
+|---|---|---|---|
+| Merge commit | All commits plus a joining one | Keeping the full story | Noisy |
+| Squash | One commit per pull request | Easy revert and bisect | Details are lost, bad for huge pull requests |
+| Rebase | Each commit, in a line | Clean individual commits | Every commit should build |
+
+**Reverting a merge has a trap.** After you revert a merged branch and later merge the repaired branch again, Git thinks the old commits are already included, and brings only the new ones. You must first revert the revert.
+
+**A lost commit, recovered:** you ran `git reset --hard HEAD~3` by mistake. `git reflog` lists where HEAD was. Then `git reset --hard HEAD@{1}`. Work that was never committed or staged cannot be recovered this way.
+
+## In depth: a 35-minute pipeline, measured and repaired
+
+| Step | Now | Finding | After |
+|---|---|---|---|
+| Wait for a runner | 6 min | Too few at 10 a.m. | 1 min, autoscaling |
+| `npm ci` × 5 jobs | 3 min each | The cache key contained the commit hash, so it never matched | 40 s |
+| Build | 5 min | Built again in 3 jobs | 5 min, once |
+| Unit tests | 4 min | Ran after the build without needing it | Parallel to the build |
+| E2E | 17 min | One shard took 17, the others 6 | 7 min, balanced by duration |
+
+Only the **critical path** counts: the longest chain of steps that wait for each other. Before: 6 + 3 + 5 + 4 + 17 = 35. After: 1 + 0.7 + 5 + 7 ≈ 14 minutes. Making the unit tests twice as fast would now change *nothing*, because they are no longer on this path. Saying "critical path" and showing the sum is a strong answer.
+
+## In depth: does the canary see enough?
+
+You send 5% of the traffic to the new version. The site has 10,000 checkouts per hour, with 0.5% normal failures.
+
+- The canary gets 500 checkouts per hour, so about 2.5 failures are normal.
+- The new version *doubles* the failure rate: 5 failures. Between 2 and 5 failures, chance alone can explain the difference. After an hour you know almost nothing.
+
+What to do: run it longer, give it more traffic, or use a measure that moves faster, such as latency or exceptions per request. Also compare the canary with **a fresh instance of the old version**, not with the whole old fleet, because a new process has cold caches and looks slower for that reason alone.
+
+This is why "we use canaries" is not an answer. "At our traffic, a 10-minute canary detects crashes but not a small rise in failures" is one.
+
+## In depth: a database change without downtime
+
+Rename `name` to `full_name` while old and new versions run together:
+
+```mermaid
+flowchart TD
+  A["1. Add full_name, allow NULL"]:::good --> B["2. Code writes both, reads name"]:::sys --> C["3. Copy old rows in small batches"]:::sys --> D["4. Code reads full_name"]:::key --> E["5. Stop writing name"]:::key --> F["6. Later: drop name"]:::bad
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef bad fill:#ffe0e0,stroke:#c92a2a,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
+Each step is its own deploy, and after each one you can go back *one* step safely. A direct rename breaks every running old instance at that moment. **The pipeline test:** run the *old* version's tests against the *new* schema. Few teams do this, and it catches exactly this mistake.
+
+## Under fire: follow-ups with spoken answers
+
+**"You say build once. But our frontend needs the API URL at build time."**
+"Then the configuration is baked into the artifact, and you're forced to rebuild for each environment. I'd load it at start instead: a small `config.json` served beside the app, or values put into the HTML by the server. Then the files that I tested are byte for byte the files in production."
+
+**"All checks were green and production broke. Is your pipeline bad?"**
+"Not automatically. No pipeline catches everything. I'd ask three things: could a check have caught it at a reasonable cost, how fast did we notice, and how fast did we recover? If it was caught by the canary after four minutes with 1% of users, the system worked. If customers told us after two hours, detection is the bigger gap, and that comes before another test."
+
+**"Why not run all tests on every commit?"**
+"If it takes five minutes, do it. When it takes an hour, people stop waiting: they batch their changes or switch tasks, and both make problems harder to find. So I run what the change can affect before merge, and everything after. The price is that main can break sometimes, so I need fast detection and an easy revert."
+
+**"How do you know that your test selection is safe?"**
+"I measure it. The full suite runs on main anyway. Each time it finds a failure that selection skipped, I count that as a miss and look for the hidden dependency. If the miss rate is around 1% or less and we revert quickly, the saved time is worth it. Without the measurement, it's just hope."
+
+**"A secret was committed and pushed. You deleted the commit. Done?"**
+"No. I have to assume that it's known. Clones, forks and caches still have it. First I rotate it, because that makes the leaked value useless. Then I check the logs for use, clean the history, and add a scan before commit. If I start with the history, the secret stays valid all that time."
+
+**"Roll back or fix forward?"**
+"Roll back by default, because it's a known state and takes minutes. A hurried fix is new, barely tested code during an incident. I fix forward when going back is impossible or worse, for example when new data has been written that the old version can't read. This is why I want migrations to be compatible in both directions."
+
+### Weak and strong, side by side
+
+| Question | Sounds junior | Sounds staff |
+|---|---|---|
+| Describe your pipeline | "Lint, test, build, deploy" | "Eight minutes to a trusted answer on a pull request, and two minutes to undo a release. Here is how." |
+| Which tests block? | "All of them" | "Those that are fast, stable, and that someone acts on. The rest reports." |
+| Merge conflicts? | "I resolve them carefully" | "Many conflicts mean that branches live too long. I'd fix that." |
+
+## Questions with model answers
+
+**Design a pipeline from scratch for a new product.** Ask about team size, risk, deploy target and compliance. Start small: lint, unit tests, build, deploy to staging, smoke, production behind approval. Add contract tests, canary and automatic promotion as confidence grows. Set a 10-minute pull request goal and measure it.
+
+**The main build is red and 50 people are blocked.** Announce it and name one owner. Find the first bad commit. If the cause is not clear within minutes, revert, then investigate without pressure. Afterwards ask why the pull request checks missed it.
+
+**Builds went from 10 to 35 minutes over a year. What do you do?** Break the time down per step over time. Attack the biggest: cache misses, new serial steps, unbalanced shards, runner size, tests at the wrong layer. Then add a duration budget with an alert, so it does not return.
+
+**Should E2E tests block a merge?** A small, reliable critical set should. The rest runs after merge and blocks *deployment* or alerts. A blocking test must earn it with low flakiness and speed.
+
+## Check yourself
+
+1. Why build once and promote?
+2. Two green pull requests break main. How, and what prevents it?
+3. When is a canary not useful?

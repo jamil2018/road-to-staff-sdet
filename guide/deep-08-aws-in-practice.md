@@ -1,0 +1,205 @@
+# Deep dive 8. AWS in practice
+
+> [!TIP]
+> **Remember:** most AWS problems are one of three: no permission, no route, or a limit.
+
+This is your weakest area, so this chapter favors *reasoning you can reuse* over lists. Check limits and prices in the AWS documentation before quoting them.
+
+## How AWS decides: allowed or not?
+
+```mermaid
+flowchart LR
+  R["Request"]:::sys --> D{"Explicit deny anywhere?"}:::key
+  D -->|yes| X["DENIED"]:::bad
+  D -->|no| O{"Organization policy permits it?"}:::key
+  O -->|no| X
+  O -->|yes| B{"Permission boundary and session policy permit it?"}:::key
+  B -->|no| X
+  B -->|yes| A{"Allowed by identity or resource policy?"}:::key
+  A -->|no| X
+  A -->|yes| OK["ALLOWED"]:::good
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef bad fill:#ffe0e0,stroke:#c92a2a,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
+This is simplified. The main detail to know: *inside* one account, an allow in either the identity policy or the resource policy is usually enough. *Between* accounts you need **both**.
+
+**A role has two sides.** The *trust policy* says **who may become** the role. The *permission policy* says **what the role may do**. "Not authorized to perform sts:AssumeRole" points at the first; "not authorized to perform s3:PutObject" at the second. In practice it can also be a missing permission on the caller's side.
+
+**Trust policy for GitHub, annotated:**
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [{
+    "Effect": "Allow",
+    "Principal": { "Federated": "arn:aws:iam::111122223333:oidc-provider/token.actions.githubusercontent.com" },
+    "Action": "sts:AssumeRoleWithWebIdentity",
+    "Condition": {
+      "StringEquals": {
+        "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
+        "token.actions.githubusercontent.com:sub": "repo:acme/shop:ref:refs/heads/main"
+      }
+    }
+  }]
+}
+```
+
+The `sub` condition is the whole security. With `repo:acme/*`, each repository of the organization can take the role. Without it, potentially *anyone's* workflow on GitHub.
+
+A frequent trap: S3 uploads fail with access denied although `s3:PutObject` is allowed, because the bucket uses a KMS key and the role lacks permission for the **key**.
+
+## Follow one packet
+
+"The test runner in a private subnet cannot reach the API." Go in order:
+
+| Step | Question | Symptom |
+|---|---|---|
+| 1 | Does the name resolve? | "Could not resolve host" |
+| 2 | Is there a route in the subnet's route table? | Timeout |
+| 3 | Runner's security group: outbound allowed? | Timeout |
+| 4 | API's security group: inbound from the *runner's group*? | Timeout |
+| 5 | Network ACLs: both directions, including high reply ports? | Timeout |
+| 6 | Is the process listening on 0.0.0.0, not only 127.0.0.1? | Connection refused |
+| 7 | TLS name and certificate? | Certificate error |
+| 8 | Application permission? | 401 or 403 |
+
+VPC Flow Logs show ACCEPT or REJECT. Reachability Analyzer checks the configuration without sending traffic.
+
+Good practice: a security group can name *another group* as its source ("allow from the runners' group"), so no addresses need maintaining.
+
+## Compute for browser tests: a real decision
+
+| | Hosted CI runners | Fargate | EC2 Spot |
+|---|---|---|---|
+| Start time | Seconds to a minute | About a minute, with image download | Minutes, or seconds from a warm pool |
+| Work for you | None | Little | Most: images, scaling, interruptions |
+| Cost at high use | Highest | Middle | Lowest |
+| Special needs | Limited | No privileged containers | Everything: emulators, GPU |
+
+**A staff answer:** "Begin with hosted runners. At N hours a month, compare the bill with EC2 Spot *plus* the cost of about a quarter of an engineer. Move when the saving is clearly larger, or when we need private network access."
+
+**Spot interruption, handled:** notice arrives → stop taking new work → finish or give back the current batch → upload partial results → exit. Spread over several instance types and zones, because capacity disappears by type and zone.
+
+## SQS, worked with numbers
+
+Batches take 30-90 seconds. 400 messages arrive at once. 40 workers.
+
+- **Visibility timeout:** longer than the slowest job. Choose 180 s, or 60 s extended by a heartbeat. The heartbeat finds dead workers sooner.
+- **Maximum receives:** 3, then the dead-letter queue. With 1, each Spot interruption would lose work.
+- **Drain time:** 400 × 60 s ÷ 40 = 600 s = 10 min. Goal 5 min? Then 80 workers.
+- **Scaling signal:** backlog *per worker*, not CPU. Browser workers can wait on the network with low CPU while the queue grows.
+- **Alarm:** age of the oldest message. The length alone does not tell you whether people are waiting.
+- **Long polling** (up to 20 s) reduces empty requests and cost.
+
+## Lambda: the questions they ask
+
+- **Cold start:** the first request in a new environment waits for start and initialization. Reduce it with a small package and little startup work; *provisioned concurrency* keeps some warm for a price.
+- **One environment handles one request at a time** in the standard model. 100 parallel requests mean 100 environments, and perhaps 100 database connections. A database with a limit of 100 falls over. Use RDS Proxy, or limit the concurrency.
+- **Asynchronous calls are retried** by AWS. So the handler must be idempotent.
+- **Global variables survive** between calls in the same environment: good for connections, bad for user data. A real security bug, and a good test: two users in sequence in one warm environment.
+
+## DynamoDB in five sentences
+
+Data is spread by the **partition key**; the **sort key** orders items inside a partition. You design the table from the *questions* you will ask, not from the entities. A key with few values, such as `status`, sends all traffic to one partition: a hot key. A `Query` reads one partition; a `Scan` reads everything and is nearly always a mistake in a request path. A **conditional write** (`attribute_not_exists(id)`) is your tool for idempotency and locks.
+
+Test results table: partition key `run_id`, sort key `test_id#attempt`. A second index with `test_id` and time answers "history of one test".
+
+## S3 for test reports
+
+- Block public access. Share by presigned URL, or an internal page with login.
+- A presigned URL works for **everyone who has it** until it expires. With temporary role credentials it stops when *those* expire, even if you asked for longer. This surprises people: "the link was valid for 7 days, but died after one hour".
+- Lifecycle: delete traces of passed tests after a few days, of failed ones after 30. Also remove incomplete multipart uploads.
+- Traces can contain tokens and personal data. Treat them as confidential.
+
+## Multi-account thinking
+
+Separate accounts for production, staging, tests and sandbox. The account is the strongest simple wall: a wrong permission in the test account cannot reach production. It also makes cost visible and cleanup easy. Organization policies set limits that not even administrators in the account can cross.
+
+## When one zone fails
+
+1. The load balancer stops sending to the zone. Pods or instances there are gone.
+2. Do the other zones have enough capacity? With 2 zones at 60% each, one cannot take 120%. With 3 zones, stay below about 66%.
+3. The database fails over, typically in one to two minutes. Do your clients reconnect, or do they hold dead connections?
+4. **Test it:** force a failover in staging under load and measure the errors.
+
+## Ladders
+
+### Ladder: IAM roles
+
+- **L1.** An identity with permissions that others assume for a while.
+- **L2. Why better than keys?** Short-lived, not stored, traceable.
+- **L3. Your CI role leaked the wrong way: a pull request from a fork used it. How?** The trust condition was too wide, or the workflow ran untrusted code with the token permission. Limit `sub` to a branch or environment, and separate the test role from the deploy role.
+- **L4. 200 repositories?** A template that creates one role per repository and purpose, permission boundaries, automatic checks of trust policies, and unused permissions removed on the basis of access data.
+
+### Ladder: cost
+
+- **L1. The test bill doubled. What do you do?** Look at cost by service and tag.
+- **L2. Typical causes?** Idle environments, NAT traffic, stored artifacts, retries, too many shards.
+- **L3. NAT is 40%. Why?** Each runner downloads images and packages through it. Use VPC endpoints for S3 and the registry, a pull-through cache, and baked images.
+- **L4. How do you keep it down?** Cost per pull request on the dashboard, budgets by team, default expiry for everything. Compare it with developer time before cutting: saving $500 by making 100 people wait is a loss.
+
+### Ladder: "How would you test infrastructure code?"
+
+- **L1.** Format, validate, plan.
+- **L2. What does a plan not show?** Whether it works: permissions, limits, real behavior.
+- **L3. So?** Policy tests on the plan (no public buckets), then deploy the module to a sandbox account, check its *behavior*, destroy it.
+- **L4. For all teams?** Few tested modules instead of free-form code, policies in the pipeline, drift detection, and versioned releases of the modules with their own tests.
+
+## The basics behind this chapter: one test run through AWS
+
+If you can tell this story freely, you understand how the services fit together.
+
+| Step | What happens | Service | If it fails |
+|---|---|---|---|
+| 1 | A developer pushes. The CI job proves its identity | GitHub OIDC → IAM/STS | "Not authorized to assume role": look at the trust policy |
+| 2 | The job asks our API for a run | Load balancer → API container | 502: the container is not healthy |
+| 3 | The API writes the run and 40 tasks | RDS and SQS | Written but not sent: outbox pattern |
+| 4 | The queue grows, more workers are started | CloudWatch → Auto Scaling | Nothing happens: wrong metric, or a limit of the account |
+| 5 | A worker loads its image | ECR through a VPC endpoint | Timeout: no route |
+| 6 | It takes a message, tests, sends heartbeats | SQS | The message appears again: visibility timeout too short |
+| 7 | Traces are stored | S3 | Access denied: often the KMS key |
+| 8 | Results are written, the message is deleted | RDS, SQS | A duplicate: unique key |
+| 9 | The queue is empty, workers are stopped | Auto Scaling | They keep running: cost |
+
+**The terms in this table:** *ECR* is a store for container images. *STS* gives out temporary credentials. *KMS* manages encryption keys. *Auto Scaling* changes the number of machines or tasks on the basis of a measured value.
+
+## In depth: a bill, taken apart
+
+An invented bill of $9,000 a month for testing. What do you see?
+
+| Item | $ | Question | Measure | New |
+|---|---|---|---|---|
+| EC2 workers | 3,800 | On-demand? Running at night? | Spot, scale to zero | 1,300 |
+| NAT gateway | 2,100 | Which traffic? | Endpoints for S3 and ECR | 300 |
+| S3 | 1,400 | How old? | Failures only, 14 days | 200 |
+| RDS | 1,200 | Used at 8%? | Smaller size | 600 |
+| Logs | 500 | Debug level? Kept forever? | 14 days, less detail | 150 |
+| **Total** | **9,000** | | | **2,550** |
+
+**The order is not the same as the amount.** NAT and S3 are done in an afternoon and carry hardly any risk. Spot needs changes in the workers. So: first NAT, S3 and logs, together −$3,350, then the rest. And say it in relation: with 10,000 pull requests a month, this is $0.90 → $0.26 per pull request.
+
+## Under fire: follow-ups with spoken answers
+
+**"Your worker can't reach S3, but it can reach the internet."**
+"Then I'd think of permission before network. Is it 403 or a timeout? With 403: role, bucket policy, key. With a timeout: perhaps there's an S3 endpoint whose policy allows only certain buckets, or its route is missing in this subnet. The kind of error decides which half I can forget."
+
+**"Why not give the CI role administrator rights? It's only the test account."**
+"Because the pipeline runs code from every pull request. Whoever can open one would be administrator. In a test account that's still expensive machines, access to test data, and maybe a way into other accounts. I start with what's necessary, and extend it when something is refused."
+
+**"SQS or Kafka?"**
+"What do I need: a task that *one* worker does once, or an event that *several* systems read, maybe again later? Test shards are tasks: SQS, nothing to operate. If the results should go to the dashboard, to flake detection, and to an archive, and I want to be able to replay them, a stream is right: Kinesis or Kafka. Only for the shards, Kafka would be too much."
+
+**"An entire region fails. What happens to your test platform?"**
+"It's down, and I'd accept that. It's internal. A second region would double the effort for a rare case. What I make sure of: that developers can still release in an emergency, with a documented way that doesn't need the platform. For the *product* I'd decide differently."
+
+**"What don't you know about AWS?"**
+A fair question that you should be able to answer precisely: "I haven't operated large VPC networks between several accounts, and I know EKS only from the concepts. IAM, S3, SQS and Fargate I can build and debug myself. If I had to start tomorrow with [X], I'd begin with [Y]." *Adapt it to what is really true for you.*
+
+## Prove it to yourself
+
+1. Build the project in chapter 10. Then break it on purpose: wrong branch, missing permission, expired link. Write down each error message.
+2. Explain trust policy and permission policy with a house key as the picture.
+3. Recalculate the queue for 1,000 messages of 45 s in 5 minutes. (150 workers)

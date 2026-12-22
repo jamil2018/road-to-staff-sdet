@@ -1,0 +1,382 @@
+# 3. Algorithms and data structures
+
+**After this chapter you can:** recognize the common patterns, state complexity, and run a coding interview in a calm order.
+
+```mermaid
+mindmap
+  root((Algorithms))
+    Arrays
+      Hash map
+      Window
+      Pointers
+    Order
+      Binary search
+      Intervals
+      Heap
+    Graphs
+      BFS
+      DFS
+      Topological
+    Choices
+      Dynamic programming
+      Backtracking
+```
+
+> [!TIP]
+> **Remember:** Find the signal word first. It points to the pattern.
+
+SDET rounds usually use easy to medium problems. Reliable execution on common patterns beats rare tricks.
+
+## Big-O
+
+```mermaid
+xychart-beta
+  title "Growth of work as input grows (n = 1 to 8)"
+  x-axis "n" [1, 2, 3, 4, 5, 6, 7, 8]
+  y-axis "steps" 0 --> 64
+  line [0, 1, 1.6, 2, 2.3, 2.6, 2.8, 3]
+  line [1, 2, 3, 4, 5, 6, 7, 8]
+  line [0, 2, 4.8, 8, 11.6, 15.5, 19.7, 24]
+  line [1, 4, 9, 16, 25, 36, 49, 64]
+```
+
+Lines from bottom to top at the right edge: O(log n), O(n), O(n log n), O(n²).
+
+Big-O describes how work grows with input size, ignoring constants.
+
+| Class | Example | n = 1,000,000 |
+|---|---|---|
+| O(1) | Map lookup (average) | 1 |
+| O(log n) | Binary search | about 20 |
+| O(n) | One loop | 1 million |
+| O(n log n) | Sorting | about 20 million |
+| O(n²) | Nested loops | 1 trillion: too slow |
+| O(2ⁿ) | All subsets | impossible |
+
+Rules: sequential steps add, nested steps multiply, keep the largest term. Count extra memory too, including recursion depth.
+
+Hints from input size: up to 20, exponential may pass; up to a few thousand, O(n²); up to a million, O(n log n) or better.
+
+## Structures
+
+| Structure | Good at | Cost to know |
+|---|---|---|
+| Array | Index access, push/pop | `shift`, `unshift` and `includes` are O(n) |
+| Map / Set | Lookup, counting, uniqueness | Extra memory |
+| Stack | Most recent first: brackets, undo | Array with push/pop |
+| Queue | First in, first out: BFS, jobs | Avoid `shift` on big arrays; use an index |
+| Linked list | O(1) insert/remove at a known node | O(n) lookup |
+| Heap | Repeated min or max | O(log n) push/pop; not built into JS |
+| Tree | Hierarchy, sorted data | Balanced search is O(log n) |
+| Graph | Dependencies, networks | Adjacency list: O(V + E) space |
+| Trie | Prefix search | Memory |
+
+### Big-O, one level deeper
+
+**How to read code and get the cost:**
+
+```ts
+for (const a of users) {              // n times
+  if (blocked.includes(a.id)) skip(); // includes looks through m entries
+}                                     // together: n × m
+```
+
+There is only one visible loop, but the cost is O(n × m), because `includes` hides a second one. With a `Set`, the lookup is O(1) and the total O(n + m): building the set, plus one pass. **Hidden loops are the most common mistake:** `includes`, `indexOf`, `slice`, spread `[...a]`, string comparison, `shift`.
+
+**Why do we ignore constants?** 3n and n grow in the same way: double the input, double the work. n² does not: double the input, *four times* the work. But constants matter in practice. For 20 items, a simple O(n²) loop can beat a clever structure. Saying this shows experience.
+
+**Average, worst, amortized:**
+
+| Word | Meaning | Example |
+|---|---|---|
+| Worst case | The unluckiest input | Quicksort with bad pivots: n² |
+| Average | Typical input | Map lookup: 1 |
+| Amortized | The average over many operations in a row, guaranteed | `push`: usually 1, sometimes the array must be copied |
+
+Why is `push` O(1) amortized? The array *doubles* its space when full. For 1,000,000 pushes, the copies cost 1 + 2 + 4 + … < 2,000,000 in total. So about 2 extra steps per push.
+
+### Structures, one level deeper
+
+**How does a hash map find something at once?** It calculates a number from the key (hash), and takes this number modulo the size of the table: that is the slot. Two keys may get the same slot (*collision*). Then a short list is searched there. If the table gets too full, it is enlarged and everything is placed again. Worst case O(n), if all keys collide. This is why servers use random hash seeds: an attacker could otherwise send colliding keys on purpose.
+
+**Array or linked list?** In theory a list inserts in O(1). In practice you must first *find* the place, which is O(n), and its nodes are scattered in memory, while an array lies in one piece that the processor loads quickly. So arrays win nearly always. A list wins when you already hold the node: LRU cache.
+
+**Stack and queue, by example.** *Stack:* browser "back", brackets, function calls. The last one in is the first one out. *Queue:* people at a counter, jobs for workers. The first one in is the first one out. If you replace the queue in a BFS by a stack, you get a DFS. That is the entire difference.
+
+**Heap or sorted array?** Both give the smallest at once. Inserting into a sorted array costs O(n) for shifting, and into a heap O(log n). But a heap cannot tell you "the 5th smallest" without removing four.
+
+**Tree or hash map?** The map is faster for "give me key X". Only an ordered tree can answer "all keys from X to Y" or "the next larger key". That is why databases use trees for most indexes.
+
+## How to run the 45 minutes
+
+```mermaid
+flowchart TD
+  A["Clarify<br/>3 min"]:::key --> B["Example<br/>2"]:::sys --> C["Brute force<br/>1"]:::sys --> D["Improve<br/>5"]:::key --> E["Code<br/>20"]:::sys --> F["Test<br/>5"]:::good --> G["Close<br/>2"]:::good
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef bad fill:#ffe0e0,stroke:#c92a2a,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
+1. **Clarify (3 min).** Input size, types, duplicates, empty input, invalid input, expected output on ties.
+2. **Example (2 min).** Work one by hand.
+3. **Brute force (1 min).** Say it and its cost. You now have a fallback.
+4. **Improve (5 min).** Ask: what work is repeated? Would a map, sorting, or a window remove it? Agree before coding.
+5. **Code (20 min).** Clear names, small steps, keep talking.
+6. **Test (5 min).** Trace a normal case, then empty, one element, duplicates and extremes. As an SDET you are judged harder here.
+7. **Close (2 min).** Complexity, trade-offs, what you would change in production.
+
+If stuck: say what you know, try a smaller case, or ask for a hint and use it. A hint used well costs little. Ten silent minutes cost a lot.
+
+## Pattern 1: hash map
+
+**Signal:** pairs, counts, duplicates, "have I seen this?"
+
+```ts
+const counts = new Map<string, number>();
+for (const x of items) counts.set(x, (counts.get(x) ?? 0) + 1);
+```
+
+twoSum: for each number, look up `target - number` among those already seen. O(n²) becomes O(n).
+
+## Pattern 2: two pointers
+
+**Signal:** sorted array, pairs, palindromes, in-place editing.
+
+```ts
+function isPalindrome(s: string): boolean {
+  for (let l = 0, r = s.length - 1; l < r; l++, r--) if (s[l] !== s[r]) return false;
+  return true;
+}
+```
+
+## Pattern 3: sliding window
+
+```text
+Find the longest part of  a b c b d  without a repeat
+
+[a] b  c  b  d     length 1
+[a  b] c  b  d     length 2
+[a  b  c] b  d     length 3   best so far
+[a  b  c  b] d     b repeats: RULE BROKEN
+ a  b [c  b] d     move left past the old b
+ a  b [c  b  d]    length 3   answer: 3
+```
+
+**Signal:** longest or shortest *contiguous* part that satisfies a rule.
+
+Grow the right edge. While the window breaks the rule, move the left edge. Each edge moves at most n times, so it is O(n) despite the nested loop.
+
+## Pattern 4: stack
+
+**Signal:** nesting, matching, "next greater element", undo. Push what you are waiting for; pop when it arrives.
+
+## Pattern 5: binary search
+
+**Signal:** sorted data, or a yes/no question that flips exactly once.
+
+```ts
+let low = 0, high = nums.length;        // the answer is in [low, high]
+while (low < high) {
+  const mid = low + Math.floor((high - low) / 2);
+  if (nums[mid] < target) low = mid + 1; // mid is too small, exclude it
+  else high = mid;                       // mid might be the answer, keep it
+}
+return low;
+```
+
+`git bisect` is the same idea: commits are ordered and flip once from good to bad. 1,000 commits need about 10 checks.
+
+## Pattern 6: intervals
+
+**Signal:** meetings, bookings, time ranges. Sort by start. Compare each with the last merged one. Overlap means `start <= lastEnd`. Clarify whether touching counts.
+
+## Pattern 7: linked lists
+
+- Reverse: save `next`, repoint, advance.
+- Find a cycle: slow and fast pointers. If they meet, there is a cycle.
+- A dummy head node removes special cases for the first element.
+
+## Trees and graphs
+
+```mermaid
+flowchart TD
+  subgraph BFS["BFS: level by level"]
+    b1(("1")):::key --> b2(("2")):::sys & b3(("3")):::sys
+    b2 --> b4(("4")):::good & b5(("5")):::good
+    b3 --> b6(("6")):::good
+  end
+  subgraph DFS["DFS: one branch to the end first"]
+    d1(("1")):::key --> d2(("2")):::sys & d5(("5")):::sys
+    d2 --> d3(("3")):::good & d4(("4")):::good
+    d5 --> d6(("6")):::good
+  end
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef bad fill:#ffe0e0,stroke:#c92a2a,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
+**Depth-first (DFS):** go deep first; recursion or a stack. Good for paths, subtree questions, cycle detection.
+
+**Breadth-first (BFS):** level by level with a queue. Finds the shortest path when every edge costs the same.
+
+```ts
+function maxDepth(node?: TreeNode): number {
+  return node ? 1 + Math.max(maxDepth(node.left), maxDepth(node.right)) : 0;
+}
+
+function shortestPath(graph: Map<string, string[]>, from: string, to: string): number {
+  const queue: [string, number][] = [[from, 0]];
+  const seen = new Set([from]);              // mark when queued, not when processed
+  for (const [node, distance] of queue) {    // the array grows while we iterate
+    if (node === to) return distance;
+    for (const next of graph.get(node) ?? []) {
+      if (!seen.has(next)) { seen.add(next); queue.push([next, distance + 1]); }
+    }
+  }
+  return -1;
+}
+```
+
+Three orders for binary trees: pre-order (node, left, right), in-order (left, node, right; sorted for a binary search tree), post-order (left, right, node).
+
+**Topological sort:** order jobs so that dependencies come first. Start with jobs that have no dependencies, remove them, and repeat. If jobs remain, there is a cycle. CI pipelines and build tools do this.
+
+A grid is a graph whose neighbors are the adjacent cells.
+
+## Pattern 8: heap
+
+**Signal:** top k, k-th largest, merging sorted streams, "next job by priority". Keep a min-heap of size k: O(n log k). In JavaScript, ask whether you may assume a heap class or sort instead.
+
+## Pattern 9: dynamic programming
+
+**Signal:** "how many ways", "minimum cost", choices that share subproblems.
+
+1. Define the state in one sentence: "best[a] is the fewest coins for amount a".
+2. Write the recurrence: `best[a] = min(best[a - coin] + 1)`.
+3. Set the base case: `best[0] = 0`.
+4. Pick an order so that dependencies are ready.
+
+If the recurrence does not come, write the recursion first, then cache results (memoization).
+
+## Pattern 10: backtracking
+
+**Signal:** all combinations or permutations.
+
+```ts
+function subsets(nums: number[]): number[][] {
+  const out: number[][] = [];
+  const pick: number[] = [];
+  const walk = (i: number) => {
+    if (i === nums.length) { out.push([...pick]); return; } // copy, or all results share one array
+    walk(i + 1);
+    pick.push(nums[i]); walk(i + 1); pick.pop();
+  };
+  walk(0);
+  return out;
+}
+```
+
+## Choosing a pattern
+
+```mermaid
+flowchart LR
+  Q{"What does the problem say?"}:::key
+  Q -->|"pair, count, duplicate"| H["Hash map"]:::good
+  Q -->|"contiguous part"| W["Sliding window"]:::good
+  Q -->|"sorted input"| B["Binary search / two pointers"]:::good
+  Q -->|"nested, matching"| S["Stack"]:::good
+  Q -->|"fewest steps"| F["BFS"]:::good
+  Q -->|"dependencies"| T["Topological sort"]:::good
+  Q -->|"top k"| P["Heap or sort"]:::good
+  Q -->|"min / max / count of choices"| D["Dynamic programming"]:::good
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef bad fill:#ffe0e0,stroke:#c92a2a,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
+| The problem says | Try |
+|---|---|
+| Pair, count, duplicate | Hash map |
+| Longest/shortest contiguous | Sliding window |
+| Sorted input | Binary search, two pointers |
+| Nested or matching | Stack |
+| Shortest path, fewest steps | BFS |
+| Order with dependencies | Topological sort |
+| Top k | Heap or sort |
+| Min/max/count over choices | Dynamic programming |
+| Every combination | Backtracking |
+| Overlapping times | Sort intervals |
+
+## In depth: a complete interview, as a transcript
+
+**Interviewer:** Given a list of test runs with start and end, how many machines do we need so that no run waits?
+
+**You (clarify):** "If one ends at 10 and another starts at 10, can they share a machine?" *Yes.* "Can the list be empty?" *Then zero.* "Is it sorted?" *No.* "How many runs?" *Up to a million.*
+
+**You (example):** "`[1,4] [2,5] [4,6]`. At time 2-4, two are running. At 4, the first ends and the third starts. So the answer is 2."
+
+**You (brute force):** "For each run I could count the others that are active at its start. The maximum only changes when something starts, so that's correct. But it's O(n²), a trillion steps for a million runs. Too slow."
+
+**You (improve):** "I don't care *which* machine, only *how many* run at once. So every start is +1 and every end is −1. If I sort these events by time and add them up, the highest value is my answer. At equal times, ends must come before starts, because a machine can be reused. Sorting is O(n log n). Shall I write it?"
+
+```ts
+function machinesNeeded(runs: [number, number][]): number {
+  const events = runs.flatMap(([start, end]) => [[start, 1], [end, -1]]);
+  events.sort((a, b) => a[0] - b[0] || a[1] - b[1]);   // at equal times, -1 comes first
+  let running = 0, most = 0;
+  for (const [, change] of events) {
+    running += change;
+    most = Math.max(most, running);
+  }
+  return most;
+}
+```
+
+**You (test):** "I trace my example. Events: 1+, 2+, 4−, 4+, 5−, 6−. Running: 1, 2, 1, 2, 1, 0. Maximum 2, correct. If I had sorted starts first, I'd get 3 at time 4. That's the case I'd keep as a test. Empty list: no events, 0. A run with zero length, `[3,3]`, would give −1 and then +1, so it never counts. Is that a valid input?"
+
+**Interviewer (follow-up):** The runs arrive live. How do you keep track?
+**You:** "Then I keep a min-heap of end times. When a run starts, I remove all that have already ended, and add the new end. The size is the current need. O(log n) per run."
+
+What earned the points: the question about equal times, the reason *why* the brute force is correct, the idea in one sentence before the code, a trace that shows the critical case, and a problem you found yourself.
+
+## Under fire: follow-ups with spoken answers
+
+**"Can you do better than O(n log n)?"**
+"First I'd ask whether a lower limit exists. If I need the full order through comparisons, no. If I only need a count or a maximum, maybe, with a map or bucket if the values are small numbers. If I can't see it, I'd say: I don't see a faster way, and reading the input alone is O(n), so there's at most a factor of log n to gain."
+
+**"Why a map and not sorting?"**
+"The map is O(n) in time but needs O(n) memory. Sorting is slower but can work in place, and it would change the input order. As we need the original positions, sorting would force me to store them anyway. So here the map is simpler *and* faster."
+
+**"Are you sure that this is correct?"**
+Do not just say yes, and do not panic. It may be a test or a hint. "Let me check it with a case that could break it," and then trace a small, nasty example. If it is right, say why: "After each step, X is always true."
+
+**"What if the data doesn't fit into memory?"**
+"Then I'd think about what I really need to keep. For counting: split by hash of the key into files that fit, and count each one. For the top k: only k items in a heap. For sorting: sort pieces, write them to disk, and merge them."
+
+**"How would you test this function?"**
+Here you can win the round. Name *properties*, not only examples: "Adding a run can never lower the result. The order of the input doesn't matter. The result is never larger than the number of runs. And on random small inputs it must equal the brute force."
+
+## JavaScript traps
+
+- `arr.sort()` compares as strings.
+- `new Array(3).fill([])` puts the *same* array in every slot. Use `Array.from({ length: 3 }, () => [])`.
+- String building in a loop is fine for interviews; mention `join` for clarity.
+- Deep recursion can overflow at roughly ten thousand frames.
+
+## Practice method
+
+1. Try for 25 minutes without help.
+2. Stuck? Read only the first comment in the solution, then continue.
+3. After solving, write one sentence: "The signal was X, so I used Y."
+4. Repeat the problem from blank after 3 days and after 10 days.
+
+The 13 algorithm exercises in `practice/` cover the core patterns. Then read `deep-02-algorithm-reasoning.md`. For big tech, continue with the algorithms track: `algo-01` to `algo-08`, with 50 more problems in `practice/`.
+
+## Check yourself
+
+1. State the cost of `includes` inside a loop, and the fix.
+2. Why does BFS give the shortest path and DFS does not?
+3. Why does greedy fail for coins [1, 3, 4] and amount 6?

@@ -1,0 +1,219 @@
+# Deep dive 4. Browser automation internals
+
+> [!TIP]
+> **Remember:** a UI test is a distributed system with three clocks: your test, the browser and the server.
+
+## Inside a browser
+
+```mermaid
+flowchart TD
+  BP["Browser process: tabs, network, storage"]:::sys --> R1["Renderer: site A"]:::good & R2["Renderer: site B"]:::good & G["GPU process"]:::sys
+  R1 --> M["Main thread: JS, style, layout"]:::key
+  R1 --> C["Compositor thread: scrolling, animation"]:::sys
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
+- Your app's JavaScript, layout and most input handling share **one main thread**. If it is busy, clicks wait.
+- Different *sites* run in different processes (site isolation). This is why cross-site iframes are special, and why a tool that lives inside the page finds them hard.
+- Rendering: DOM + CSS → style → layout → paint → composite. Reading `offsetHeight` after a style change forces a layout at once ("layout thrashing").
+
+## What really happens on `click()`
+
+```mermaid
+sequenceDiagram
+  participant T as Test
+  participant P as Playwright
+  participant B as Browser
+  T->>P: locator.click()
+  loop until ready or timeout
+    P->>B: find elements for the locator
+    B-->>P: exactly one?
+    P->>B: visible, stable for two frames, enabled?
+    P->>B: scroll into view
+    P->>B: which element is at the click point?
+    B-->>P: the target or its child, not an overlay
+  end
+  P->>B: real mouse move, down, up
+  B->>B: trusted events, app handlers
+  P-->>T: done (navigation it started may still be loading)
+```
+
+Three things to take from this:
+
+1. The input is **real** (`isTrusted: true`), so focus, default actions and user activation behave as for a person. `element.click()` from script skips all visibility checks and can pass on a button that no user can reach.
+2. It finishes when the *input* is done, not when *your app* is done.
+3. Between "find" and "click", the page can re-render. Playwright notices a detached element and tries again. Selenium gives you `StaleElementReferenceException`.
+
+## The hydration gap
+
+Server-rendered HTML appears before its JavaScript is attached.
+
+| Time | User sees | Click does |
+|---|---|---|
+| 0.3 s | Button | Nothing |
+| 1.2 s | The same button | Works |
+
+A fast test clicks at 0.4 s, and nothing happens. **Slow phones have the same bug.** Good fixes in the app: render the button disabled until ready, or use a real form that works without JavaScript. In the test, retry the action together with its effect:
+
+```ts
+await expect(async () => {
+  await page.getByRole('button', { name: 'Open menu' }).click();
+  await expect(page.getByRole('menu')).toBeVisible({ timeout: 500 });
+}).toPass();
+```
+
+Only do this for actions that are safe to repeat. For a toggle, the second click closes it again.
+
+## Races on the client
+
+The lab's search bug is a classic: responses arrive in the wrong order.
+
+```ts
+let current: AbortController | undefined;
+async function search(q: string) {
+  current?.abort();
+  const mine = (current = new AbortController());
+  const res = await fetch(`/api/products?q=${encodeURIComponent(q)}`, { signal: mine.signal });
+  const data = await res.json();
+  if (current === mine) render(data);
+}
+```
+
+**A deterministic test** controls the order, rather than hoping for it:
+
+```ts
+const releaseSlow = Promise.withResolvers<void>();
+await page.route('**/products?*q=mu', async (route) => {
+  await releaseSlow.promise;           // hold the first response
+  await route.continue().catch(() => {}); // the app may have cancelled it
+});
+await search.fill('mu');
+await search.fill('lamp');
+await expect(items).toHaveCount(2);
+releaseSlow.resolve();                 // now let the old one arrive
+```
+
+After the release, you must give the late response the chance to do damage before checking again. If the app cancels it, nothing more arrives; if it does not, wait for that response, then assert. This is the difference between "passed" and "passed for the right reason". (`Promise.withResolvers` needs Node 22 or newer.)
+
+## Controlling time
+
+```ts
+await page.clock.install({ time: new Date('2026-02-28T23:59:00Z') });
+await page.goto('/');
+await page.clock.fastForward('02:00');
+```
+
+It controls time in the *page* only. The server has its own clock. Mixing a fake browser date with a real server date causes confusing failures, for example with token expiry.
+
+## Isolation: what a new context does not isolate
+
+A context separates cookies, storage, cache and permissions. It does **not** separate:
+
+- the database, queues and other server state
+- limits per account or per address
+- the machine: CPU, memory, ports
+- third parties
+
+So "each test has a new context" does not mean that tests are independent.
+
+## How many workers?
+
+Start from CPU, not hope. A browser test uses the test process, a browser and at least one renderer.
+
+1. Run the suite with 1, 2, 4 and 8 workers. Repeat each a few times.
+2. Plot the total time *and* the failure rate.
+3. Choose the point before the failures rise or the time stops falling.
+
+Past this point each test gets slower, timeouts appear at random, and people blame the tool.
+
+## Tool comparison at depth
+
+| Follow-up | Playwright | Cypress | Selenium |
+|---|---|---|---|
+| Why is it fast to isolate? | New context in one browser | Clears state in the same browser | New session, usually a new browser |
+| How does it see the network? | Browser protocol, can change traffic | A proxy between browser and server | BiDi or an external proxy |
+| Main limit | Patched Firefox and WebKit builds, not the branded ones | Tabs and origins, because it lives in the page | You must build waiting and reporting |
+| Failure evidence | Trace | Time travel, video | What you add |
+| Lock-in | Runner, fixtures | High: own command chain | Low: a W3C standard |
+
+**BiDi** (WebDriver BiDirectional) is the emerging W3C standard: two-way messages, so events such as console logs and network traffic work across browsers. Support is growing; check its state before you quote it.
+
+## Appium: where flakiness really comes from
+
+- **Animations:** disable them in developer options for test devices.
+- **System dialogs:** permissions, updates, rating prompts. Grant permissions at install.
+- **The page source is a snapshot.** On a large screen, building it can take seconds, and each XPath query needs it.
+- **Keyboard** covers elements.
+- **Device state:** language, battery, storage. Reset to a known state, and quarantine *devices* as well as tests.
+
+## Ladders
+
+### Ladder: waiting
+
+- **L1. How do you avoid sleeps?** Wait for a condition.
+- **L2. Which condition?** One the user can see and which means "ready", not only "something appeared".
+- **L3. A spinner disappears before it appears.** `toBeHidden()` passes at once if the spinner has not shown yet. Wait for the *result* instead.
+- **L4. Across 20 teams?** Make "ready" a contract of the application, such as a visible state or attribute in the design system's components. Lint against sleeps. Then every team gets reliable waits for free.
+
+### Ladder: page objects
+
+- **L1.** A class that hides locators and offers user actions.
+- **L2. Why?** One change in the UI, one change in the tests.
+- **L3. When do they hurt?** God classes, inheritance chains, hidden waits and assertions, one class per page although the UI is made of components.
+- **L4. What instead at scale?** Component objects that live *with* the design system and are versioned with it. Product teams compose them. The team that breaks the component also repairs its test helper.
+
+### Ladder: mocking the network
+
+- **L1.** Replace responses to make tests fast and stable.
+- **L2. The danger?** The mock and the real API drift apart.
+- **L3. How do you stop that?** Generate mocks from the schema, verify by contract tests, and keep some journeys on the real backend.
+- **L4. What is your split?** UI states and errors: mocked. Critical journeys: real. The contract links the two. I'd write this down as a standard, so that each team does not have the discussion again.
+
+## The basics behind this chapter
+
+**What does a browser do between HTML and picture?**
+
+| Step | Result | What a test notices |
+|---|---|---|
+| Parse HTML | DOM: a tree of objects | The element exists (`attached`) |
+| Calculate CSS | A style for each element | `display: none`, so not visible |
+| Layout | Position and size | A size of zero is "not visible" |
+| Paint and composite | Pixels | Screenshot |
+| Run JavaScript | Changes the DOM, attaches handlers | Only now does a click do something |
+
+So "is in the DOM", "is visible", "can be clicked" and "works" are **four different moments**. Most timing flakes confuse two of them.
+
+**What is the browser protocol?** A stream of JSON messages over one permanent connection. Your test sends, for example, `Input.dispatchMouseEvent`, and the browser reports events such as "request started" *by itself*. Classic WebDriver works by question and answer: the test asks, the browser answers. If you want to know whether something happened in between, you have to ask at the right moment. That difference is why network and console events are easy in one and difficult in the other.
+
+## In depth: three flakes, three causes
+
+**1. "Element is not stable."** A menu slides in for 300 ms. Playwright compares the position in two frames and waits. If the animation *never* ends, such as a pulsing button, it waits until the timeout. Solution: `reducedMotion: 'reduce'` in the test configuration, if the app respects it. Then you also test an accessibility function.
+
+**2. "Element intercepts pointer events."** At the click point lies something else. Who? The message names it: `<div class="cookie-banner">`. Do not use `force`. Either close the banner like a user, or set the consent cookie in the fixture before loading.
+
+**3. The value disappears after `fill()`.** The test types quickly. *Then* the framework takes control of the page (hydration) and sets the field to its own, empty state. Users with slow devices know this effect: "my text was gone". Proof: slow down the JavaScript file with `route`, and it fails every time. Repair in the app: adopt existing values, or enable the field only when it is ready.
+
+## Under fire: follow-ups with spoken answers
+
+**"Headless and headed: same behavior?"**
+"Nearly. The newer headless mode of Chrome uses the same browser code. Playwright, however, by default uses a separate small headless build for Chromium. Differences can be in fonts, graphics card, window size, and things like PDF display. If a test fails only headless, I first compare the window size, since that's the most frequent reason."
+
+**"Can you test Safari with Playwright?"**
+"I can test WebKit, the engine, in a build of its own. This finds most layout and JavaScript differences. It isn't Safari: media, payment, extensions, and system dialogs are different. For a shop with many iPhone users, I'd add a small set on real devices."
+
+**"Why don't you run 50 workers on one large machine?"**
+"Because at some point they compete for CPU. Then each click takes longer, time limits are reached, and it looks like flaky tests. I measure: double the workers as long as the time falls clearly, *and* the failure rate stays constant. After that, more machines instead of more workers."
+
+**"Is a retry of a click with its effect not just a hidden sleep?"**
+"It's a workaround, and I'd call it that in the comment. It hides a bug that users have too, a click without effect. So I create a ticket for the app. The difference to a sleep: it continues as soon as it works, and fails clearly if it never works."
+
+**"What would you build if Playwright didn't exist?"**
+"The smallest useful part: find, check, act, in one loop with a time limit, and an exact message about *which* condition was missing. Most of the value isn't in clicking but in waiting correctly, and in the explanation when it fails."
+
+## Prove it to yourself
+
+1. Draw the `click()` sequence from memory.
+2. Rewrite answer test 8 in the lab with a held response, and make it fail for the right reason.
+3. Explain to an agent why `force: true` can hide a real bug. Ask it to push back.

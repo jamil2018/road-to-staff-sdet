@@ -1,0 +1,328 @@
+# 11. System design
+
+**After this chapter you can:** lead a 60-minute design interview for a test platform or an ordinary product.
+
+```mermaid
+mindmap
+  root((System design))
+    Ask
+      Users
+      Scale
+      Limits
+    Draw
+      API
+      Data
+      Flow
+    Go deep
+      Options
+      Trade-offs
+    Break it
+      Failure
+      Security
+      Cost
+```
+
+> [!TIP]
+> **Remember:** I choose A over B because of X. It costs C. I would switch if D.
+
+## The structure
+
+```mermaid
+flowchart TD
+  A["Requirements<br/>8 min"]:::key --> B["Estimates<br/>4"]:::sys --> C["API + data<br/>5"]:::sys --> D["High level<br/>13"]:::sys --> E["Deep dives<br/>20"]:::key --> F["Failure + security<br/>8"]:::bad --> G["Summary<br/>2"]:::good
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef bad fill:#ffe0e0,stroke:#c92a2a,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
+| Minutes | Step | Output |
+|---|---|---|
+| 0-8 | Requirements | Users, 3-5 features, what is out of scope, scale, latency, availability |
+| 8-12 | Estimates | Requests per second, storage, concurrency: only what affects the design |
+| 12-17 | API and data model | Main endpoints and tables |
+| 17-30 | High-level design | Boxes and arrows; walk one request through |
+| 30-50 | Deep dives | Two hardest parts, options and choice |
+| 50-58 | Failure, security, operation | What breaks, how you know, how you recover |
+| 58-60 | Summary | Trade-offs and next steps |
+
+You lead. After each step say: "I'll go deeper on X because it's the riskiest, unless you prefer something else."
+
+Trade-off formula: **"I choose A over B because of [requirement]. The cost is C. I would switch if D."**
+
+## Building blocks
+
+```mermaid
+flowchart TD
+  U["Users"]:::sys --> CDN["CDN"]:::sys --> LB["Load balancer"]:::key --> A["Stateless app"]:::good
+  A --> C["Cache"]:::key
+  A --> DB[("Database")]:::sys --> R[("Read replica")]:::sys
+  A --> Q["Queue"]:::key --> W["Workers"]:::good --> O[("Object storage")]:::sys
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef bad fill:#ffe0e0,stroke:#c92a2a,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
+**Load balancer.** Spreads traffic and removes unhealthy servers. Keep application servers stateless.
+
+**Cache.** *Cache-aside:* read the cache, on a miss read the database and store. Problems: stale data (set a TTL, invalidate on write), stampede when a hot key expires (lock, or random TTL), eviction (LRU).
+
+**Database.** Start with SQL: transactions, joins, flexible queries. Go to NoSQL for a clear access pattern at very high scale.
+
+- **Replication:** copies for reads and failover. Lag gives old reads.
+- **Partitioning (sharding):** split data by key. Choose a key that spreads load. Cross-partition queries get hard. Do it late.
+- **Consistent hashing:** adding a node moves only a small share of keys.
+
+**Queue.** Decouples, absorbs bursts, allows retry. Consumers must be idempotent. Watch the age of the oldest message.
+
+**Object storage** for large files, with links in the database. **CDN** for content near users. **Search index** for text. **Time-series or column store** for metrics and analytics.
+
+**Resilience.** Timeouts everywhere. Retry with exponential backoff *and jitter*, only for idempotent work, with a retry budget. A *circuit breaker* stops calling a failing dependency. A *bulkhead* separates resources so one failure does not take all. *Load shedding* rejects early. *Graceful degradation* keeps the core working.
+
+**Rate limiting.** Token bucket allows short bursts at a steady average. A fixed window is simple but allows double at the edge. A sliding window is more exact.
+
+**Estimates.** A day has 86,400 seconds, about 100,000. So 10 million requests a day is about 100 per second on average, and perhaps 3-5 times that at peak.
+
+**Availability.** 99.9% allows about 43 minutes down per 30 days; 99.99% about 4.3 minutes. Dependencies in series multiply: two at 99.9% give about 99.8%.
+
+### The building blocks, one level deeper
+
+**Vertical or horizontal scaling?** Vertical: a bigger machine. Simple, no code change, but it has an upper limit and is one point of failure. Horizontal: more machines. Nearly unlimited, but the app must be stateless. *Do not despise vertical:* one modern database server handles many thousands of simple queries per second, which is enough for most companies.
+
+**What does "stateless" mean?** Any server can answer any request, because nothing important lives in one server's memory. If the login session is in the memory of server 1, a user sent to server 2 is logged out. Move it to a shared store or a signed token. Then you may add, remove or lose servers freely.
+
+**Load balancing methods:** *round robin* takes turns, and is unfair when requests differ in cost. *Least connections* sends to the least busy server. *Hash by key* always sends one user to the same server, which is good for local caches and bad when one user is huge.
+
+**Cache, in numbers.** The database takes 20 ms, the cache 1 ms, and 90% are hits. Average: 0.9 × 1 + 0.1 × 21 = 3 ms. More important: the database gets only **10%** of the load. Now imagine the cache restarts empty: the database suddenly gets *ten times* its usual load. A cache that you cannot live without is no longer an optimization, it is a critical part. Test the cold start.
+
+**Cache writing strategies:**
+
+| Strategy | How | Risk |
+|---|---|---|
+| Cache-aside | The app deletes the entry after writing to the database | A short time with old data |
+| Write-through | Write both, always | Slower writes |
+| Write-back | Write to the cache, save later | Data is lost if the cache dies |
+
+Why *delete* rather than update the entry? Two parallel writes can update the cache in the wrong order, and it stays wrong until it expires. After a delete, the next read loads the truth. A small race remains, so keep a TTL as well.
+
+**SQL or NoSQL: decide by questions.** Do I need several rows changed together? Do I not know my future queries? Then SQL. Do I always read by one key, at a volume that one machine cannot write? Then a key-value store. "NoSQL because it scales" is a weak answer: ask what *does not fit* in SQL.
+
+**Choosing a partition key.** For test results:
+
+| Key | Problem |
+|---|---|
+| Date | All of today's writes hit one partition: a *hot* partition |
+| Team | One team has 60% of the data |
+| Run ID | Even spread. But "history of one test" must ask every partition |
+
+The answer: partition by run ID, and keep a second table by test ID for the history. You pay with double writes. **The key follows the most important query.**
+
+**When is a queue wrong?** When the user is waiting for the answer. A queue does not make work faster, it moves it out of the way. And if work arrives faster than it is done *on average*, a queue only delays the collapse: it grows forever.
+
+**Useful numbers:**
+
+| Action | Rough time |
+|---|---|
+| Read from memory | 100 ns |
+| Read from SSD | 100 µs |
+| Round trip inside a data center | 0.5 ms |
+| Round trip between continents | 100-150 ms |
+
+## Design 1: distributed test execution platform
+
+**Clarify.** 100 teams, 2,000 pull requests per day, 5,000 browser tests in the full suite, 10 seconds on average. Goal: pull request results in 10 minutes at p95. Web only.
+
+**Estimate.**
+
+- Full run: 5,000 × 10 s = 50,000 s ≈ 14 machine-hours of test time.
+- To finish in 8 minutes (480 s): about 104 parallel browsers per run.
+- Every PR running everything: 2,000 × 14 = 28,000 browser-hours a day. Too expensive, so **test selection is a requirement, not an extra**. At 10% selected it is 2,800 browser-hours a day.
+- Spread over 10 busy hours: about 280 browsers on average, and maybe 3 times that at peak: 840.
+
+This is the point of estimating: it changed the design.
+
+**API.** `POST /runs {commit, suite, selection}` → run id. `GET /runs/:id`. Events or webhook on completion. `POST /runs/:id/cancel`.
+
+**Data.** `runs(id, repo, commit, state)`, `shards(id, run_id, attempt, state, worker, heartbeat)`, `results(run_id, test_id, attempt, status, ms, error_hash)`, `tests(id, name, owner, p50_ms, flake_rate)`.
+
+**Design.**
+
+```mermaid
+flowchart TD
+  CI["CI"]:::sys --> API["API"]:::sys --> S["Scheduler"]:::key --> Q["Priority queue"]:::key --> W["Autoscaled workers"]:::good
+  W --> O[("Object store: traces")]:::sys
+  W -->|"result events"| IN["Ingest"]:::sys --> DB[("Results DB")]:::sys
+  DB --> D["Dashboard + PR comment"]:::good
+  DB --> F["Flake detector"]:::bad --> S
+  DB -->|"past durations"| S
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef bad fill:#ffe0e0,stroke:#c92a2a,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
+**Deep dive: scheduling.** Static shards by past duration are simple, but one slow machine delays the run. A pull model, where workers take small batches, balances itself but adds queue traffic. Choose pull with batches of about 30-60 seconds, longest first. New tests use the median duration.
+
+**Deep dive: fairness.** One team can fill the queue. Give each team a quota, share spare capacity, and order merge queue > pull request > nightly.
+
+**Deep dive: worker failure.** Workers send heartbeats and hold a lease. A lost lease returns the batch. Results are unique by (run, test, attempt), so duplicates are harmless. *Infrastructure* failures retry without marking the test flaky; keep the two categories apart.
+
+**Failures.** Queue down: CI gets a clear infrastructure error, not a test failure. Results DB down: buffer events. Bad browser image: canary images on 5% of workers.
+
+**Security.** Workers run code from pull requests: isolate them, no production network, short-lived credentials, one run per container.
+
+**Measure.** p95 time to result, queue wait, infrastructure failure rate (target below 0.5%), flake rate, cost per pull request.
+
+**Build or buy?** First compare hosted grids and CI-native sharding. Build only if scale, cost, security or integration justifies a permanent team. Saying this is a staff signal.
+
+## Design 2: flaky test management
+
+```mermaid
+stateDiagram-v2
+  [*] --> Healthy
+  Healthy --> Suspect: mixed results on one commit
+  Suspect --> Healthy: was infrastructure
+  Suspect --> Quarantined: above threshold
+  Quarantined --> Healthy: fixed, 200 clean runs
+  Quarantined --> Deleted: deadline passed
+  Deleted --> [*]
+```
+
+- **Ingest** every attempt with commit, branch, environment and machine.
+- **Detect:** mixed results on one commit is strong evidence. Pass-on-retry is evidence. Failing across unrelated pull requests also is. Score over a recent window, with a minimum number of runs.
+- **Separate:** if many tests fail on one machine or at one time, it is infrastructure.
+- **Act:** open one ticket for the owner, quarantine above a threshold, comment on the pull request: "known flake, 4% over 7 days".
+- **Release from quarantine** after, for example, 200 clean runs.
+- **Prevent abuse:** a limit per team, an expiry date, critical tests cannot be quarantined without approval.
+- **Risk to name:** a real race in the product may be hidden. Report quarantined failures and require a cause when closing.
+
+## Design 3: test data service
+
+```mermaid
+sequenceDiagram
+  participant T as Test
+  participant S as Data service
+  participant P as Product API
+  P-->>S: pool filled in advance
+  T->>S: lease "premium-user", 30 min
+  S-->>T: user + lease id
+  T->>S: release
+  Note over S: A cleaner removes expired leases after crashes
+```
+
+Needs: valid users, orders and tenants on demand, in seconds, isolated, safe.
+
+- API: `POST /leases {template: "premium-user", ttl: "30m"}` returns data and a lease id.
+- **Create through product APIs**, not direct inserts, so that business rules hold.
+- Keep a **pool** of slow-to-create items ready. A lease prevents two tests using one item.
+- A cleaner removes expired leases, including after crashes.
+- Synthetic by default. If production data is needed, mask it before it leaves the production boundary.
+- Templates are versioned and owned by product teams.
+
+## Design 4: an ordinary product, notifications
+
+```mermaid
+flowchart LR
+  A["API + idempotency key"]:::sys --> F["Fast lane: codes"]:::bad & E["Email queue"]:::key & P["Push queue"]:::key
+  F --> W["Workers: check preferences"]:::good
+  E --> W
+  P --> W
+  W --> P1["Provider 1"]:::sys
+  W -. "circuit open" .-> P2["Provider 2"]:::sys
+  W -->|"gave up"| D["Dead-letter queue"]:::bad
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef bad fill:#ffe0e0,stroke:#c92a2a,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
+**Requirements:** email, push, SMS; preferences; 10 million a day; no duplicates that users notice; urgent codes within seconds.
+
+API → validate and store with an idempotency key → separate queue per channel and priority → workers → providers. Status webhooks update state. Codes use their own fast lane, so that a marketing campaign cannot delay them. Retry with backoff, use a second provider behind a circuit breaker, then a dead-letter queue. Quiet hours and preferences are checked at *send* time, not only at request time.
+
+Exactly-once delivery to an external provider is not achievable in general. Aim for at-least-once with deduplication, and pass an idempotency key if the provider supports one.
+
+As an SDET, finish with **testability**: fake providers with failure injection, a trace id from request to delivery, replay, and synthetic notifications in production.
+
+## In depth: the first ten minutes, as a transcript
+
+**Interviewer:** Design a system to run our tests.
+
+**You:** "Before I draw: who uses it, and what hurts today? Is it slow, unreliable or expensive?"
+**Interviewer:** Slow. Developers wait 40 minutes.
+**You:** "So the goal is time to a trusted result. How many pull requests a day, and how large is the suite?"
+**Interviewer:** 2,000 pull requests, 5,000 browser tests.
+**You:** "Ten seconds each? Then one full run is about 14 hours of browser time, and all pull requests together 28,000 hours a day. I don't think we should pay for that. So part of the answer must be *running fewer tests*, not only running them faster. Is it acceptable that a rare failure appears after the merge?"
+**Interviewer:** If it's rare, and found quickly.
+**You:** "Good. Then my scope: choose the affected tests, distribute them, and report within 10 minutes at p95. I leave out mobile and the test authoring tools. Does this fit what you wanted to see?"
+
+What this shows: you found the real problem, used a number to change the direction, got a decision on a trade-off, and set limits. Nothing has been drawn yet, and you are already ahead of most candidates.
+
+## In depth: one deep dive, fully argued
+
+**Problem: how does a worker get its next tests?**
+
+| | A: fixed shards | B: workers pull small batches |
+|---|---|---|
+| How | Split into 100 equal parts at the start | Queue of 40-second batches, longest first |
+| Slow machine | The entire run waits for it | It simply takes fewer batches |
+| Worker dies | A full shard is repeated: 8 minutes | One batch is repeated: 40 seconds |
+| Overhead | None | One queue call per batch |
+| Shared setup | Easy | Must be repeated or kept per worker |
+
+**Numbers:** if one machine runs at half speed, A needs 16 minutes instead of 8. With B, the loss is at most about one batch.
+
+**Choice:** "B, because our target is p95, and slow machines are what makes p95 bad. The cost is more messages, about 1,250 per full run, which is nothing for a queue. I'd switch to A if tests needed an expensive setup per group, such as a two-minute database import."
+
+**Batch size, argued:** 5 seconds would mean too much overhead for starting. 5 minutes brings back the problem of A. 30-60 seconds is a reasonable start, and then I would measure.
+
+## Under fire: follow-ups with spoken answers
+
+**"What is the weakest part of your design?"**
+"Test selection. If it's wrong, we tell developers 'green' when it isn't. Everything else fails loudly, this fails silently. So I run the full suite on main, measure the misses, and always include a small set of critical tests, whatever the selection says."
+
+**"Your traffic grows ten times. What breaks first?"**
+"Let me go through it. The API is stateless, so I add instances. The queue is fine. Workers scale, but the *environment under test* doesn't: ten times more browsers hit the same staging system. That breaks first, and it isn't even in my diagram. Then the results database: at ten times the volume I'd partition by date for cleanup, and move the analytics to a column store."
+
+**"The database is down. What does a developer see?"**
+"Tests continue, because workers get their work from the queue. Results are kept in a durable stream and written later. The pull request shows 'results delayed', not 'failed'. That difference matters: if infrastructure problems look like test failures, people learn to ignore failures."
+
+**"Why not simply use an existing product?"**
+"That should be the first choice. I'd compare a hosted service with our volume, our security rules and the salary of about two engineers who'd have to run this. I would build only the parts that are specific to us, probably selection and flake handling, and buy the machines and browsers."
+
+**"How would you deliver this? You have three engineers."**
+"In slices that are each useful. First: balanced sharding on the existing CI, two weeks, gives perhaps half of the benefit. Second: a results store, because I need the data to choose tests and detect flakes. Third: test selection, in shadow mode at first: it only predicts, and we compare with the full run. Own workers come last, and only if the numbers still justify it."
+
+**"I don't agree with your choice of SQL here."**
+Do not defend by reflex, and do not give in at once. "What worries you, write volume or flexible fields? If it's volume: we have about 10 million results a day, that's 120 per second on average and maybe 1,000 at peak, which one server can handle. If I'm wrong about the peak by ten times, I'd change my mind."
+
+### Weak and strong, side by side
+
+| Moment | Sounds junior | Sounds staff |
+|---|---|---|
+| Start | "I'd use Kafka, Redis and Kubernetes" | "What decision does this system support, and for whom?" |
+| Numbers | "It must be scalable" | "About 1,000 writes per second at peak, so one database is enough" |
+| End | "I think that's it" | "The biggest risk is X. With more time, I'd first test Y." |
+
+## Other prompts to practice
+
+URL shortener, rate limiter, CI system, device farm, visual regression service, log search, feature flag service, load testing platform.
+
+## What moves the grade to staff
+
+- You narrow the problem and question its value.
+- Numbers drive decisions.
+- You propose a small first version and a path to grow.
+- You cover migration, ownership, cost and adoption.
+- You point out the weakness of your own design first.
+
+## Common mistakes
+
+Drawing before asking. Naming products instead of needs. Microservices for a tiny load. No failure discussion. Going silent. Ignoring hints: they usually show where the points are.
+
+## Check yourself
+
+1. Redo the estimate with 1,000 pull requests and 20-second tests.
+2. Why keep infrastructure failures apart from flaky tests?
+3. Give one trade-off for design 1 with the formula above.

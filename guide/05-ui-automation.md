@@ -1,0 +1,416 @@
+# 5. UI automation: Playwright, Cypress, Selenium, Appium, Cucumber
+
+**After this chapter you can:** explain how each tool works inside, choose between them, and write UI tests that stay reliable.
+
+```mermaid
+mindmap
+  root((UI automation))
+    Playwright
+      Locators
+      Fixtures
+      Contexts
+    Cypress
+      In the browser
+      Queue
+    Selenium
+      WebDriver
+      Explicit waits
+    Mobile
+      Appium
+      Accessibility id
+```
+
+> [!TIP]
+> **Remember:** Wait for what the user can see, never for time.
+
+You use these daily, so interviewers will push on *why*. Tool versions move; confirm details marked "check" in the current docs.
+
+## How browser tools talk to the browser
+
+```mermaid
+flowchart LR
+  subgraph PW["Playwright"]
+    p1["Test process"]:::sys <-->|"persistent connection"| p2["Browser"]:::good
+  end
+  subgraph CY["Cypress"]
+    c1["Node process"]:::sys <--> c2["Browser: test code + app together"]:::good
+  end
+  subgraph SE["Selenium"]
+    s1["Test process"]:::sys -->|"HTTP command"| s2["Driver"]:::key --> s3["Browser"]:::good
+  end
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef bad fill:#ffe0e0,stroke:#c92a2a,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
+| | Playwright | Cypress | Selenium |
+|---|---|---|---|
+| Position | Outside the browser, persistent connection | Test code runs inside the browser, plus a Node process | Outside, W3C WebDriver commands over HTTP; BiDi adds events |
+| Languages | JS/TS, Python, Java, .NET | JS/TS | Many |
+| Browsers | Chromium, Firefox, WebKit (own builds), Chrome/Edge channels | Chrome family, Firefox, WebKit experimental (check) | All major browsers, real Safari |
+| Waiting | Actions and assertions wait automatically | Commands retry automatically | You add explicit waits |
+| Multiple tabs / origins | Built in | Tabs not supported; other origins through `cy.origin` | Supported |
+| Parallel | Built-in workers and sharding | By machine; orchestration through a service or plugin | Grid plus your runner |
+| Best at | New web projects | Teams who like in-browser debugging and component tests | Existing suites, many languages, real browser coverage |
+
+**WebKit is not Safari.** Playwright's WebKit is close, but Safari-specific media or OS behavior needs a real device or Safari.
+
+## Playwright in depth
+
+### Objects
+
+```mermaid
+flowchart TD
+  B["Browser: one process"]:::sys --> C1["Context: test A<br/>own cookies"]:::good & C2["Context: test B<br/>own cookies"]:::good
+  C1 --> P1["Page"] & P2["Page"]
+  C2 --> P3["Page"]
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef bad fill:#ffe0e0,stroke:#c92a2a,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
+**Browser** (one process) → **BrowserContext** (an isolated profile: cookies, storage) → **Page** (a tab). A context is cheap to create, so every test gets a new one. That is why isolation is fast.
+
+### Locators
+
+A locator is a *description* of how to find an element. It is resolved again on each use, so it does not go stale. Locators are strict: an action on several matches throws.
+
+Order of preference:
+
+1. `getByRole('button', { name: 'Save' })`: what users and assistive technology see
+2. `getByLabel`, `getByPlaceholder`, `getByText`
+3. `getByTestId`: a stable contract when text changes or is translated
+4. CSS or XPath tied to structure: last resort
+
+```ts
+const row = page.getByRole('row').filter({ hasText: 'Ana' });
+await row.getByRole('button', { name: 'Delete' }).click();
+```
+
+Avoid `nth()` and `first()` unless order is the behavior you are testing. They hide ambiguity.
+
+### Locator basics that get questioned
+
+**Where do role and name come from?** Not from your test attributes, but from the *accessibility tree* that the browser builds from HTML.
+
+| HTML | Role | Accessible name | From |
+|---|---|---|---|
+| `<button>Save</button>` | button | Save | Its text |
+| `<button aria-label="Close">×</button>` | button | Close | `aria-label` wins over the text |
+| `<label>Email <input></label>` | textbox | Email | The label |
+| `<div onclick="...">Save</div>` | none | none | Not a button for anyone who uses a keyboard |
+| `<a>Help</a>` without `href` | not a link | | `href` makes it a link |
+
+So if `getByRole('button', { name: 'Save' })` does not find the last-but-one row, the test is right and the page is wrong.
+
+**Name matching** is a case-insensitive *substring* by default. `{ name: 'Save' }` also matches "Save as draft". Then strict mode throws "resolved to 2 elements". Fix it with `exact: true` or by narrowing to a region, not with `first()`.
+
+**Which part of a locator is resolved when?**
+
+```ts
+const rows = page.getByRole('row');           // nothing happens in the browser yet
+await expect(rows).toHaveCount(3);            // resolved now, repeated until it is 3
+for (const row of await rows.all()) { ... }   // a list at THIS moment; it does not wait
+```
+
+`all()` is a classic flake: called before the list has loaded, it returns an empty array, the loop runs zero times and the test passes without checking anything. Assert the count first.
+
+### Auto-waiting
+
+```mermaid
+flowchart LR
+  A["click()"]:::sys --> V{"visible?"}:::key --> S{"stable?"}:::key --> R{"receives events?"}:::key --> E{"enabled?"}:::key --> C["Click"]:::good
+  C -.-> U["Not checked: data loaded? handlers attached?"]:::bad
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef bad fill:#ffe0e0,stroke:#c92a2a,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
+Before a click, Playwright checks that the element is visible, stable (not moving), receives events (not covered) and enabled. `{ force: true }` skips checks, which often hides a real bug.
+
+It does **not** know that your app has finished loading data or attached its handlers. A click on server-rendered HTML before hydration can do nothing.
+
+### Assertions
+
+```ts
+await expect(page.getByRole('status')).toHaveText('Saved');          // retries until timeout
+expect(await page.getByRole('status').textContent()).toBe('Saved');  // reads once: flaky
+await expect.poll(async () => (await api.getJob(id)).state).toBe('done');
+await expect(async () => { /* several steps */ }).toPass({ timeout: 10_000 });
+```
+
+`waitForTimeout` is a guess: too short means flaky, too long means slow. Avoid `networkidle`; polling and analytics make it unreliable. Wait for something the user can see.
+
+### Fixtures
+
+```mermaid
+sequenceDiagram
+  participant R as Runner
+  participant F as Fixture
+  participant T as Test
+  R->>F: test asks for "user"
+  F->>F: set up: create user
+  F->>T: use(user)
+  T-->>F: passed or failed
+  F->>F: tear down: delete user
+  F-->>R: done
+```
+
+A fixture sets something up, hands it to the test, and cleans up after `use`. Only requested fixtures run, and they compose.
+
+```ts
+type Fixtures = { user: User; userPage: Page };
+
+export const test = base.extend<Fixtures, { api: AdminApi }>({
+  api: [async ({}, use) => {                       // one per worker process
+    const api = await AdminApi.connect();
+    await use(api);
+    await api.close();
+  }, { scope: 'worker' }],
+
+  user: async ({ api }, use) => {                  // one per test
+    const user = await api.createUser();
+    await use(user);
+    await api.deleteUser(user.id);                 // runs even if the test failed
+  },
+
+  userPage: async ({ browser, user, api }, use) => {
+    const context = await browser.newContext({ storageState: await api.sessionFor(user) });
+    await use(await context.newPage());
+    await context.close();
+  },
+});
+```
+
+Why not `beforeEach`? Fixtures are typed, reusable across files, run on demand, and keep setup next to teardown.
+
+### Authentication
+
+Log in once in a setup project, save `storageState`, and reuse it. Test the login UI separately. Caution: tests that share one account can disturb each other, so use one account per worker (`testInfo.parallelIndex`) when they change server state. Never commit the state file.
+
+### Network
+
+```ts
+await page.route('**/api/rates', (route) => route.fulfill({ status: 503 }));
+const response = page.waitForResponse('**/api/save');   // start waiting BEFORE the action
+await page.getByRole('button', { name: 'Save' }).click();
+await response;
+```
+
+Mock third parties and rare failures. Keep some tests against the real backend.
+
+### Parallelism
+
+- Files run in parallel in **worker processes**. Tests inside a file run in order unless `fullyParallel` is on.
+- A worker is restarted after a failure, so worker fixtures run again.
+- `--shard=2/4` splits across machines. Emit `blob` reports and combine with `merge-reports`.
+- `serial` mode couples tests. Usually a smell.
+
+### Debugging
+
+Trace viewer (steps, DOM snapshots, network, console), UI mode, `--debug`, `PWDEBUG`. In CI set `trace: 'on-first-retry'`, or `'retain-on-failure'` if you do not retry.
+
+### Visual tests
+
+`toHaveScreenshot` compares pixels. Fonts and rendering vary by OS, so create baselines in the same container that CI uses, mask dynamic areas, disable animations and assign owners to approve changes.
+
+## Cypress essentials
+
+- Commands are **queued**, not executed immediately, and are not promises. `const el = cy.get()` does not give an element. Use `.then` or aliases.
+- Queries retry with their assertions; actions such as `.click()` do not repeat.
+- `cy.intercept` stubs or observes traffic; `cy.wait('@alias')` waits for it.
+- `cy.session` caches login. Test isolation clears state between tests.
+- Good component testing and time-travel debugging.
+
+## Selenium essentials
+
+```ts
+const button = await driver.wait(until.elementLocated(By.css('[data-testid=save]')), 5000);
+await driver.wait(until.elementIsVisible(button), 5000);
+await button.click();
+```
+
+- **Implicit wait:** global, only for finding elements. **Explicit wait:** a condition for one element. Do not mix them; total timeouts become unpredictable.
+- **StaleElementReferenceException:** the DOM node you held was replaced. Find it again after the change; do not cache elements in page objects.
+- **Grid:** a hub/router sends sessions to nodes by capability. Selenium Manager resolves drivers automatically.
+
+## Appium and mobile
+
+```mermaid
+flowchart LR
+  T["Test"]:::sys --> A["Appium server"]:::key
+  A --> U["UiAutomator2"]:::sys --> AN["Android device"]:::good
+  A --> X["XCUITest"]:::sys --> IO["iOS device"]:::good
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef bad fill:#ffe0e0,stroke:#c92a2a,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
+Client → Appium server → platform driver (UiAutomator2 on Android, XCUITest on iOS) → device.
+
+- Locators: **accessibility id** first (cross-platform, fast), then platform-specific strategies. XPath is slow because it walks the full UI tree.
+- Contexts: `NATIVE_APP` and `WEBVIEW_*` for hybrid apps.
+- Emulators and simulators for pull requests; real devices for release, performance, camera, push and biometrics.
+- Bypass long flows with deep links and API setup.
+- Keep one device session per worker with unique ports.
+- Alternatives: Espresso and XCUITest are faster and closer to the app but single-platform. Detox targets React Native.
+
+More mobile test ideas are in chapter 13.
+
+## Cucumber and BDD
+
+BDD is a *conversation* technique: business, development and test agree on examples before coding. Cucumber is only the tool that runs them.
+
+```gherkin
+Scenario: Member gets free shipping under the threshold
+  Given a member with a $20 cart
+  When they check out
+  Then shipping is free
+```
+
+Good: describes behavior. Bad: `When I click "#btn-3"`.
+
+Use it when non-engineers read or write the scenarios. If only engineers read them, Gherkin adds a translation layer with no benefit. Be ready to defend either choice.
+
+## Page objects and alternatives
+
+- **Page object:** hides locators and gives user-level actions: `checkout.payWith(card)`.
+- **Component object:** the same for repeated parts such as tables and date pickers. Compose pages from components.
+- **Screenplay:** actors perform tasks. Flexible for many roles, but heavy.
+
+Rules: no assertions about business results hidden inside, no deep inheritance, methods named for intent. Do not build a page object for one use.
+
+## Choosing or migrating a tool
+
+Criteria: browsers and platforms needed, team language, CI cost, parallelism, debugging, community, migration cost, lock-in.
+
+**"Would you migrate 2,000 Selenium tests to Playwright?"** Not by default. First measure the pain: flake rate, duration, maintenance hours. Many problems come from data and environments, and a new tool will not fix them. If the case holds: pilot on one painful area with success measures, write all new tests in the new tool, migrate by value and churn, delete tests that never find anything, run both for a while, and set an end date for the old suite.
+
+## Common questions
+
+**A test passes locally and fails in CI.** Compare: CPU and speed, viewport, headless, timezone and locale, data, parallelism, versions, network. Open the trace first. Reproduce by running the CI container with limited CPU and `--repeat-each=50`. Fix the cause; do not raise the timeout blindly.
+
+**How do you handle iframes and shadow DOM?** Playwright: `frameLocator` for frames; CSS and role locators pierce open shadow roots. XPath does not, and closed roots are not reachable.
+
+**How do you test a file download, email or one-time code?** Download: wait for the event before clicking, then check content. Email: a test inbox API or captured outgoing mail. Codes: a known seed in the test environment, never a bypass that could reach production.
+
+**When should you not write a UI test?** When the rule can be verified at a lower layer. UI tests should prove that the parts are wired together.
+
+## In depth: one click, three tools
+
+The same line of intent does very different work. Knowing this lets you explain almost every UI flake.
+
+| Step | Selenium | Cypress | Playwright |
+|---|---|---|---|
+| Find | HTTP request; the driver returns an **element ID** that points to one DOM node | Runs a query inside the page, repeats until it matches | Sends the locator, resolves it in the page at the moment of use |
+| Check | Driver scrolls into view and checks that the click point is not covered | Checks visible, not covered, not disabled, not animating | Checks visible, stable, receives events, enabled |
+| Not ready | Error at once: `ElementNotInteractable`, `ElementClickIntercepted` | Retries, 4 s by default | Retries until the action or test timeout |
+| Node replaced after find | `StaleElementReference` | Runs the query again (since version 12) | Resolves the locator again |
+| Input | Native-like events through the driver | Events dispatched by JavaScript, so `isTrusted` is false | Real input through the browser protocol |
+
+**Why does stale happen?** React often keeps a node when it re-renders, but a changed `key`, a list refresh or a conditional block replaces it. Selenium holds an ID for the *old* node. It is like keeping a person's seat number rather than their name: after everyone moves, the seat number is wrong.
+
+**What does `isTrusted: false` change?** Browsers refuse some features to scripted events, such as opening a file dialog or a popup, and `:hover` styles do not apply. This is why hover menus are awkward in Cypress.
+
+## In depth: the four timeouts in Playwright
+
+Confusing these is a very common reason for "I raised the timeout and it still fails".
+
+| Timeout | Default | What it limits |
+|---|---|---|
+| Test | 30 s | The whole test, including `beforeEach` and test-scoped fixture setup |
+| Expect | 5 s | One retrying assertion |
+| Action | none | One click or fill. Without a limit, it runs into the test timeout |
+| Navigation | none | One `goto` or similar |
+
+Example: a button never becomes enabled. With defaults, `click()` waits until the **test** timeout ends, and the report says the test took 30 seconds. If you set `actionTimeout: 10_000`, you get a clear error at the exact line after 10. That is a small configuration change that makes failures much easier to read.
+
+Raising the test timeout does not help an assertion that stops after 5 seconds. Read *which* timeout the message names.
+
+## In depth: diagnosing a flake from a trace
+
+**Failure:** `expect(locator).toHaveText('3 items')`, received `'2 items'`. It fails in about 4% of CI runs.
+
+1. **Open the trace at the failing assertion.** The counter shows 2 for the full 5 seconds. So it is not *slow*, it is *wrong*. That already removes "raise the timeout" from the options.
+2. **Look at the network tab.** Three `POST /cart` calls. All return 200. The second and third overlap.
+3. **Compare with a passing run.** There, the calls do not overlap.
+4. **Hypothesis:** the server reads the cart, adds an item and writes it back. Two overlapping calls read the same cart, and one item is lost.
+5. **Prove it below the UI:** send two parallel `POST /cart` requests through the API. The item is lost in most runs.
+6. **Result:** a product bug. A user who taps quickly on a phone loses an item. The fix is on the server, and the regression test is an API test that runs in milliseconds.
+
+The shape to remember: **slow or wrong? → where do pass and fail first differ? → prove it one layer lower.**
+
+## In depth: authentication without shared-state flakes
+
+```mermaid
+flowchart TD
+  S["Setup project: log in through the API"]:::sys --> A["One storageState for all workers"]:::bad --> X["Test A empties the cart while test B checks out"]:::bad
+  S --> W["One account per worker"]:::good --> OK["No two running tests share a user"]:::good
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef bad fill:#ffe0e0,stroke:#c92a2a,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
+```ts
+export const test = base.extend<{}, { workerState: string }>({
+  workerState: [async ({ browser }, use, workerInfo) => {
+    const file = `.auth/user-${workerInfo.parallelIndex}.json`;
+    const page = await browser.newPage({ storageState: undefined });
+    await logInAs(page, `worker-${workerInfo.parallelIndex}@test.example`);
+    await page.context().storageState({ path: file });
+    await page.close();
+    await use(file);
+  }, { scope: 'worker' }],
+  storageState: ({ workerState }, use) => use(workerState),
+});
+```
+
+`parallelIndex` is between 0 and workers − 1 and is reused after a worker restarts. `workerIndex` is new for each restart. Use `parallelIndex` for a fixed pool of accounts, or you run out of them after a few failures.
+
+With **sharding**, each machine starts at 0 again. Two shards would share account 0, so add the shard number to the account name.
+
+What still goes wrong: tokens that expire during a long run, a server that allows only one session per user, and `sessionStorage`, which `storageState` does not save.
+
+## Under fire: follow-ups with spoken answers
+
+**"Why Playwright over Cypress? And don't just list features."**
+"It depends on where the test code lives. Cypress runs inside the browser, which gives very good debugging and direct access to the app, but limits it to what a page can do: no second tab, and special handling for other origins. Playwright controls the browser from outside, so tabs, several users in one test and several browsers are normal cases. For a product with [a login on another domain, or flows with two users], the outside model fits better. For a team that mostly tests components in a single-page app and already knows Cypress, I'd stay with it."
+
+**"Playwright waits automatically. So why do you still have flaky tests?"**
+"Because it waits for the *element*, not for the *application*. It knows that a button is visible, stable and enabled. It doesn't know that the click handler isn't attached yet, or that the list is about to refresh. And it can't help with shared data, server races or a slow environment. In my experience the remaining flakes are mostly state, not waiting."
+
+**"Your test uses `force: true`. Defend it."**
+"Usually I can't. It says: click even though a real user might not be able to. If a banner covers the button, that is the bug. The one case I accept is a known limit of the tool, such as a custom control whose real input is hidden by design. Then I'd rather click the visible label, and if I must use force, I write a comment with the reason."
+
+**"`getByRole` or `data-testid`?"**
+"Role first, because it tests something real: if the button loses its accessible name, a screen reader user is blocked and my test fails too. Test IDs when there's no meaningful role, or when text changes often or is translated. The cost of roles is that a wording change breaks tests. I accept that for important buttons, because wording is part of the behavior."
+
+**"500 UI tests take 50 minutes. Make it 10."**
+"First I'd look at where the time goes, because the answer is usually not more machines. Say each test spends 4 of its 6 seconds on login and on creating data through the UI. Moving that to the API saves more than half of the work. Then I'd remove tests that check rules which belong in lower layers. Then I'd shard what is left. If I shard first, I pay every day for work that should not exist."
+
+**"How do you test something that must *not* appear?"**
+"Carefully, because `toBeHidden` passes immediately if the thing just hasn't appeared *yet*. I wait first for a positive sign that the page has finished, for example that the results are shown, and then check that the warning is absent. Without that anchor, the test passes for the wrong reason."
+
+**"How do you know that your test can fail?"**
+"I break the feature and watch it. I return a 500 through `route`, or comment out the save. A test that I've never seen fail is a guess. It takes a minute, and it regularly finds a missing `await`."
+
+### Weak and strong, side by side
+
+| Question | Sounds junior | Sounds staff |
+|---|---|---|
+| Fails only in CI? | "I increase the timeout" | "I open the trace and ask: slow or wrong? Those have different causes." |
+| Page objects? | "Yes, always, it's best practice" | "For repeated components, yes. For a flow used once, it only adds a file to read." |
+| Migrate from Selenium? | "Yes, Playwright is better" | "What does the current suite cost us, and how much of that would a new tool really remove?" |
+
+## Check yourself
+
+1. Why does a locator not go stale while a Selenium element does?
+2. Name two situations where auto-waiting is not enough.
+3. When does shared `storageState` cause flakiness?
+4. Argue for Cypress over Playwright for a real team, honestly.
+
+Next: part 1 of `lab/README.md`.
