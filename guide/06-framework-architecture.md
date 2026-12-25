@@ -26,6 +26,19 @@ mindmap
 > [!TIP]
 > **Remember:** A framework is a product, and engineers are its users.
 
+## How to study this chapter
+
+First what a test framework is, then its layers, then data, then why tests fail randomly and how to make them fast and understandable.
+
+```mermaid
+flowchart LR
+  A["Why a framework"]:::sys --> B["Layers"]:::key --> C["Data"]:::sys --> D["Flakiness"]:::bad --> E["Speed and messages"]:::sys --> F["Adoption"]:::good
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef bad fill:#ffe0e0,stroke:#c92a2a,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
 ## Start with one maintainable checkout test
 
 | Part | Job | Example |
@@ -41,9 +54,31 @@ A **flake** is a failure that comes and goes under comparable conditions. To tes
 
 ## A framework is a product
 
+**What it is.** A test tool gives you "click" and "expect". A **framework** is the code your company adds on top: how to log in, create data, configure environments and report.
+
+**How it works.** It has users (developers), and they choose whether to use it. So it needs what any product needs: easy start, documentation, versions, support and an owner.
+
+### Going further
+
 Its users are engineers. They want to write a correct test quickly, trust the result, and understand failures without asking you. Judge every feature by that.
 
 ## Layers
+
+**What it is.** Splitting the code so that each part has one job and one reason to change.
+
+**How it works.** Tests say *what* to check. Below them, domain actions say *how to do business things*. Below that, clients talk to the UI and API. At the bottom is the tool.
+
+```mermaid
+flowchart TD
+  T["Tests: what behaviour"]:::good --> A["Actions: create order, sign in"]:::key --> C["Page objects and API clients"]:::sys --> P["Playwright, HTTP"]:::sys
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
+**Rules.** Arrows point downwards only. A page object never imports a test.
+
+### Going further
 
 ```mermaid
 flowchart TD
@@ -87,6 +122,12 @@ The behavior: *a customer applies a coupon*.
 
 ## Design decisions to defend
 
+**What it is.** Choices with a cost on both sides, such as "wrap the tool or use it directly".
+
+**How it works.** For each, say the option, what you gain, what you pay and what would make you change your mind.
+
+### Going further
+
 | Decision | Default | Change when |
 |---|---|---|
 | Wrapper around Playwright | None or thin | Never wrap every method; you lose docs, types and upgrades |
@@ -101,6 +142,19 @@ The behavior: *a customer applies a coupon*.
 
 ## Test data
 
+**What it is.** Everything that must exist before the test can act: users, products, orders.
+
+**How it works.** The test creates what it needs through an API, gives it a unique name, uses it and removes it.
+
+```ts
+const email = `test-${crypto.randomUUID()}@example.test`; // no collision between parallel tests
+const user = await api.createUser({ email });
+```
+
+**Rules.** A test must not depend on data that another test made or changed. Never use real customer data.
+
+### Going further
+
 | Strategy | Good | Bad |
 |---|---|---|
 | Unique data per test through the API | Isolated, parallel | Slower, needs APIs |
@@ -112,6 +166,22 @@ The behavior: *a customer applies a coupon*.
 Use unique names (`user-${crypto.randomUUID()}`). Delete afterwards, and also run a scheduled cleaner, because crashed runs skip teardown. Never assert on global counts in a shared environment.
 
 ## Flaky tests
+
+**What it is.** A test that both passes and fails on the **same code**.
+
+**How it works.** Something that differs between runs decides the result.
+
+| Hidden difference | Example | Cure |
+|---|---|---|
+| Timing | click before the page is ready | wait for the condition |
+| Order | relies on data from an earlier test | own data per test |
+| Sharing | two workers use one account | one account per worker |
+| Environment | a slow or down dependency | control or check it |
+| Time | fails at midnight | control the clock |
+
+**Rules.** A retry hides the symptom. It does not remove the cause. Find the difference.
+
+### Going further
 
 ```mermaid
 flowchart LR
@@ -180,6 +250,14 @@ flowchart LR
 
 ## Making a suite faster
 
+**What it is.** Getting the same confidence in less time.
+
+**How it works.** Measure first. Then remove waste (fixed sleeps, UI logins), move checks to lower layers, and only then add parallel workers.
+
+**Rules.** Parallel tests must be independent. **Sharding** means splitting tests over several machines; total time is set by the slowest shard.
+
+### Going further
+
 ```mermaid
 xychart-beta
   title "60 min suite, 5 min fixed setup: minutes by shard count"
@@ -204,9 +282,27 @@ Example: 60 minutes = 5 setup + 55 tests. With 10 shards: 5 + 5.5 = 10.5 minutes
 
 ## Failure messages
 
+**What it is.** The first thing a tired person reads when a build is red.
+
+**How it works.** Say what was expected, what happened, with which data, and where the evidence is.
+
+```ts
+expect(res.status(), `create order for ${user.id}: ${await res.text()}`).toBe(201);
+```
+
+### Going further
+
 A good failure answers: what behavior broke, what was expected, what happened, where the evidence is, who owns it. Test names state behavior: `rejects a coupon that was already used`, not `test coupon 2`.
 
 ## Adoption
+
+**What it is.** Getting other teams to use what you built, by choice.
+
+**How it works.** Start with one willing team, solve their real pain, measure it, write down the path, then invite the next.
+
+**Rules.** Running old and new side by side is normal. A forced big switch usually fails.
+
+### Going further
 
 - Solve one team's painful problem first. Use their success as the proof.
 - Make the right way the easy way: a template, a generator, good defaults.

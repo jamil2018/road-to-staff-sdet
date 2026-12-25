@@ -26,6 +26,18 @@ mindmap
 > [!TIP]
 > **Remember:** The cheapest layer that can catch the bug.
 
+## How to study this chapter
+
+First the words, then how to choose test cases, then where to run them, then how to decide what matters most.
+
+```mermaid
+flowchart LR
+  A["Words"]:::sys --> B["Design cases"]:::key --> C["Choose a layer"]:::sys --> D["Rank by risk"]:::key --> E["Measure and report"]:::good
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
 ## Start with a rule you can test three ways
 
 | What you want to know | Where to check | Evidence |
@@ -39,6 +51,20 @@ A **boundary** is where expected behavior changes. Try 4,999, 5,000, and 5,001 c
 When asked for a test strategy, name the harm first. Here it is an unexpected fee. Explain why many small price checks and a small number of end-to-end journeys cover more failure modes than making every check drive a browser.
 
 ## Vocabulary
+
+**What it is.** A test is an experiment: you set up a situation, do something, and compare what happened with what should happen.
+
+```ts
+const cart = new Cart([{ price: 100 }]);  // arrange: the situation
+const total = cart.total('SAVE10');       // act: do one thing
+expect(total).toBe(90);                   // assert: compare
+```
+
+**How it works.** The "should" comes from somewhere: a requirement, a rule, an old version, common sense. That source is called the **oracle**. Without an oracle you cannot fail a test.
+
+**Rules.** Testing can show that bugs exist. It cannot show that there are none. So you always choose what to check.
+
+### Going further
 
 - **Error, defect, failure:** a person makes an error, which leaves a defect in code, which causes a failure when run.
 - **Verification / validation:** built it right / built the right thing.
@@ -83,6 +109,22 @@ Severity is a technical judgment and rarely changes. Priority is a business deci
 **Why shift left, really?** A misunderstanding found in a design talk costs a sentence. The same one found in production costs a fix, a release, support, and corrected data. You may hear "100 times more expensive"; the origin of that number is weak, so do not quote it. Argue with the mechanism: later discovery means more work built on top, and more people involved.
 
 ## Test design techniques
+
+**What it is.** Methods for picking a few inputs that stand for millions.
+
+**How it works.** Take the rule "age 18 to 65 gets cover".
+
+| Technique | Idea | Cases |
+|---|---|---|
+| Equivalence classes | inputs treated the same need one example | 10, 30, 80 |
+| Boundaries | mistakes live at the edges | 17, 18, 65, 66 |
+| Decision table | combine conditions | member or not × coupon or not |
+| State transitions | test moves between states | paid → refunded, never shipped → cart |
+| Pairwise | cover every pair of options, not every combination | browser × OS × language |
+
+**Rules.** Start with classes, add boundaries, then think about what is invalid: empty, negative, huge, wrong type.
+
+### Going further
 
 ```mermaid
 flowchart LR
@@ -161,6 +203,20 @@ The tool tries hundreds of inputs. When one fails, it **shrinks** it: a failing 
 
 ## Layers
 
+**What it is.** The level of the system at which you run a check: one function, a few parts together, or the whole product.
+
+**How it works.** The more parts are involved, the more realistic the test, and the slower and less precise it is.
+
+| Layer | Checks | Speed | When it fails you know |
+|---|---|---|---|
+| Unit | one function | milliseconds | the exact function |
+| Integration | code with a real database or service | seconds | the connection |
+| End to end | the product as a user | tens of seconds | only that something is wrong |
+
+**Rules.** Put each check at the lowest layer that can still catch the bug.
+
+### Going further
+
 ```mermaid
 flowchart TD
   E["End to end: few, slow, broad"]:::bad --> I["Integration + contract: some"]:::key --> U["Unit + component: many, fast, precise"]:::good --> S["Static: types and lint, instant"]:::sys
@@ -203,6 +259,14 @@ Over-mocking gives tests that pass while production fails. Mock at boundaries yo
 
 ## Risk-based testing
 
+**What it is.** Spending the most effort where failure would hurt most.
+
+**How it works.** For each area estimate how likely a failure is (new code, complex, often broken) and how bad it is (money, data, safety, many users). Multiply in your head and sort.
+
+**Rules.** Write down what you decided **not** to test, and who accepted that risk.
+
+### Going further
+
 | Defect | Likely harm | First evidence to get |
 |---|---|---|
 | One order charges twice | Money lost and support work | Two concurrent retries create one charge effect |
@@ -235,6 +299,14 @@ Spend effort from the top. Say what you will *not* test and why. That is a staff
 
 ## Metrics
 
+**What it is.** A number that stands for something you care about. It is never the thing itself.
+
+**How it works.** Start from a decision: "what would we do differently if this number changed?" If nothing, do not collect it.
+
+**Rules.** A metric that becomes a target gets gamed. Code coverage shows what ran, not what was checked.
+
+### Going further
+
 | Metric | Useful for | Trap |
 |---|---|---|
 | Escaped defects | Outcome of the whole system | Needs consistent counting |
@@ -250,11 +322,25 @@ Goodhart's law: when a measure becomes a target, it stops being a good measure. 
 
 ## What to automate
 
+**What it is.** A choice between a person doing a check and a program doing it.
+
+**How it works.** Automation costs time to write and keeps costing to maintain. It pays back when the check is repeated often, has a clear expected result and protects something important.
+
+**Rules.** Automate the repeatable and boring. Keep people for exploring, judging look and feel, and one-off questions.
+
+### Going further
+
 Automate when a check is repeated, stable, objective and valuable. Keep people for new features, usability and judgment.
 
 Return estimate: `(manual minutes × runs) − (build + maintenance + triage)`. Say plainly when automation is not worth it.
 
 ## Answering "how would you test X?"
+
+**What it is.** The most common SDET interview question. It tests your order of thinking, not the number of cases you can list.
+
+**How it works.** Ask who uses it and what matters, name the risks, choose layers, give concrete cases, and say how you would know in production that it works.
+
+### Going further
 
 ```mermaid
 flowchart LR
@@ -304,6 +390,14 @@ A senior answer lists many test cases. A staff answer ranks risk, fits checks to
 **Skipped:** old browsers beyond the supported list, and full end-to-end coverage of rejection reasons, which are cheaper at API level.
 
 ## Bug reports
+
+**What it is.** A message that lets someone who was not there see the problem and decide how urgent it is.
+
+**How it works.** Title (what fails, where), steps, expected, actual, evidence, impact.
+
+**Rules.** **Severity** is how bad the effect is. **Priority** is how soon to fix it. A typo in the company name on the home page: low severity, high priority.
+
+### Going further
 
 Title with effect and condition, environment, minimal steps, expected, actual, evidence, frequency, impact.
 

@@ -27,6 +27,18 @@ mindmap
 
 SDET rounds usually use easy to medium problems. Reliable execution on common patterns beats rare tricks.
 
+## How to study this chapter
+
+Learn the measuring tool first (Big-O), then the containers (structures), then the patterns that use them. A pattern is only a smart way to use a container.
+
+```mermaid
+flowchart LR
+  A["Big-O<br/>how to measure"]:::key --> B["Structures<br/>where to keep data"]:::sys --> C["Interview method"]:::sys --> D["Patterns<br/>how to solve"]:::good
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
 ## Start by counting comparisons
 
 | Number of items | Check every pair | Look up one complement per item |
@@ -40,6 +52,27 @@ Suppose two test durations must add up to exactly 9 seconds. With `[2, 5, 7, 8]`
 The **complement** is the value needed to reach the target. A **map** lets you store each earlier duration and look up where it appeared. Look up the complement before saving the current duration, so a single item of length 4 cannot pair with itself for a target of 8. **Big-O** describes how the amount of work grows. The map approach uses extra memory and avoids checking every pair.
 
 ## Big-O
+
+**What it is.** Big-O says how the work grows when the input grows. It is not seconds. It answers: if I have 10 times more data, how much more work is there?
+
+**How it works.** Count the basic steps as a function of the input size `n`, keep the fastest growing part and drop constants.
+
+```ts
+for (const a of items) use(a);                          // n steps: O(n)
+for (const a of items) for (const b of items) use(a,b); // n × n steps: O(n²)
+```
+
+| Big-O | Name | 1,000 items | 1,000,000 items |
+|---|---|---|---|
+| O(1) | constant | 1 | 1 |
+| O(log n) | halving | 10 | 20 |
+| O(n) | linear | 1,000 | 1,000,000 |
+| O(n log n) | sorting | 10,000 | 20,000,000 |
+| O(n²) | every pair | 1,000,000 | 1,000,000,000,000 |
+
+**Rules.** Loops in sequence add: O(n + m). Loops inside loops multiply: O(n × m). State memory too, not only time.
+
+### Going further
 
 ```mermaid
 xychart-beta
@@ -70,6 +103,23 @@ Rules: sequential steps add, nested steps multiply, keep the largest term. Count
 Hints from input size: up to 20, exponential may pass; up to a few thousand, O(n²); up to a million, O(n log n) or better.
 
 ## Structures
+
+**What it is.** A data structure is a way of keeping data that makes some questions cheap and others expensive.
+
+**How it works.** Ask what you do most often, then choose.
+
+| You often ask | Use | Why it is fast |
+|---|---|---|
+| "Have I seen this?" | Set | jumps to the slot from a hash of the key |
+| "What belongs to this key?" | Map | same idea, with a value |
+| "Give me item number i" | Array | position is calculated directly |
+| "Undo the latest thing first" | Stack | last in, first out |
+| "Serve in arrival order" | Queue | first in, first out |
+| "Give me the smallest now" | Heap | keeps only a partial order |
+
+**Rules.** `array.includes` inside a loop is a hidden O(n²). `array.shift()` moves every element, so use an index as the head of a queue.
+
+### Going further
 
 | Structure | Good at | Cost to know |
 |---|---|---|
@@ -121,6 +171,14 @@ Why is `push` O(1) amortized? The array *doubles* its space when full. For 1,000
 
 ## How to run the 45 minutes
 
+**What it is.** A fixed order of work, so that nerves do not decide what you do next.
+
+**How it works.** Clarify, give an example, say the simple solution and its cost, improve it, code it, test it by hand.
+
+**Rules.** Do not code before the interviewer agrees with the plan. Talking is part of the score.
+
+### Going further
+
 ```mermaid
 flowchart TD
   A["Clarify<br/>3 min"]:::key --> B["Example<br/>2"]:::sys --> C["Brute force<br/>1"]:::sys --> D["Improve<br/>5"]:::key --> E["Code<br/>20"]:::sys --> F["Test<br/>5"]:::good --> G["Close<br/>2"]:::good
@@ -142,6 +200,24 @@ If stuck: say what you know, try a smaller case, or ask for a hint and use it. A
 
 ## Pattern 1: hash map
 
+**What it is.** Remember what you have seen, so that you never search for it again.
+
+**How it works.** Walk the input once. For each item, first ask the map "is what I need already there?", then store the item.
+
+```ts
+// two numbers that add to target
+const seen = new Map<number, number>();           // value -> index
+for (let i = 0; i < nums.length; i++) {
+  const need = target - nums[i];
+  if (seen.has(need)) return [seen.get(need), i]; // ask first
+  seen.set(nums[i], i);                           // then store
+}
+```
+
+**Recognize it:** "find a pair", "count", "group", "first duplicate". **Cost:** O(n) time, O(n) memory.
+
+### Going further
+
 **Signal:** pairs, counts, duplicates, "have I seen this?"
 
 ```ts
@@ -153,6 +229,14 @@ twoSum: for each number, look up `target - number` among those already seen. O(n
 
 ## Pattern 2: two pointers
 
+**What it is.** Two positions in the data that move by a rule, instead of trying every pair.
+
+**How it works.** On a sorted list, start at both ends. If the sum is too small, only moving the left pointer can help. If too big, only the right one. Each move throws away many pairs for good.
+
+**Recognize it:** sorted input, pairs, palindromes, merging. **Cost:** O(n) after sorting.
+
+### Going further
+
 **Signal:** sorted array, pairs, palindromes, in-place editing.
 
 ```ts
@@ -163,6 +247,14 @@ function isPalindrome(s: string): boolean {
 ```
 
 ## Pattern 3: sliding window
+
+**What it is.** A stretch of neighbouring items that you grow on the right and shrink on the left.
+
+**How it works.** Add the next item. While the window breaks the rule, remove from the left. Record the best valid window.
+
+**Recognize it:** "longest or shortest *contiguous* part with a condition". **Cost:** O(n), because each item enters once and leaves at most once. Chapter *Arrays, strings* has a step-through.
+
+### Going further
 
 ```text
 Find the longest part of  a b c b d  without a repeat
@@ -181,9 +273,35 @@ Grow the right edge. While the window breaks the rule, move the left edge. Each 
 
 ## Pattern 4: stack
 
+**What it is.** A pile: you only add and remove at the top.
+
+**How it works.** Push things that are still waiting for a partner. When the partner arrives, it matches the newest waiting one.
+
+```ts
+for (const c of text) {
+  if (c === '(') open.push(c);
+  else if (!open.pop()) return false; // nothing was waiting
+}
+return open.length === 0;             // nothing is left waiting
+```
+
+**Recognize it:** brackets, undo, "next greater element". **Cost:** O(n).
+
+### Going further
+
 **Signal:** nesting, matching, "next greater element", undo. Push what you are waiting for; pop when it arrives.
 
 ## Pattern 5: binary search
+
+**What it is.** Guess the middle and throw away the half that cannot contain the answer.
+
+**How it works.** It needs a yes/no question that flips only once along the data: no, no, no, yes, yes. You search for the flip.
+
+<!-- sim: binary-search -->
+
+**Rules.** Each round must make the range smaller. **Cost:** O(log n).
+
+### Going further
 
 **Signal:** sorted data, or a yes/no question that flips exactly once.
 
@@ -201,15 +319,39 @@ return low;
 
 ## Pattern 6: intervals
 
+**What it is.** Problems about ranges with a start and an end, such as meetings or test runs.
+
+**How it works.** Sort by start. Then each interval either overlaps the last merged one (extend it) or starts a new one.
+
+**Rules.** Ask whether touching ends, `[1,2]` and `[2,3]`, count as overlapping. **Cost:** O(n log n) for the sort.
+
+### Going further
+
 **Signal:** meetings, bookings, time ranges. Sort by start. Compare each with the last merged one. Overlap means `start <= lastEnd`. Clarify whether touching counts.
 
 ## Pattern 7: linked lists
+
+**What it is.** A chain where each node knows only the next one. You cannot jump to position 5; you walk there.
+
+**How it works.** You change the list by re-aiming arrows. Before you overwrite an arrow, save where it pointed.
+
+**Rules.** A dummy node before the head removes special cases. Two walkers at different speeds find the middle or a cycle.
+
+### Going further
 
 - Reverse: save `next`, repoint, advance.
 - Find a cycle: slow and fast pointers. If they meet, there is a cycle.
 - A dummy head node removes special cases for the first element.
 
 ## Trees and graphs
+
+**What it is.** A graph is dots (nodes) joined by lines (edges). A tree is a graph with one root and exactly one path to every node.
+
+**How it works.** Visit nodes either level by level (BFS, with a queue) or as deep as possible first (DFS, with recursion or a stack). Keep a visited set in graphs, or a cycle loops for ever.
+
+**Rules.** Fewest steps without weights: BFS. "Explore every path" or work from the children: DFS.
+
+### Going further
 
 ```mermaid
 flowchart TD
@@ -259,9 +401,25 @@ A grid is a graph whose neighbors are the adjacent cells.
 
 ## Pattern 8: heap
 
+**What it is.** A container that always hands you the smallest (or largest) item cheaply, without sorting the rest.
+
+**How it works.** It is a tree in which every parent is smaller than its children. Add or remove costs O(log n), looking at the top costs O(1).
+
+**Recognize it:** "top k", "next to run", "merge k sorted lists".
+
+### Going further
+
 **Signal:** top k, k-th largest, merging sorted streams, "next job by priority". Keep a min-heap of size k: O(n log k). In JavaScript, ask whether you may assume a heap class or sort instead.
 
 ## Pattern 9: dynamic programming
+
+**What it is.** Solving a big problem from the answers of smaller ones, and storing each small answer so that you compute it once.
+
+**How it works.** Say in one sentence what `dp[i]` means, say how it follows from earlier entries, set the smallest cases, fill in order.
+
+**Recognize it:** "how many ways", "minimum cost", choices whose subproblems repeat.
+
+### Going further
 
 **Signal:** "how many ways", "minimum cost", choices that share subproblems.
 
@@ -273,6 +431,14 @@ A grid is a graph whose neighbors are the adjacent cells.
 If the recurrence does not come, write the recursion first, then cache results (memoization).
 
 ## Pattern 10: backtracking
+
+**What it is.** Trying choices one by one, and undoing a choice before trying the next.
+
+**How it works.** Choose, explore deeper, un-choose. It is a walk through a tree of decisions.
+
+**Recognize it:** "all combinations", "all permutations", puzzles. **Cost:** usually exponential, so say how you cut branches early.
+
+### Going further
 
 **Signal:** all combinations or permutations.
 

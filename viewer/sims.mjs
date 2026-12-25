@@ -117,4 +117,42 @@ fs.readFile(__filename, () => {
       { lines: [2, 3], note: 'A comes back and still believes it owns the device. Its token 1 is older than 2, so the device rejects it.', boxes: [['rejected: stale lease'], ['running, token 2'], ['2'], ['B']] },
     ],
   },
+  'binary-search': {
+    title: 'Simulation: find 23 in a sorted list',
+    prompt: 'The list is sorted. How many looks do you need?',
+    code: `const list = [3, 8, 12, 17, 23, 31, 44];
+let low = 0;
+let high = list.length - 1;
+while (low <= high) {
+  const mid = Math.floor((low + high) / 2);
+  if (list[mid] === 23) return mid;
+  if (list[mid] < 23) low = mid + 1;
+  else high = mid - 1;
+}`,
+    boxes: ['low', 'high', 'mid and its value', 'Still possible'],
+    steps: [
+      { lines: [2, 3], note: 'At the start, every position is possible.', boxes: [['0'], ['6'], [], ['3 8 12 17 23 31 44']] },
+      { lines: [5, 7], note: '17 is smaller than 23, so 17 and everything left of it cannot be the answer.', boxes: [['4'], ['6'], ['3 → 17'], ['23 31 44']] },
+      { lines: [5, 8], note: '31 is too big, so 31 and everything right of it goes.', boxes: [['4'], ['4'], ['5 → 31'], ['23']] },
+      { lines: [5, 6], note: 'Found it at position 4 after three looks. Doubling the list would add only one look.', boxes: [['4'], ['4'], ['4 → 23'], ['found']] },
+    ],
+  },
+  'queue-redelivery': {
+    title: 'Simulation: a worker crashes before it deletes the message',
+    prompt: 'One message says "charge order 7". The first worker charges, then dies. What happens to the customer?',
+    code: `const message = await queue.receive();   // hidden from others for 30 s
+if (!(await alreadyCharged(message.orderId))) {
+  await charge(message.orderId);
+}
+await queue.delete(message);`,
+    boxes: ['Queue', 'Worker 1', 'Worker 2', 'Charges for order 7'],
+    steps: [
+      { lines: [1], note: 'Worker 1 receives the message. It is not deleted, only hidden for a while.', boxes: [['charge 7 (hidden)'], ['holds it'], ['idle'], ['0']] },
+      { lines: [2, 3], note: 'Worker 1 checks, finds no charge and charges the customer.', boxes: [['charge 7 (hidden)'], ['charging'], ['idle'], ['1']] },
+      { lines: [], note: 'Worker 1 crashes before the delete on line 5.', boxes: [['charge 7 (hidden)'], ['dead'], ['idle'], ['1']] },
+      { lines: [1], note: 'The hiding time ends. The message is visible again and worker 2 receives it.', boxes: [['charge 7 (hidden)'], ['dead'], ['holds it'], ['1']] },
+      { lines: [2], note: 'The check finds the earlier charge, so worker 2 skips it. Without line 2 the customer would pay twice. A real system makes the check and the charge one atomic step.', boxes: [['charge 7 (hidden)'], ['dead'], ['skips charge'], ['1']] },
+      { lines: [5], note: 'Worker 2 deletes the message. Now it is gone for good.', boxes: [[], ['dead'], ['done'], ['1']] },
+    ],
+  },
 };

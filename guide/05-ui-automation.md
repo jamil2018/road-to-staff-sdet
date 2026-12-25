@@ -25,6 +25,18 @@ mindmap
 
 You use these daily, so interviewers will push on *why*. Tool versions move; confirm details marked "check" in the current docs.
 
+## How to study this chapter
+
+First how a tool controls a browser at all, then each tool, then how to organize the code.
+
+```mermaid
+flowchart LR
+  A["Browser basics"]:::sys --> B["How tools talk to it"]:::key --> C["Playwright, Cypress,<br/>Selenium, Appium"]:::sys --> D["Code organization"]:::sys --> E["Choosing"]:::good
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
 ## Start with one click and follow the evidence
 
 | Moment | What you can conclude |
@@ -39,6 +51,22 @@ A **locator** tells Playwright how to find an element. An **assertion** states w
 **Actionability** means the conditions the element must meet to receive the action. For a click, Playwright checks conditions such as visibility and whether the element receives events. In a failed trace, find the last successful step and the first unexpected observation. An overlay intercepting a click, a slow server response, and a misleading “Saved” banner each point to a different cause. [Playwright actionability](https://playwright.dev/docs/actionability)
 
 ## How browser tools talk to the browser
+
+**What it is.** UI automation is a program that does what a user does: open a page, find things, click, type, and read what appears.
+
+**How a page works first.** The browser downloads HTML and builds a tree of elements called the **DOM**. CSS decides where they appear. JavaScript changes the tree later. So a page is not finished at one moment, it keeps changing. Most flaky UI tests come from acting on a page that is not ready.
+
+**How a tool controls it.** Your test runs in one program, the browser is another. They send messages.
+
+| Way | Used by | In short |
+|---|---|---|
+| WebDriver: HTTP requests to a driver | Selenium, Appium | a standard; one request per command |
+| Protocol over a WebSocket | Playwright, WebDriver BiDi | two-way: the browser can also send events |
+| Code running inside the page | Cypress | shares the page's event loop |
+
+**Rules.** Every command crosses a boundary and takes time, and the page may change in between.
+
+### Going further
 
 ```mermaid
 flowchart LR
@@ -70,6 +98,18 @@ flowchart LR
 **WebKit is not Safari.** Playwright's WebKit is close, but Safari-specific media or OS behavior needs a real device or Safari.
 
 ## Playwright in depth
+
+**What it is.** A library that drives Chromium, Firefox and WebKit, with its own test runner.
+
+**How it works.** Four ideas carry it. A **browser** is the program. A **context** is a clean private profile inside it. A **page** is a tab. A **locator** is a *description* of how to find an element, looked up again at every use.
+
+```ts
+const save = page.getByRole('button', { name: 'Save' }); // nothing is searched yet
+await save.click();                        // finds it, waits until it can be clicked
+await expect(page.getByText('Saved')).toBeVisible();     // retries until true or timeout
+```
+
+**Rules.** Give each test its own context. Prefer locators a user would recognize (role, label, text). Wait for a condition, never for a fixed time. Await every action and assertion.
 
 ### Objects
 
@@ -232,6 +272,14 @@ Trace viewer (steps, DOM snapshots, network, console), UI mode, `--debug`, `PWDE
 
 ## Cypress essentials
 
+**What it is.** A test tool whose test code runs in the browser next to your application.
+
+**How it works.** `cy.get('.row').click()` does not click at once. It adds a command to a queue that Cypress runs in order, and queries retry until they pass or time out.
+
+**Rules.** Commands are not promises, so do not `await` them or store their result in a variable. Use `.then` to read a value.
+
+### Going further
+
 - Commands are **queued**, not executed immediately, and are not promises. `const el = cy.get()` does not give an element. Use `.then` or aliases.
 - Queries retry with their assertions; actions such as `.click()` do not repeat.
 - `cy.intercept` stubs or observes traffic; `cy.wait('@alias')` waits for it.
@@ -239,6 +287,14 @@ Trace viewer (steps, DOM snapshots, network, console), UI mode, `--debug`, `PWDE
 - Good component testing and time-travel debugging.
 
 ## Selenium essentials
+
+**What it is.** The oldest widely used browser automation project, built on the W3C WebDriver standard, with bindings in many languages.
+
+**How it works.** `findElement` returns a handle to one element. If the page redraws, the handle goes **stale**. Waits are your job: wait explicitly for a condition.
+
+**Rules.** Do not mix implicit and explicit waits.
+
+### Going further
 
 ```ts
 const button = await driver.wait(until.elementLocated(By.css('[data-testid=save]')), 5000);
@@ -251,6 +307,14 @@ await button.click();
 - **Grid:** a hub/router sends sessions to nodes by capability. Selenium Manager resolves drivers automatically.
 
 ## Appium and mobile
+
+**What it is.** WebDriver for phones: it drives native and hybrid apps through each platform's own automation engine.
+
+**How it works.** Your test talks to an Appium server, which talks to a driver (UiAutomator2 on Android, XCUITest on iOS), which operates the device.
+
+**Rules.** A real device and a simulator differ. Decide which risks need real devices.
+
+### Going further
 
 ```mermaid
 flowchart LR
@@ -276,6 +340,20 @@ More mobile test ideas are in chapter 13.
 
 ## Cucumber and BDD
 
+**What it is.** BDD means agreeing on behaviour with examples before building. Cucumber can run those examples.
+
+**How it works.** A sentence in a `.feature` file is matched to a function, called a step definition.
+
+```gherkin
+Given a cart with one item of 100
+When I apply coupon "SAVE10"
+Then the total is 90
+```
+
+**Rules.** The value is the conversation. If only engineers read the files, plain tests are simpler.
+
+### Going further
+
 BDD is a *conversation* technique: business, development and test agree on examples before coding. Cucumber is only the tool that runs them.
 
 ```gherkin
@@ -291,6 +369,14 @@ Use it when non-engineers read or write the scenarios. If only engineers read th
 
 ## Page objects and alternatives
 
+**What it is.** A page object is a class that hides *how* a screen is operated behind methods that say *what* you do.
+
+**How it works.** `loginPage.signIn(user)` contains the locators. When the screen changes, you fix one place, not fifty tests.
+
+**Rules.** Keep assertions about behaviour in the tests. Prefer small component objects over one giant class.
+
+### Going further
+
 - **Page object:** hides locators and gives user-level actions: `checkout.payWith(card)`.
 - **Component object:** the same for repeated parts such as tables and date pickers. Compose pages from components.
 - **Screenplay:** actors perform tasks. Flexible for many roles, but heavy.
@@ -298,6 +384,14 @@ Use it when non-engineers read or write the scenarios. If only engineers read th
 Rules: no assertions about business results hidden inside, no deep inheritance, methods named for intent. Do not build a page object for one use.
 
 ## Choosing or migrating a tool
+
+**What it is.** A decision that costs a team months, so it needs criteria before favourites.
+
+**How it works.** List what you must support (browsers, mobile, languages, skills), run a small trial on your hardest flows, compare, and plan how old and new live side by side.
+
+**Rules.** Migrate only if you can name the problem the new tool removes and how you will measure it.
+
+### Going further
 
 Criteria: browsers and platforms needed, team language, CI cost, parallelism, debugging, community, migration cost, lock-in.
 

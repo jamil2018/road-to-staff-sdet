@@ -23,6 +23,18 @@ mindmap
 > [!TIP]
 > **Remember:** Ask of every write: what if it happens twice, or at the same time?
 
+## How to study this chapter
+
+First how one request works, then how to test it, then the harder parts: contracts, databases and messages.
+
+```mermaid
+flowchart LR
+  A["HTTP"]:::key --> B["Test an endpoint"]:::sys --> C["Login and permissions"]:::sys --> D["Contracts"]:::sys --> E["SQL"]:::sys --> F["Queues and events"]:::good
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
 ## Start with one order through four boundaries
 
 | Boundary | What you inspect | Bug you can find |
@@ -37,6 +49,37 @@ An **endpoint** is a method and path, such as `POST /orders`. A **contract** is 
 An API timeout leaves the outcome uncertain. The order might already be saved. An **idempotency key** gives repeat requests for the same action one identity. Simulate losing the response after saving an order, retry with the same key, and check that the same order ID returns and only one order exists. Test the worker's confirmation effect separately.
 
 ## HTTP
+
+**What it is.** The language of the web: a **client** sends a request, a **server** sends back a response. An **API** is the set of requests a server accepts.
+
+**How it works.**
+
+```mermaid
+sequenceDiagram
+  participant C as Client
+  participant S as Server
+  C->>S: POST /orders (headers, JSON body)
+  S-->>C: 201 Created (headers, JSON body)
+```
+
+A request has a **method** (what to do), a **path** (on what), **headers** (extra facts such as who you are) and often a **body**.
+
+| Method | Means | Safe to repeat? |
+|---|---|---|
+| GET | read | yes, changes nothing |
+| PUT | replace | yes, same result |
+| DELETE | remove | yes, it stays removed |
+| POST | create or act | **no**, may create twice |
+
+| Status | Means |
+|---|---|
+| 2xx | it worked |
+| 4xx | the request is wrong: 401 who are you, 403 you may not, 404 not here, 409 conflict, 429 too many |
+| 5xx | the server failed |
+
+**Rules.** HTTP has no memory: each request carries everything needed. "Safe to repeat" is called **idempotent**, and it matters whenever a reply gets lost.
+
+### Going further
 
 A request has a method, path, headers and an optional body. A response has a status, headers and a body.
 
@@ -104,6 +147,12 @@ HTTP is **stateless**: the server does not remember the previous request. That i
 
 ## What to test on an endpoint
 
+**What it is.** An **endpoint** is one method on one path. It is a promise: given this request, you get that result and these changes.
+
+**How it works.** Check five things: the status, the body, the effect (was it really saved?), who may call it, and what happens with bad input or a repeat.
+
+### Going further
+
 1. **Happy path:** status, body, headers *and* the side effect (read it back).
 2. **Validation:** missing, null, wrong type, boundaries, too long, unknown fields, Unicode.
 3. **Authentication:** none, expired, malformed.
@@ -127,6 +176,14 @@ test('a member cannot read another member\'s invoice', async ({ api }) => {
 Validate the shape with a schema and the important values with explicit assertions. A schema alone accepts a wrong total.
 
 ## Authentication
+
+**What it is.** **Authentication** proves who you are. **Authorization** decides what you may do.
+
+**How it works.** You sign in once and receive a session cookie or a token. You send it with every request. The server checks it, then checks your rights for *this* object.
+
+**Rules.** Always test that user A cannot read or change user B's data. A token that is only signed is not secret.
+
+### Going further
 
 ```mermaid
 sequenceDiagram
@@ -163,12 +220,38 @@ sequenceDiagram
 
 ## REST, GraphQL, gRPC
 
+**What it is.** Three styles for offering an API.
+
+| Style | Idea | Watch for in tests |
+|---|---|---|
+| REST | many URLs, one per thing | status codes |
+| GraphQL | one URL, the client asks for the fields it wants | errors can come with status 200 |
+| gRPC | call a remote function, compact binary messages | its own status codes, streaming |
+
+### Going further
+
 - **REST:** resources and HTTP rules. Watch over- and under-fetching.
 - **GraphQL:** the client picks fields. Errors often arrive with status 200, so check `errors`. Test depth and cost limits, per-field authorization and N+1 queries.
 - **gRPC:** binary Protocol Buffers over HTTP/2, streaming. Never reuse a field number. Test deadlines and status codes.
 - **WebSocket:** test reconnect, ordering, missed messages and authentication expiry.
 
 ## Contract testing
+
+**What it is.** A **consumer** calls a service, the **provider** offers it. A contract test checks that they still agree, without running both together.
+
+**How it works.** The consumer records what it needs ("I read `id` and `total`"). The provider's build replays that expectation against the real provider. If a field disappears, the provider's build fails before release.
+
+```mermaid
+flowchart LR
+  C["Consumer test"]:::sys --> K["Contract file"]:::key --> P["Provider verifies it"]:::good
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
+**Rules.** It checks the shape and meaning of messages, not the business logic behind them.
+
+### Going further
 
 ```mermaid
 sequenceDiagram
@@ -202,6 +285,22 @@ Contracts verify the *shape and meaning of messages*, not whole business flows. 
 **Expand and contract:** add the new field, move consumers, then remove the old one.
 
 ## SQL
+
+**What it is.** The language for asking a relational database. Data is in **tables** of rows and columns. A **key** identifies a row, and rows point to each other by key.
+
+```sql
+SELECT u.email, COUNT(o.id) AS orders
+FROM users u
+LEFT JOIN orders o ON o.user_id = u.id   -- LEFT keeps users without orders
+GROUP BY u.email
+HAVING COUNT(o.id) = 0;                  -- filter after grouping
+```
+
+**How it works.** Think in this order: FROM and JOIN, WHERE, GROUP BY, HAVING, SELECT, ORDER BY.
+
+**Rules.** An **index** makes finding rows fast and writing slightly slower. A **transaction** makes several changes succeed or fail together.
+
+### Going further
 
 ```mermaid
 flowchart TD
@@ -279,6 +378,16 @@ Alternatives: `SELECT ... FOR UPDATE` (pessimistic lock) or a version column (op
 
 ## Events and queues
 
+**What it is.** Instead of calling another service and waiting, you leave a message. A **queue** keeps it until a worker takes it.
+
+**How it works.** The worker receives a message, which becomes hidden for a while. It does the work and then deletes it. If it crashes first, the message appears again.
+
+<!-- sim: queue-redelivery -->
+
+**Rules.** Expect a message twice, late and out of order. So the worker must be safe to repeat. A message that keeps failing goes to a dead-letter queue.
+
+### Going further
+
 | Step | Durable order status | Queue message |
 |---|---|---|
 | Consumer receives the event | Pending | In progress |
@@ -318,6 +427,14 @@ Careful: this can pass before the duplicate is processed. Send a marker event af
 **CAP:** during a network partition a distributed system must choose between consistency and availability. **Eventual consistency** means reads can be old for a while: poll with a limit, and agree on what that limit is.
 
 ## Integration tests with real dependencies
+
+**What it is.** Tests that run your code against a real database or broker, usually started in a container for the test run.
+
+**How it works.** Start it, wait until it is ready, create the schema, run tests with their own data, throw it away.
+
+**Rules.** A fake database cannot show you a wrong query or a broken constraint.
+
+### Going further
 
 Testcontainers starts a real database or broker in Docker for a test run. It finds problems that in-memory fakes miss, such as SQL dialect and constraints. Costs: a container runtime and start time. Reuse one container per suite and isolate by schema or transaction.
 

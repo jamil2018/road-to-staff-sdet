@@ -24,6 +24,18 @@ mindmap
 > [!TIP]
 > **Remember:** Senior solves the problem. Staff chooses it.
 
+## How to study this chapter
+
+Read it in this order: what the role is, how it differs from senior, how hiring tests for it, then how you present yourself. Each section starts from the plain idea and then goes to interview level.
+
+```mermaid
+flowchart LR
+  A["The role"]:::sys --> B["Senior vs staff"]:::key --> C["The hiring process"]:::sys --> D["How you are scored"]:::sys --> E["Your pitch"]:::good
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
 ## Start with a checkout suite nobody trusts
 
 | Scope | What you change | Evidence it helped |
@@ -38,9 +50,39 @@ Pick a real incident you remember. Write down who was blocked, what you personal
 
 ## What an SDET is
 
+**What it is.** SDET means Software Development Engineer in Test. It is a software engineer whose product is *confidence*: knowing quickly whether a change is safe to release.
+
+**How it works.** A developer changes code. Something has to answer "did this break anything that matters?". An SDET builds the things that answer it: test frameworks, test data, pipelines, environments and reports.
+
+```mermaid
+flowchart LR
+  C["Code change"]:::sys --> F["Fast, trustworthy feedback<br/>built by the SDET"]:::key --> D["Decision: release or fix"]:::good
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
+**Rules.** A manual tester runs checks. An SDET makes checks run without them. A test nobody trusts is worse than no test, because people learn to ignore red.
+
+### Going further
+
 An SDET (software development engineer in test) builds software that helps a team release safely: test frameworks, pipelines, environments, tooling and quality signals. A tester asks "does this work?" An SDET also asks "how will we know, every day, cheaply, without me?"
 
 ## What changes at staff
+
+**What it is.** "Staff" is the level above senior. The difference is not writing harder code. It is the **size of the problem** you are trusted with.
+
+**How it works.** Ask three questions about any piece of work: who has the problem, how long does the fix last, and who does it without you.
+
+| Question | Senior answer | Staff answer |
+|---|---|---|
+| Who has the problem? | my team | several teams |
+| How long does the fix last? | until the next release | for years, with an owner |
+| Who does it without you? | nobody, I do it | other people, because you made it easy |
+
+**Rules.** Influence without authority: you cannot order other teams, so you bring evidence, a small pilot and a migration path.
+
+### Going further
 
 ```mermaid
 flowchart LR
@@ -84,6 +126,14 @@ The most likely objection is: "Strong senior, but is the scope staff?" Chapter 1
 
 ## The typical process
 
+**What it is.** A series of separate conversations, each testing one skill. A company decides by combining the notes from all of them.
+
+**How it works.** Recruiter screen (is there a match), then a technical screen (can you code and reason), then a set of longer rounds (design, testing depth, behaviour), then a decision.
+
+**Rules.** Ask the recruiter what each round tests. Companies differ a lot, so treat any generic list, including the one below, as a starting point to confirm.
+
+### Going further
+
 ```mermaid
 flowchart TD
   R["Recruiter"]:::sys --> H["Hiring manager"]:::sys --> C["Coding"]:::key --> P["Practical / take-home"]:::key --> D["Test strategy + system design"]:::key --> B["Behavioral"]:::key --> L{"Level decision"}:::key
@@ -117,6 +167,14 @@ How the mix shifts by company type:
 
 ## The rubric behind the rounds
 
+**What it is.** A rubric is the interviewer's scoring sheet: a list of signals with a level for each.
+
+**How it works.** The interviewer writes down what you said and did, then matches it to the signals. What you only thought cannot be scored.
+
+**Rules.** Say your assumptions, name the trade-off, and state how you would check that you were right. These three are visible signals in almost every round.
+
+### Going further
+
 Interviewers write down evidence, usually for signals like these:
 
 1. **Problem framing.** Did you clarify before solving?
@@ -128,6 +186,12 @@ Interviewers write down evidence, usually for signals like these:
 So say your reasoning aloud. Silent correct thinking produces no evidence.
 
 ## Your 60-second pitch
+
+**What it is.** The answer to "tell me about yourself": who you are, one proof, and why this role.
+
+**How it works.** Present (what you do now), proof (one result with a number), future (why this job). Use only facts you can defend under follow-up questions.
+
+### Going further
 
 Structure: **now, proof, direction**.
 
