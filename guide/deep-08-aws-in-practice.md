@@ -5,6 +5,10 @@
 
 This is your weakest area, so this chapter favors *reasoning you can reuse* over lists. Check limits and prices in the AWS documentation before quoting them.
 
+## How to study this chapter
+
+Read chapter 10 first for the services. Here you follow decisions, packets and bills.
+
 ## Start with one job that is picked up twice
 
 | Time | Queue and worker state |
@@ -20,6 +24,25 @@ This is your weakest area, so this chapter favors *reasoning you can reuse* over
 One possible design keeps artifacts per attempt and final status per logical shard. Give each attempt a trace path such as `42/7/a/trace.zip`. Publish the final status using an atomic update that checks the current state and which attempt is allowed to finish. Simulate A returning late after B has become the active attempt. Expect one authoritative outcome and separate debugging evidence. [SQS visibility timeout](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout.html)
 
 ## How AWS decides: allowed or not?
+
+**What it is.** Every call is checked against all policies that apply.
+
+```mermaid
+flowchart LR
+  R["Request"]:::sys --> D{"Explicit deny?"}:::key
+  D -->|yes| X["Denied"]:::bad
+  D -->|no| A{"Allowed by every layer that applies?"}:::key
+  A -->|no| X
+  A -->|yes| Y["Allowed"]:::good
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef bad fill:#ffe0e0,stroke:#c92a2a,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
+This is the simplified view; resource policies add cases within one account.
+
+### Going further
 
 ```mermaid
 flowchart LR
@@ -67,6 +90,10 @@ A frequent trap: S3 uploads fail with access denied although `s3:PutObject` is a
 
 ## Follow one packet
 
+**What it is.** A network problem is found by walking the path: name, route table, network ACL, security group, listening process, and the way back.
+
+### Going further
+
 "The test runner in a private subnet cannot reach the API." Go in order:
 
 | Step | Question | Symptom |
@@ -86,6 +113,10 @@ Good practice: a security group can name *another group* as its source ("allow f
 
 ## Compute for browser tests: a real decision
 
+**What it is.** Choosing where 200 shards run, from start time, memory, run length and price.
+
+### Going further
+
 | | Hosted CI runners | Fargate | EC2 Spot |
 |---|---|---|---|
 | Start time | Seconds to a minute | About a minute, with image download | Minutes, or seconds from a warm pool |
@@ -98,6 +129,12 @@ Good practice: a security group can name *another group* as its source ("allow f
 **Spot interruption, handled:** notice arrives → stop taking new work → finish or give back the current batch → upload partial results → exit. Spread over several instance types and zones, because capacity disappears by type and zone.
 
 ## SQS, worked with numbers
+
+**What it is.** The queue from chapter 7 with its settings: how long a message stays hidden, how often it may fail.
+
+<!-- sim: queue-redelivery -->
+
+### Going further
 
 | Estimate | Calculation |
 |---|---|
@@ -118,12 +155,22 @@ Batches take 30-90 seconds. 400 messages arrive at once. 40 workers.
 
 ## Lambda: the questions they ask
 
+**What it is.** A function that runs when an event arrives, for a limited time, with nothing kept for certain between runs.
+
+**Rules.** A first call after idle time is slower (a **cold start**).
+
+### Going further
+
 - **Cold start:** the first request in a new environment waits for start and initialization. Reduce it with a small package and little startup work; *provisioned concurrency* keeps some warm for a price.
 - **One environment handles one request at a time** in the standard model. 100 parallel requests mean 100 environments, and perhaps 100 database connections. A database with a limit of 100 falls over. Use RDS Proxy, or limit the concurrency.
 - **Asynchronous calls are retried** by AWS. So the handler must be idempotent.
 - **Global variables survive** between calls in the same environment: good for connections, bad for user data. A real security bug, and a good test: two users in sequence in one warm environment.
 
 ## DynamoDB in five sentences
+
+**What it is.** A database that finds items by key. You design the keys from the questions you will ask.
+
+### Going further
 
 | Question you need to ask | Example key layout |
 |---|---|
@@ -139,6 +186,10 @@ Test results table: partition key `run_id`, sort key `test_id#attempt`. A second
 
 ## S3 for test reports
 
+**What it is.** Storage for files, each with a key. Share with short-lived signed links, never a public bucket.
+
+### Going further
+
 - Block public access. Share by presigned URL, or an internal page with login.
 - A presigned URL works for **everyone who has it** until it expires. With temporary role credentials it stops when *those* expire, even if you asked for longer. This surprises people: "the link was valid for 7 days, but died after one hour".
 - Lifecycle: delete traces of passed tests after a few days, of failed ones after 30. Also remove incomplete multipart uploads.
@@ -146,9 +197,17 @@ Test results table: partition key `run_id`, sort key `test_id#attempt`. A second
 
 ## Multi-account thinking
 
+**What it is.** Separate accounts as walls between production, test and teams, so a mistake stays inside one.
+
+### Going further
+
 Separate accounts for production, staging, tests and sandbox. The account is the strongest simple wall: a wrong permission in the test account cannot reach production. It also makes cost visible and cleanup easy. Organization policies set limits that not even administrators in the account can cross.
 
 ## When one zone fails
+
+**What it is.** Keeping the service running when a data centre is lost, by having capacity and data in another.
+
+### Going further
 
 | Layout | Normal utilization | Utilization after losing one equal-sized zone |
 |---|---|---|

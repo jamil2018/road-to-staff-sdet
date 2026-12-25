@@ -3,6 +3,10 @@
 > [!TIP]
 > **Remember:** systems do not get slow gradually. They are fine, and then a queue forms.
 
+## How to study this chapter
+
+Read chapter 12 first. The one idea to hold: when work arrives nearly as fast as it can be done, a queue forms and waiting grows sharply.
+
 ## Start with a service that can finish ten requests each second
 
 | Second | Arrivals | Finishes | Waiting at end of second |
@@ -18,6 +22,12 @@ An **open** load model schedules arrivals independently of responses. A **closed
 
 ## Why latency explodes
 
+**What it is.** A server that handles 10 requests per second is 90 % busy at 9 per second.
+
+**How it works.** Arrivals are uneven, so some wait. In the simplest queue model the average time in the system is `1 / (capacity - arrivals)`: at 5/s it is 0.2 s, at 9/s 1 s, at 9.9/s 10 s.
+
+### Going further
+
 For a simple queue: time in system = service time ÷ (1 − utilization). With 10 ms of work:
 
 ```mermaid
@@ -31,6 +41,10 @@ xychart-beta
 From 50% to 70% you pay 13 ms. From 90% to 95% you pay 100 ms. That is why people plan for 60-70% at peak, and why a system that was fine at 85% dies with 10% more traffic. Real systems have several workers and different traffic, so the numbers differ, but the *shape* stays.
 
 ## Reading a load test result
+
+**What it is.** Looking at traffic, latency percentiles, errors and resource use **together**, over time.
+
+### Going further
 
 | Requests/s | p50 | p99 | Errors | CPU app | DB connections |
 |---|---|---|---|---|---|
@@ -47,6 +61,10 @@ This is the difference between reporting a number and engineering.
 
 ## Is the difference real?
 
+**What it is.** Two runs never give identical numbers. Repeat both versions and see whether the gap is larger than the normal spread.
+
+### Going further
+
 Version A: p95 210 ms. Version B: 225 ms. Is B slower?
 
 1. Run A against A several times. If these differ by up to 20 ms, then 15 ms means nothing.
@@ -57,6 +75,10 @@ Version A: p95 210 ms. Version B: 225 ms. Is B slower?
 In CI, a gate at 10% with noise of 8% will cry wolf. Reduce the noise first (dedicated machine, more runs, count instructions or queries instead of time), then set the limit.
 
 ## Coordinated omission, in numbers
+
+**What it is.** A tool that waits for a slow reply stops sending, so it never measures the requests that would have waited.
+
+### Going further
 
 | Second | Planned arrivals | Generator waits for the previous response |
 |---|---|---|
@@ -76,6 +98,10 @@ An open model, with latency measured from the *planned* start, shows the truth.
 
 ## SLOs: burn rate
 
+**What it is.** How fast you are using the error budget. A rate of 1 uses it exactly over the period; 10 uses it ten times faster.
+
+### Going further
+
 SLO 99.9% over 30 days: budget 0.1%.
 
 **Burn rate** = current error rate ÷ allowed rate. At 1 the budget lasts exactly 30 days. At 14.4 it is gone in about 2 days: one hour costs 2% of the month.
@@ -90,6 +116,10 @@ The long window makes sure that it matters. The short one makes sure that it is 
 **Choosing the SLI:** measure as near to the user as possible. A load balancer that counts HTTP 200 thinks "200 with an error page" is a success. Better: the share of checkouts completed.
 
 ## A chaos experiment, worked
+
+**What it is.** A hypothesis, one injected failure, a stop rule and a result.
+
+### Going further
 
 | Before the test | During the test | After the test |
 |---|---|---|
@@ -108,6 +138,10 @@ A **steady-state hypothesis** says what customer behavior should remain acceptab
 Slow is worse than dead: a dead dependency answers "no" immediately; a slow one holds your connections until you are down too. *Test slowness first.*
 
 ## An incident, minute by minute
+
+**What it is.** The order of work under pressure: confirm, declare, reduce harm, communicate, then investigate.
+
+### Going further
 
 ```mermaid
 flowchart TD
@@ -130,6 +164,10 @@ flowchart TD
 **Good action items** change the system: "automatic switch when provider errors exceed 5% for 1 minute, owner Kim, by 14 March". **Bad:** "be more careful".
 
 ## Where does an SDET add the most here?
+
+**What it is.** Making problems visible early and making recovery checkable.
+
+### Going further
 
 ```mermaid
 flowchart LR

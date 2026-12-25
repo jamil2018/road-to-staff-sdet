@@ -5,6 +5,19 @@
 
 Attempt each case aloud before reading. Compare *reasoning*, not wording.
 
+## How to study this chapter
+
+Chapter 4 gives the tools. Here you use them on whole products. For every case follow the same path, and try it yourself before reading.
+
+```mermaid
+flowchart LR
+  A["Understand"]:::sys --> B["Ask questions"]:::key --> C["Risks"]:::bad --> D["Cases and layers"]:::sys --> E["Production checks"]:::good
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef bad fill:#ffe0e0,stroke:#c92a2a,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
 ## Start by choosing the first two tests
 
 | Possible failure during a resumable upload | Customer impact | Evidence |
@@ -18,6 +31,10 @@ Attempt each case aloud before reading. Compare *reasoning*, not wording.
 Run the upload to the second part, interrupt it, then resume and verify the final data. That covers the claim central to the feature. Use a separate representative-size run for throughput, timeout, and memory concerns. State the risks the small regression test and large run each cover.
 
 ## Case 1: resumable upload of files up to 5 GB
+
+**The basics.** A large file is sent in numbered **parts**. The server remembers which arrived. After a break, the client asks and sends only the rest. A **checksum** proves the bytes are unchanged.
+
+### Going further
 
 | Event | What to verify |
 |---|---|
@@ -58,6 +75,10 @@ That sentence, "I'd make the size configurable for testability", is what separat
 
 ## Case 2: search
 
+**The basics.** Text is prepared into an **index** ahead of time. A query looks it up and **ranks** the matches. So there are two questions: are the right things found, and in a useful order?
+
+### Going further
+
 | Query change | Relationship to check |
 |---|---|
 | `blue shoes` → `BLUE SHOES` | Results remain equivalent if matching is case-insensitive |
@@ -80,6 +101,10 @@ Harder, because there is no single right answer.
 **Follow-up: "Ranking got better on average, but one customer is angry."** Averages hide groups. Report by segment, add this query to the judged set, and decide whether it is a rule ("exact product code must be first") or a preference.
 
 ## Case 3: one-time login codes
+
+**The basics.** The server makes a short random code, stores it with an expiry, sends it, and accepts it once. Attackers try to guess, reuse or redirect it.
+
+### Going further
 
 | State | Action on a seeded account | Expected outcome |
 |---|---|---|
@@ -114,6 +139,10 @@ Every arrow is a test, and so is every *missing* arrow: using a used code, an ex
 
 ## Case 4: "Migrate the billing database with no downtime"
 
+**The basics.** A **migration** changes where or how data is stored while the system keeps running. You write to both, copy old data, compare, move reads, then remove the old.
+
+### Going further
+
 | Compare | Why count and value differ |
 |---|---|
 | Number of invoices before and after | Finds missing or extra records |
@@ -140,6 +169,10 @@ A **shadow read** compares new and old storage while still serving the current a
 
 ## Case 5: you have two days
 
+**The basics.** Not everything can be tested. Rank by harm and likelihood, test the top, and say clearly what is left.
+
+### Going further
+
 | Risk in an example checkout release | First check | Release evidence |
 |---|---|---|
 | Double charge | Concurrent repeat submissions in integration | One durable charge |
@@ -159,6 +192,10 @@ A manager says: "The feature is late. You have two days for testing."
 You did not say "no", and you did not say "fine". You **traded coverage for a smaller blast radius**.
 
 ## Choosing pre-release or production checks
+
+**The basics.** Before release you catch problems while no user is harmed. In production you see real data and traffic. You need both.
+
+### Going further
 
 ```mermaid
 quadrantChart

@@ -5,6 +5,10 @@
 
 Draw each one yourself first. Then compare decisions.
 
+## How to study this chapter
+
+Read chapter 11 first. Before each design, try it on paper for ten minutes, using the same order: requirements, numbers, drawing, deep dive, failures.
+
 ## Start with five devices and six jobs
 
 | Time | Running | Waiting |
@@ -77,6 +81,10 @@ stateDiagram-v2
 
 ## Design B: feature flag service
 
+**The basics.** A **feature flag** is a switch read at run time. The service stores rules; applications fetch them, keep a local copy and decide in memory, so it keeps working if the service is down.
+
+### Going further
+
 | Action | Where it happens |
 |---|---|
 | Editor publishes rule version 17 | Control side saves the change and audits it |
@@ -121,6 +129,10 @@ flowchart TD
 
 ## Design C: preview environments per pull request
 
+**The basics.** Each pull request gets its own running copy of the system at its own address, and it is deleted afterwards.
+
+### Going further
+
 | Request in preview PR 42 | Route |
 |---|---|
 | Frontend with no change | Shared frontend |
@@ -158,6 +170,10 @@ flowchart TD
 
 ## Design D: load testing platform
 
+**The basics.** A controller tells many load generators what to send, collects their measurements and stops the test if limits are broken.
+
+### Going further
+
 | Metric | What it tells you |
 |---|---|
 | Planned requests per second | The configured experiment |
@@ -175,6 +191,10 @@ A **generator** sends the requests. A **histogram** counts measurements in bucke
 - **Learning:** store each run with version and configuration, so that results are comparable. Repeat a baseline to know the normal variation: a 5% change is meaningless if two identical runs differ by 8%.
 
 ## Switching the requirement
+
+**What it is.** The interviewer changes one requirement to see whether you can change the design and name what it costs.
+
+### Going further
 
 Train this: change one requirement and say what changes in the design.
 

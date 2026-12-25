@@ -3,6 +3,10 @@
 > [!TIP]
 > **Remember:** the engine runs your code, the host schedules it, and types vanish before either one starts.
 
+## How to study this chapter
+
+Read chapter 2 first, above all its event loop section. This deep dive goes one floor down: how the engine runs code, how Node orders work, and what types really are.
+
 ## Start with a test runner that gets slower
 
 | Evidence | What it suggests | Check next |
@@ -14,6 +18,12 @@
 A **runtime** is the program that executes your JavaScript. The **call stack** tracks functions currently running. The **heap** holds objects. A **reference** is a link to an object. If a reporter stores every test result forever, those results stay reachable as long as the reporter lives. Clear or bound that collection and measure again. Look for a stable baseline after batches of work rather than expecting memory to fall after every test.
 
 ## How code becomes fast, and slow again
+
+**What it is.** The engine does not run your source text. It first turns it into simpler instructions, and speeds up the parts that run often.
+
+**How it works.** Parse, produce bytecode, run it, watch which functions are hot and what kinds of values they receive, compile those into machine code that assumes the same kinds keep coming. When the assumption breaks, throw that code away.
+
+### Going further
 
 ```mermaid
 flowchart TD
@@ -31,6 +41,12 @@ V8 gives objects with the same properties, added in the same order, a shared **h
 **Garbage collection** is generational. New objects are collected often and cheaply; survivors move to an old area, which is collected less often. An object lives while something *reachable* refers to it. Typical leaks: a growing `Map` cache, listeners never removed, timers, and closures that hold a large object.
 
 ## Node's event loop in detail
+
+**Start here.** Chapter 2 explains what the loop is, its pieces and its rules, with three step-through simulations. In short: one thread runs your code, ready callbacks wait in queues, the loop visits the queues in phases, and microtasks run after every callback.
+
+<!-- sim: event-loop-phases -->
+
+### Going further
 
 ```mermaid
 flowchart TD
@@ -75,6 +91,12 @@ Output: `1 3 6 2 4 5`.
 
 ## Async patterns that fail in production
 
+**What it is.** Code that works in a demo and fails under errors, load or time.
+
+**How it works.** Each pattern below breaks one of these rules: every promise has someone waiting for it, work that may be abandoned can be cancelled, shared state is protected across an `await`, and a fast producer is slowed to the speed of the consumer.
+
+### Going further
+
 **Errors in started-but-not-awaited promises**
 
 ```ts
@@ -114,6 +136,12 @@ It does not protect against other processes. For that, use the database.
 **Backpressure:** if a producer is faster than a consumer, memory grows. `stream.pipeline` slows the source and handles errors and cleanup.
 
 ## The type system, deeper
+
+**What it is.** Think of a type as a **set of allowed values**. `boolean` has two, `'a' | 'b'` has two, `never` has none.
+
+**How it works.** A value fits a type if it belongs to the set. `A | B` is values in either. `A & B` is values in both. A **generic** is a type with a blank that is filled in at use.
+
+### Going further
 
 **Types are sets.** `string | number` is a union of sets. `never` is the empty set. `unknown` is everything. `A extends B` asks: is A a subset of B?
 

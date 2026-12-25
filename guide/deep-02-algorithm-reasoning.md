@@ -3,6 +3,10 @@
 > [!TIP]
 > **Remember:** do not memorize solutions. Find the repeated work, then choose the structure that removes it.
 
+## How to study this chapter
+
+The algorithm chapters show *what* to do. This one shows *why it is correct*. An **invariant** is the key idea: a sentence that is true before and after every round of a loop.
+
 ## Start with a proof on four log entries
 
 | Index | Duration | Running total after reading it |
@@ -19,6 +23,12 @@ Use the same method for a more complex algorithm. Write its maintained rule, che
 
 ## From brute force to better
 
+**What it is.** **Brute force** tries everything. It is slow but obviously right, and it shows where work is repeated.
+
+**How it works.** Write it, find what is computed again and again, and keep that in a structure.
+
+### Going further
+
 ```mermaid
 flowchart TD
   B["Write the brute force"]:::sys --> Q{"What is repeated?"}:::key
@@ -34,6 +44,12 @@ flowchart TD
 
 ## Proving that code is right
 
+**What it is.** An argument that covers every input, which a few tests cannot.
+
+**How it works.** Show the invariant is true at the start, stays true in each round, and gives the answer at the end. Also show the loop ends.
+
+### Going further
+
 **Loop invariant:** a statement that is true before every iteration. For lower-bound search: *everything left of `low` is smaller than the target; everything from `high` on is at least the target.*
 
 1. True at the start: both regions are empty.
@@ -44,6 +60,10 @@ flowchart TD
 Saying this for 20 seconds removes doubt about off-by-one errors.
 
 ## Prefix sums
+
+**What it is.** Running totals, so that any stretch is a subtraction: `sum(i..j) = total[j+1] - total[i]`.
+
+### Going further
 
 Question: how many contiguous runs of days have exactly `k` failures?
 
@@ -66,6 +86,12 @@ function countRuns(failures: number[], k: number): number {
 Why not a sliding window? A window needs "growing makes the sum larger". Negative numbers break that; prefix sums still work. That is a favorite follow-up.
 
 ## Monotonic stack
+
+**What it is.** A stack that only ever holds values in rising (or falling) order.
+
+**How it works.** A new larger value pops the smaller ones, and for each popped one it is the "next greater".
+
+### Going further
 
 Question: for each day, how many days until a warmer one? Keep a stack of days still waiting, with falling temperatures.
 
@@ -93,6 +119,12 @@ function daysUntilWarmer(t: number[]): number[] {
 It is O(n) although there is a `while` inside a `for`: each day is pushed once and popped at most once. This is **amortized** analysis.
 
 ## Binary search on the answer
+
+**What it is.** Searching the range of possible answers instead of the data.
+
+**How it works.** It works when "is `x` enough?" goes from no to yes exactly once.
+
+### Going further
 
 Question: 5 machines, tests with durations, order fixed. What is the smallest possible time limit per machine?
 
@@ -124,6 +156,12 @@ O(n log S), where S is the total time. Signal words: "minimize the maximum" or "
 
 ## Greedy: when may you trust it?
 
+**What it is.** Taking the best local choice. It needs a proof.
+
+**How it works.** **Exchange argument:** take any best solution and show you can swap in the greedy choice without making it worse.
+
+### Going further
+
 A greedy algorithm takes the best local step and never goes back. Prove it with an **exchange argument**: take any best solution; swap in the greedy choice; show that it does not get worse.
 
 - *Most non-overlapping meetings:* always take the one that ends first. Swapping it for the first meeting of an optimal plan never causes a new overlap. **Correct.**
@@ -131,6 +169,12 @@ A greedy algorithm takes the best local step and never goes back. Prove it with 
 - *Longest-first sharding:* **not optimal**, but close: the finish time is at most about 4/3 of the best. The exact problem is NP-hard. Saying this in an interview, and that 4/3 is good enough because durations vary anyway, shows both depth and judgment.
 
 ## Dynamic programming, step by step
+
+**What it is.** Recursion with stored answers. Chapter *Dynamic programming* has a step-through of coin change.
+
+<!-- sim: coin-change -->
+
+### Going further
 
 Problem: edit distance. The fewest inserts, deletes and replacements to turn "cat" into "cut". (This is how test tools show similar locator names.)
 
@@ -149,6 +193,12 @@ Problem: edit distance. The fewest inserts, deletes and replacements to turn "ca
 O(mn) time. Only the previous row is needed, so memory can be O(min(m, n)).
 
 ## Shortest path with costs: Dijkstra
+
+**What it is.** The cheapest route when steps have different, non-negative costs.
+
+**How it works.** The unfinished node with the smallest cost can never get cheaper, so it is safe to finish it.
+
+### Going further
 
 BFS counts steps. When edges have different costs, always expand the cheapest known node, using a heap.
 
@@ -172,6 +222,10 @@ It needs non-negative costs: a finished node must never get cheaper later. O(E l
 
 ## Union-find
 
+**What it is.** Groups that can be merged, with fast "same group?" questions.
+
+### Going further
+
 For "are these connected?" while links are being added. Example: group failures that share an error or a machine.
 
 ```ts
@@ -191,6 +245,10 @@ class UnionFind {
 With path compression plus union by size, operations are practically constant.
 
 ## Testing your own algorithm
+
+**What it is.** Finding your own bug before the interviewer does: edge cases, a hand trace, and comparison with brute force on random inputs.
+
+### Going further
 
 Compare a fast solution with a simple slow one on random small inputs:
 

@@ -3,6 +3,10 @@
 > [!TIP]
 > **Remember:** delivery is about making changes small, visible and easy to undo. Tools come second.
 
+## How to study this chapter
+
+Read chapters 8 and 9 first. Here the same ideas get numbers and failure cases.
+
 ## Start with two versions running side by side
 
 | Rollout step | Old app | New app | Database requirement |
@@ -17,11 +21,21 @@ Test a mixed-version environment. Read data written by the old app from the new 
 
 ## Batch size: the idea behind CI/CD
 
+**What it is.** **Batch size** is how much change travels together.
+
+**How it works.** A release with 1 change that fails has 1 suspect. With 50 changes it has 50, and they can interact.
+
+### Going further
+
 If each change has a 2% chance to cause trouble, a release with 50 changes is clean with 0.98⁵⁰ ≈ 36%. And when it fails, there are 50 suspects. With one change per release there is one suspect.
 
 That is why frequent releases can be *safer*, and it is the answer to "won't daily releases reduce quality?"
 
 ## What a gate costs
+
+**What it is.** Each blocking check adds waiting time and may block good changes by mistake (a false alarm). Compare that with what it catches.
+
+### Going further
 
 A gate has two kinds of mistakes: it lets a bug through, or it stops a good change.
 
@@ -44,12 +58,24 @@ flowchart LR
 
 ## Canary analysis that is honest
 
+**What it is.** Comparing a small group on the new version with a group on the old, at the same time.
+
+**Rules.** Too little traffic cannot show a small difference, however confident the dashboard looks.
+
+### Going further
+
 - **Compare like with like.** A new instance has a cold cache. Start a *baseline* of the same size with the old version at the same time, and compare those two.
 - **Do you have enough traffic?** Normal error rate 0.1%, canary gets 1,000 requests: you expect 1 error. Seeing 3 says little. To notice a change from 0.1% to 0.2% reliably takes about 23,000 requests per group. With little traffic, use a longer canary, or a larger share.
 - **Look at business signals too.** A broken "Buy" button gives no errors, just fewer orders.
 - **What a canary cannot find:** problems at full load, slow leaks, rare customers, damage already written to the data.
 
 ## Database changes during a rolling update
+
+**What it is.** Old and new code run together, so the schema must serve both.
+
+**How it works.** **Expand** (add), move data and code, then **contract** (remove), in separate releases.
+
+### Going further
 
 Old and new code run at the same time. Renaming `name` to `full_name`:
 
@@ -64,6 +90,12 @@ Old and new code run at the same time. Renaming `name` to `full_name`:
 **Test in CI:** apply the new migration, then run the *previous* version's tests against it. A simple check that catches most of these outages.
 
 ## What a container really is
+
+**What it is.** An ordinary Linux process with a limited view and limited resources.
+
+**How it works.** **Namespaces** limit what it sees (processes, network, files). **cgroups** limit what it uses (CPU, memory).
+
+### Going further
 
 ```mermaid
 flowchart LR
@@ -82,11 +114,23 @@ Consequences:
 
 ## CPU throttling: the silent cause of flakes
 
+**What it is.** A CPU limit gives a process a time budget per short period.
+
+**How it works.** When the budget is used up, it is paused until the next period. Tests see random slowness although the machine looks idle.
+
+### Going further
+
 A limit of 1 CPU means 100 ms of CPU time in each 100 ms period, for all threads *together*. A browser with 8 busy threads uses this in 12.5 ms and then stands still for 87.5 ms.
 
 The average looks fine and the test times out. Check `nr_throttled` in the cgroup's `cpu.stat`, or the container throttling metric. Then raise or remove the CPU limit, or run fewer browsers. Memory limits must stay.
 
 ## The life and death of a pod
+
+**What it is.** Pods are created, become ready, receive traffic and are asked to stop.
+
+**How it works.** On shutdown, a pod gets SIGTERM and a grace period. It should stop taking new work and finish what it has.
+
+### Going further
 
 | Signal | Decision |
 |---|---|
@@ -122,6 +166,10 @@ Removing endpoints and SIGTERM happen in parallel. If the app stops at once, som
 
 ## Debugging, worked
 
+**What it is.** A method: look at state, then events, then logs, then get inside.
+
+### Going further
+
 | Observable symptom | Evidence to collect first |
 |---|---|
 | Container never launched | Recent scheduling and image-pull events |
@@ -140,6 +188,12 @@ Start diagnosis from the lifecycle step where things first diverge. A **previous
 6. **Relieve:** pause the report. **Fix:** liveness checks only the process itself. **Prevent:** a policy check in CI that flags dependency calls in liveness probes, and an alert on restarts.
 
 ## Supply chain
+
+**What it is.** Everything your build takes from others: packages, images, actions.
+
+**Rules.** Pin versions, scan them, and know what you shipped.
+
+### Going further
 
 ```mermaid
 flowchart LR

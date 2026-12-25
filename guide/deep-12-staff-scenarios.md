@@ -5,6 +5,10 @@
 
 These are *hypothetical* questions ("What would you do if..."). For "Tell me about a time...", use your own true stories.
 
+## How to study this chapter
+
+Each scenario is a situation with people and limits. There is no trick answer. Read the shape first, answer aloud, then compare.
+
 ## Start with three teams and a shared reporting problem
 
 | Team | Local preference | Shared need |
@@ -18,6 +22,10 @@ A **standard** is an agreement other teams can rely on. One standard could requi
 Ask which team can try the smallest integration and what success looks like. Measure how often an engineer can find the right trace and how much integration work teams need. Name who owns the reporting format after the pilot. If a team refuses to adopt it, investigate the cost they are being asked to absorb.
 
 ## The shape of a strong answer
+
+**The basics.** Clarify the goal, find out who is affected and what they want, gather evidence, choose a small first step, say how you will measure it and when you would change course.
+
+### Going further
 
 ```mermaid
 flowchart LR

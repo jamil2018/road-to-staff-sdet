@@ -5,6 +5,10 @@
 
 Few candidates can do these calculations. Ten minutes of practice make you stand out.
 
+## How to study this chapter
+
+A little probability is enough. A **rate** of 1 % means about 1 failure in 100 runs. Independent chances **multiply**.
+
 ## Start with two tests and multiply
 
 | Outcome | Probability if the tests fail independently |
@@ -20,6 +24,12 @@ Now imagine the browser never starts on one runner. Many tests can fail together
 
 ## Small rates become big problems
 
+**What it is.** Each test passing 99.9 % of the time sounds fine.
+
+**How it works.** With 1,000 such tests, all pass together with probability 0.999¹⁰⁰⁰, about 37 %. So most builds are red for no reason.
+
+### Going further
+
 P(clean run) = (1 − p)ⁿ for n independent tests with false failure rate p.
 
 | Tests | p = 0.01% | p = 0.1% | p = 1% |
@@ -31,6 +41,12 @@ P(clean run) = (1 − p)ⁿ for n independent tests with false failure rate p.
 **Backwards:** you want 99% clean runs with 1,000 tests. Then p ≈ 0.01 / 1000 = 0.001%, one false failure in 100,000 executions. This shows why fixing tests one by one is not enough, and why *fewer* blocking tests help so much.
 
 ## How sure are you that it is fixed?
+
+**What it is.** A passing run does not prove a flake is gone.
+
+**How it works.** If it failed 2 % of the time, 50 passes in a row still happen by luck about 36 % of the time (0.98⁵⁰). About 150 passes bring that to 5 %.
+
+### Going further
 
 A test failed 2% of the time. After your fix, 100 repeats pass. Proven?
 
@@ -49,6 +65,12 @@ To get evidence faster, find a repeatable condition that makes the same failure 
 
 ## What retries hide
 
+**What it is.** A **retry** runs a failed test again.
+
+**How it works.** A 10 % failure with two retries shows red only 0.1 % of the time, while the problem remains. Record first-attempt results.
+
+### Going further
+
 | First result | Retry result | What you should retain |
 |---|---|---|
 | Pass | No retry | A first-pass result |
@@ -65,6 +87,10 @@ Let a real product bug appear in 5% of the runs.
 So retries hide *rare real bugs* as efficiently as noise. This is the argument for recording each pass-on-retry as a separate signal.
 
 ## Detecting flakiness in data
+
+**What it is.** Finding tests whose result changes while the code does not.
+
+### Going further
 
 | Evidence | Strength | Trap |
 |---|---|---|
@@ -92,9 +118,17 @@ flowchart LR
 
 ## Grouping failures
 
+**What it is.** Putting failures with the same cause together, by removing changing parts (ids, times) from the message and stack.
+
+### Going further
+
 500 red tests are often 3 causes. Normalize the message (replace ids, numbers, times and addresses), add the top frames of the stack, and hash it: a **fingerprint**. Show groups, not tests. It is a simple rule that beats an AI model on cost, so use it first.
 
 ## A worked investigation
+
+**What it is.** The method on one example: observe, form a hypothesis, make it fail on purpose, fix, prove.
+
+### Going further
 
 **Symptom.** "Edit profile" fails in 3% of CI runs: expected "Ana B", received "Ana". Never locally.
 
@@ -109,6 +143,12 @@ flowchart LR
 Tell a story like this in interviews. It shows method, statistics, user focus and scale.
 
 ## Sharding theory
+
+**What it is.** Splitting tests over machines. The run ends when the slowest shard ends.
+
+**How it works.** Balance by measured duration: give the longest remaining test to the least loaded shard.
+
+### Going further
 
 | Batch of four tests | Worker 1 | Worker 2 | Finish time |
 |---|---|---|---|

@@ -3,6 +3,19 @@
 > [!TIP]
 > **Remember:** in a network, "no answer" does not mean "it did not happen".
 
+## How to study this chapter
+
+A **distributed system** is several computers that work together over a network. The network can lose or delay any message, and that one fact causes most problems below.
+
+```mermaid
+sequenceDiagram
+  participant C as Client
+  participant S as Server
+  C->>S: create order
+  S--xC: reply lost
+  Note over C: Did it happen? The client cannot know
+```
+
 ## Start with a reply that never arrives
 
 ~~~mermaid
@@ -23,6 +36,12 @@ The test should create the difficult order of events. Save the order, delay or l
 
 ## The one problem behind most others
 
+**What it is.** No reply does not mean failure. The work may have happened.
+
+**How it works.** A client has three outcomes: success, failure and **unknown**. Good designs make retrying an unknown safe.
+
+### Going further
+
 ```mermaid
 sequenceDiagram
   participant C as Client
@@ -40,6 +59,16 @@ sequenceDiagram
 The client cannot tell these apart. Not retrying may lose the payment; retrying may charge twice. The answer: retry **and** make repeating harmless.
 
 ## Idempotency, properly
+
+**What it is.** Doing the same request twice has the same effect as doing it once.
+
+**How it works.** The client sends a unique **key** with the request. The server stores the key with the result, atomically, and returns the stored result on a repeat.
+
+```ts
+await api.post('/orders', { item: 'A' }, { headers: { 'Idempotency-Key': key } }); // same key on every retry
+```
+
+### Going further
 
 ```mermaid
 flowchart TD
@@ -63,6 +92,17 @@ flowchart TD
 **Tests:** same key twice in sequence; 20 at the same time; a different body; crash after the work and before the response; expiry.
 
 ## Isolation levels through their failures
+
+**What it is.** **Transactions** running at the same time can see each other's work. The isolation level sets how much.
+
+| Failure | Plain meaning |
+|---|---|
+| Dirty read | you see data that is later undone |
+| Non-repeatable read | the same row changes between two reads |
+| Lost update | two writers, one overwrites the other |
+| Write skew | each check is true, together they break a rule |
+
+### Going further
 
 | Transaction A | Transaction B | What to observe |
 |---|---|---|
@@ -96,6 +136,12 @@ await b.query('UPDATE ...');                                // must fail or see 
 
 ## Indexes: enough to answer three whys
 
+**What it is.** A sorted extra copy of some columns that points to the rows, like the index of a book.
+
+**How it works.** It turns reading every row into a short walk down a tree. Each index must be updated on every write.
+
+### Going further
+
 A B-tree index is a sorted tree. Finding one row in a billion takes only a few page reads. An index on `(user_id, created_at)` is sorted by user, *then* by date, like a phone book by last name, then first name. So it helps for:
 
 - one user: yes
@@ -107,6 +153,12 @@ It is not used, or not helpful, when: a function wraps the column (`LOWER(email)
 **As a test:** run the critical queries on production-like volume and check the *plan* or the rows examined. Timing alone is noisy, and with 100 test rows a full scan is always fast. This is why N+1 and missing indexes escape: the test data is too small. Count queries per request instead: "loading 50 orders runs at most 3 queries".
 
 ## Consistency models
+
+**What it is.** The promise about how soon a write is visible to readers.
+
+**How it works.** **Strong:** every later read sees it. **Eventual:** copies agree after a while. **Read your own writes:** at least you see yours.
+
+### Going further
 
 | After a profile update commits | What the read can show |
 |---|---|
@@ -129,6 +181,12 @@ Typical bug: save the profile, reload, old name. The write went to the primary a
 
 ## Queues: ordering and duplicates
 
+**What it is.** Messages can be delivered again, and workers finish in any order.
+
+<!-- sim: queue-redelivery -->
+
+### Going further
+
 - Order is guaranteed at most *per key* (partition, message group). Choose the key by what must be in order: the order id, not the customer.
 - One slow or broken message in an ordered partition blocks all behind it. Decide: skip to a dead-letter queue and lose order, or stop. It is a business decision.
 - **Deduplicate** by storing the event id in the same transaction as the effect.
@@ -144,6 +202,14 @@ expect(await stateOf(orderId)).toBe('paid');
 **Property test for consumers:** take a valid list of events. Shuffle it, duplicate some at random, and process it. The final state must equal the clean run. One test, and it covers a whole class of bugs.
 
 ## Distributed locks and fencing
+
+**What it is.** A lock says only one worker may act. Over a network it is a **lease** that expires.
+
+**How it works.** A paused worker may wake after its lease expired. A growing **fencing token**, checked by the resource, rejects it.
+
+<!-- sim: device-lease -->
+
+### Going further
 
 ~~~mermaid
 flowchart TD
@@ -176,6 +242,12 @@ sequenceDiagram
 The number is a **fencing token**. The *storage* must check it; the lock alone cannot protect you.
 
 ## Retry storms
+
+**What it is.** Many clients retrying at once keep a struggling service down.
+
+**How it works.** Wait longer each time (**exponential backoff**), add randomness (**jitter**) and cap the number of retries.
+
+### Going further
 
 | Time | What 100 clients can do |
 |---|---|

@@ -3,6 +3,10 @@
 > [!TIP]
 > **Remember:** a UI test is a distributed system with three clocks: your test, the browser and the server.
 
+## How to study this chapter
+
+Read chapter 5 first. This deep dive explains what happens inside the browser and the tool, which is where hard flakes come from.
+
 ## Start with a button that arrives before its behavior
 
 | Time | Browser state | What the test can observe |
@@ -17,6 +21,12 @@
 In a controlled test, delay app startup, attempt the interaction, and observe whether any save request was sent. If users can interact too early, make the app disable the control until it can respond. Check the disabled state and the later successful action. [Playwright actionability](https://playwright.dev/docs/actionability)
 
 ## Inside a browser
+
+**What it is.** A browser is several programs working together.
+
+**How it works.** A browser process manages tabs and network. A renderer process per site turns HTML and CSS into pixels: build the tree, apply styles, compute positions (layout), draw (paint). JavaScript shares the renderer's main thread with layout.
+
+### Going further
 
 ```mermaid
 flowchart TD
@@ -33,6 +43,12 @@ flowchart TD
 - Rendering: DOM + CSS → style → layout → paint → composite. Reading `offsetHeight` after a style change forces a layout at once ("layout thrashing").
 
 ## What really happens on `click()`
+
+**What it is.** One line that hides several steps.
+
+**How it works.** Find the element, check it is visible, still, enabled and not covered, scroll it into view, move the mouse to its centre, press and release. The page then runs its handlers, which may finish later.
+
+### Going further
 
 ```mermaid
 sequenceDiagram
@@ -61,6 +77,12 @@ Three things to take from this:
 
 ## The hydration gap
 
+**What it is.** Many sites send ready HTML first and attach the JavaScript behaviour afterwards. Attaching is called **hydration**.
+
+**How it works.** Between the two, a button is visible but does nothing. A fast test clicks it and nothing happens.
+
+### Going further
+
 Server-rendered HTML appears before its JavaScript is attached.
 
 | Time | User sees | Click does |
@@ -80,6 +102,12 @@ await expect(async () => {
 Only do this for actions that are safe to repeat. For a toggle, the second click closes it again.
 
 ## Races on the client
+
+**What it is.** Two things finish in an order nobody guaranteed, for example two search requests.
+
+**How it works.** If the older reply arrives last and is shown, the screen is wrong. Tests must control the order to prove it.
+
+### Going further
 
 | Clock time | Request or response | Correct screen state |
 |---|---|---|
@@ -121,6 +149,12 @@ After the release, you must give the late response the chance to do damage befor
 
 ## Controlling time
 
+**What it is.** Replacing the page's clock so a test can jump forward.
+
+**How it works.** A fake clock changes what `Date` and timers report, so a 15-minute expiry takes no time. It does not change the server's clock.
+
+### Going further
+
 | Waiting for | What to control |
 |---|---|
 | Debounce in page JavaScript | Advance the page clock or trigger the timer through a controllable dependency |
@@ -139,6 +173,12 @@ It controls time in the *page* only. The server has its own clock. Mixing a fake
 
 ## Isolation: what a new context does not isolate
 
+**What it is.** A new context has clean cookies and storage.
+
+**Rules.** It does not reset the server, the database, accounts or files.
+
+### Going further
+
 A context separates cookies, storage, cache and permissions. It does **not** separate:
 
 - the database, queues and other server state
@@ -150,6 +190,12 @@ So "each test has a new context" does not mean that tests are independent.
 
 ## How many workers?
 
+**What it is.** A **worker** is a process that runs tests in parallel with others.
+
+**How it works.** More workers help until CPU, memory or the system under test is full; then tests slow down and time out.
+
+### Going further
+
 Start from CPU, not hope. A browser test uses the test process, a browser and at least one renderer.
 
 1. Run the suite with 1, 2, 4 and 8 workers. Repeat each a few times.
@@ -159,6 +205,10 @@ Start from CPU, not hope. A browser test uses the test process, a browser and at
 Past this point each test gets slower, timeouts appear at random, and people blame the tool.
 
 ## Tool comparison at depth
+
+**What it is.** A comparison by architecture: where the test code runs and how it reaches the browser.
+
+### Going further
 
 | Follow-up | Playwright | Cypress | Selenium |
 |---|---|---|---|
@@ -171,6 +221,10 @@ Past this point each test gets slower, timeouts appear at random, and people bla
 **BiDi** (WebDriver BiDirectional) is the emerging W3C standard: two-way messages, so events such as console logs and network traffic work across browsers. Support is growing; check its state before you quote it.
 
 ## Appium: where flakiness really comes from
+
+**What it is.** Mobile automation adds more layers, each with its own delay: server, driver, device, app.
+
+### Going further
 
 - **Animations:** disable them in developer options for test devices.
 - **System dialogs:** permissions, updates, rating prompts. Grant permissions at install.
