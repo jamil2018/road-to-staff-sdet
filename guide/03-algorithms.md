@@ -70,6 +70,27 @@ for (const a of items) for (const b of items) use(a,b); // n × n steps: O(n²)
 | O(n log n) | sorting | 10,000 | 20,000,000 |
 | O(n²) | every pair | 1,000,000 | 1,000,000,000,000 |
 
+### Picture it
+
+Finding a name in a pile of papers means looking at each one: twice the pile, twice the work. In a sorted phone book you open the middle and drop half: twice the book, one more step. Big-O names that difference in growth.
+
+### A worked example
+
+```ts
+function hasDuplicate(nums: number[]) {
+  for (let i = 0; i < nums.length; i++)          // n times
+    for (let j = i + 1; j < nums.length; j++)    // up to n times each
+      if (nums[i] === nums[j]) return true;
+  return false;
+}                                                 // O(n²) time, O(1) memory
+
+function hasDuplicateFast(nums: number[]) {
+  return new Set(nums).size !== nums.length;     // O(n) time, O(n) memory
+}
+```
+
+With 100,000 items the first does about 5 billion comparisons. The second does about 100,000 insertions. You paid memory to save time.
+
 ### Step by step
 
 1. Name the input size.
@@ -134,6 +155,26 @@ Hints from input size: up to 20, exponential may pass; up to a few thousand, O(n
 | "Undo the latest thing first" | Stack | last in, first out |
 | "Serve in arrival order" | Queue | first in, first out |
 | "Give me the smallest now" | Heap | keeps only a partial order |
+
+### Picture it
+
+A kitchen: a stack of plates, a queue at the door, labelled drawers. Each arrangement makes one action easy and another awkward.
+
+### A worked example
+
+"Process jobs in order, but never run the same job twice":
+
+```ts
+const queue: string[] = [];        // keeps the order
+const seen = new Set<string>();    // answers "already there?" at once
+function add(job: string) {
+  if (seen.has(job)) return;
+  seen.add(job);
+  queue.push(job);
+}
+```
+
+One structure for order, one for lookup.
 
 ### Step by step
 
@@ -209,6 +250,16 @@ Why is `push` O(1) amortized? The array *doubles* its space when full. For 1,000
 **What it is.** A fixed order of work, so that nerves do not decide what you do next.
 
 **How it works.** Clarify, give an example, say the simple solution and its cost, improve it, code it, test it by hand.
+
+### A worked example
+
+| Minutes | You do | You say |
+|---|---|---|
+| 0-5 | Ask questions, write an example | "Can the list be empty? Negative numbers?" |
+| 5-10 | Simple idea and better idea | "All pairs is O(n²). A map gets O(n)." |
+| 10-30 | Code | "Here I store each value's index." |
+| 30-40 | Trace by hand | "For [2, 7], i is 0, need is 7..." |
+| 40-45 | Cost and improvements | "O(n) time and memory." |
 
 ### Step by step
 
@@ -470,6 +521,27 @@ return low;
 
 **How it works.** Sort by start. Then each interval either overlaps the last merged one (extend it) or starts a new one.
 
+### A worked example
+
+Meetings `[1,3] [8,10] [2,6]`:
+
+| Step | Looking at | Merged so far |
+|---|---|---|
+| sort | | `[1,3] [2,6] [8,10]` are the inputs in order |
+| 1 | `[1,3]` | `[1,3]` |
+| 2 | `[2,6]` starts before 3 ends | `[1,6]` |
+| 3 | `[8,10]` starts after 6 | `[1,6] [8,10]` |
+
+```ts
+spans.sort((a, b) => a[0] - b[0]);
+const out = [spans[0]];
+for (const [start, end] of spans.slice(1)) {
+  const last = out[out.length - 1];
+  if (start <= last[1]) last[1] = Math.max(last[1], end);
+  else out.push([start, end]);
+}
+```
+
 ### Step by step
 
 1. Sort by start.
@@ -499,6 +571,12 @@ return low;
 **What it is.** A chain where each node knows only the next one. You cannot jump to position 5; you walk there.
 
 **How it works.** You change the list by re-aiming arrows. Before you overwrite an arrow, save where it pointed.
+
+### Picture it
+
+A treasure hunt: each clue tells you only where the next one is. To reach clue 5 you must follow four. But inserting a new clue means rewriting just one note.
+
+<!-- sim: reverse-list -->
 
 ### Step by step
 
@@ -530,6 +608,21 @@ return low;
 **What it is.** A graph is dots (nodes) joined by lines (edges). A tree is a graph with one root and exactly one path to every node.
 
 **How it works.** Visit nodes either level by level (BFS, with a queue) or as deep as possible first (DFS, with recursion or a stack). Keep a visited set in graphs, or a cycle loops for ever.
+
+### A worked example
+
+```mermaid
+flowchart TD
+  A["A"]:::key --> B["B"]:::sys
+  A --> C["C"]:::sys
+  B --> D["D"]:::sys
+  B --> E["E"]:::sys
+  C --> F["F"]:::sys
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
+BFS from A visits `A B C D E F`, row by row. DFS visits `A B D E C F`, one branch to the bottom first.
 
 ### Step by step
 
@@ -606,6 +699,18 @@ A grid is a graph whose neighbors are the adjacent cells.
 
 **Recognize it:** "top k", "next to run", "merge k sorted lists".
 
+### A worked example
+
+Keep the 3 largest of `5, 1, 9, 3, 7` with a min-heap of size 3:
+
+| Read | Heap holds | Note |
+|---|---|---|
+| 5, 1, 9 | 1 5 9 | full |
+| 3 | 3 5 9 | 3 beats the smallest, 1 is thrown out |
+| 7 | 5 7 9 | 3 is thrown out |
+
+The smallest of the winners is always on top, ready to be replaced.
+
 ### Step by step
 
 1. Decide what "most urgent" means.
@@ -636,6 +741,16 @@ A grid is a graph whose neighbors are the adjacent cells.
 **How it works.** Say in one sentence what `dp[i]` means, say how it follows from earlier entries, set the smallest cases, fill in order.
 
 **Recognize it:** "how many ways", "minimum cost", choices whose subproblems repeat.
+
+### A worked example
+
+Ways to climb 5 steps, taking 1 or 2 at a time. To reach step `n` you came from `n-1` or `n-2`, so `ways[n] = ways[n-1] + ways[n-2]`.
+
+| n | 0 | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|---|
+| ways | 1 | 1 | 2 | 3 | 5 | 8 |
+
+<!-- sim: coin-change -->
 
 ### Step by step
 
@@ -675,6 +790,25 @@ If the recurrence does not come, write the recursion first, then cache results (
 **How it works.** Choose, explore deeper, un-choose. It is a walk through a tree of decisions.
 
 **Recognize it:** "all combinations", "all permutations", puzzles. **Cost:** usually exponential, so say how you cut branches early.
+
+### A worked example
+
+All subsets of `[a, b]`:
+
+```mermaid
+flowchart TD
+  R["start"]:::key -->|take a| A["a"]:::sys
+  R -->|skip a| N["nothing"]:::sys
+  A -->|take b| AB["a, b"]:::good
+  A -->|skip b| A2["a"]:::good
+  N -->|take b| B["b"]:::good
+  N -->|skip b| E["empty"]:::good
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
+The code walks this tree depth first and collects the leaves.
 
 ### Step by step
 

@@ -62,6 +62,23 @@ flowchart LR
   classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
 ```
 
+### Picture it
+
+A restaurant can taste every plate before it leaves, or it can set up the kitchen so that bad plates are unlikely and noticed at once: fresh ingredients checked on delivery, thermometers, clear recipes. A tester who checks by hand is the taster. An SDET builds the kitchen.
+
+### A worked example
+
+A developer changes the discount rule. Compare two teams:
+
+| Moment | Team without an SDET system | Team with one |
+|---|---|---|
+| Minute 0 | Change is pushed | Change is pushed |
+| Minute 5 | Nothing happens | A unit test fails: "10% coupon gave 100% off" |
+| Day 3 | A tester notices something odd | Already fixed |
+| Day 10 | Customers report free orders | Nothing to report |
+
+The test itself is a few lines. The SDET's work is everything that made it run within five minutes, be believed, and point at the cause.
+
 ### Step by step
 
 1. A change is made.
@@ -102,6 +119,20 @@ An SDET (software development engineer in test) builds software that helps a tea
 | Who has the problem? | my team | several teams |
 | How long does the fix last? | until the next release | for years, with an owner |
 | Who does it without you? | nobody, I do it | other people, because you made it easy |
+
+### Picture it
+
+A senior engineer repairs the bridge that is shaking. A staff engineer asks why bridges keep shaking, changes how they are built, and makes sure others can build them that way.
+
+### A worked example
+
+The problem: end-to-end tests are flaky in your team.
+
+| Level | What they do | What exists a year later |
+|---|---|---|
+| Mid | Adds a retry to the failing test | The same flake, hidden |
+| Senior | Finds the race and fixes the team's ten worst tests | A better suite in one team |
+| Staff | Measures flakiness across teams, finds shared test data is the main cause, builds a data service with one team, then helps others adopt it | A shared service with an owner and a falling flake rate |
 
 ### Step by step
 
@@ -177,6 +208,18 @@ The most likely objection is: "Strong senior, but is the scope staff?" Chapter 1
 
 **How it works.** Recruiter screen (is there a match), then a technical screen (can you code and reason), then a set of longer rounds (design, testing depth, behaviour), then a decision.
 
+### A worked example
+
+A common shape, to confirm with the recruiter:
+
+```mermaid
+flowchart LR
+  A["Recruiter<br/>is there a match?"]:::sys --> B["Technical screen<br/>can you code?"]:::sys --> C["Loop: coding, design,<br/>testing, behaviour"]:::key --> D["Debrief<br/>level and decision"]:::sys --> E["Offer"]:::good
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
 ### Step by step
 
 1. Recruiter screen.
@@ -236,6 +279,17 @@ How the mix shifts by company type:
 
 **How it works.** The interviewer writes down what you said and did, then matches it to the signals. What you only thought cannot be scored.
 
+### A worked example
+
+Same question, "how would you test a search box?", two sets of interviewer notes:
+
+| Candidate said | What the interviewer can write |
+|---|---|
+| "I'd test empty, long text, special characters." | Lists cases. No priorities, no users. |
+| "Who searches, and what hurts most if it is wrong? I'd say wrong prices first, then..." | Clarifies, ranks risk, explains choices. |
+
+The second candidate may know no more. They made their thinking visible.
+
 ### Step by step
 
 1. Listen to the question.
@@ -273,6 +327,14 @@ So say your reasoning aloud. Silent correct thinking produces no evidence.
 **What it is.** The answer to "tell me about yourself": who you are, one proof, and why this role.
 
 **How it works.** Present (what you do now), proof (one result with a number), future (why this job). Use only facts you can defend under follow-up questions.
+
+### A worked example
+
+The brackets are yours to fill; do not borrow numbers.
+
+> "I'm a test engineer with [years] years, the last [years] on automation and infrastructure. Recently I [built or changed what], which [measured effect] for [whom]. I'm looking for a role where [what this job offers], and your [something specific about them] is why I applied."
+
+Read it aloud. If a follow-up "how did you measure that?" would be uncomfortable, change the sentence.
 
 ### Step by step
 

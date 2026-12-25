@@ -400,6 +400,22 @@ Then they usually push:
 
 **How it works.** Start from a decision: "what would we do differently if this number changed?" If nothing, do not collect it.
 
+### Picture it
+
+A thermometer tells you there is a fever, not the illness. A team that is rewarded for a low reading will find a way to cool the thermometer.
+
+### A worked example
+
+A team reports "coverage rose from 60% to 85%". Then you look:
+
+```ts
+it('applies the coupon', () => {
+  applyCoupon(cart, 'SAVE10');   // the line runs, so it counts as covered
+});                              // nothing is checked
+```
+
+Coverage went up and nothing is safer. A better report: escaped defects per month, first-attempt flake rate, and minutes from push to result.
+
 ### Step by step
 
 1. Name the decision the number should support.
@@ -445,6 +461,18 @@ Then they usually push:
 **What it is.** A choice between a person doing a check and a program doing it.
 
 **How it works.** Automation costs time to write and keeps costing to maintain. It pays back when the check is repeated often, has a clear expected result and protects something important.
+
+### A worked example
+
+A check takes 10 minutes by hand. Automating takes 8 hours, plus 1 hour of upkeep a month.
+
+| Runs per month | Saved per month | Pays back after |
+|---|---|---|
+| 1 | 10 min − 60 min upkeep | never |
+| 20 (each working day) | 200 − 60 = 140 min | about 3.5 months |
+| 200 (every pull request) | 2,000 − 60 = 1,940 min | about a week |
+
+The same script is a waste or a bargain depending on how often it runs.
 
 ### Step by step
 

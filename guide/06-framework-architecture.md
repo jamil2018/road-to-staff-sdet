@@ -58,6 +58,25 @@ A **flake** is a failure that comes and goes under comparable conditions. To tes
 
 **How it works.** It has users (developers), and they choose whether to use it. So it needs what any product needs: easy start, documentation, versions, support and an owner.
 
+### Picture it
+
+Playwright is a set of kitchen tools. Your framework is the company kitchen: where things are kept and how a dish is made. If cooks find it slower than bringing their own knife, they will bring their own knife.
+
+### A worked example
+
+What a new team should be able to do on day one:
+
+```ts
+import { test, expect } from '@company/test';
+
+test('a member can check out', async ({ member, shop }) => {
+  await shop.addToCart(member, 'book');
+  await expect(shop.total()).toHaveText('$20');
+});
+```
+
+No setup file of their own, no copied login code. Signing in, data and reporting come with the import.
+
 ### Step by step
 
 1. Watch how teams write tests today.
@@ -163,6 +182,17 @@ The behavior: *a customer applies a coupon*.
 
 **How it works.** For each, say the option, what you gain, what you pay and what would make you change your mind.
 
+### A worked example
+
+**Should we wrap Playwright's `click` in our own `safeClick`?**
+
+| Option | Gain | Cost |
+|---|---|---|
+| Wrap | One place to add logging | Everyone learns a second API; auto-waiting gets duplicated; new features lag |
+| Use directly | Official docs apply | Cross-cutting changes need another hook |
+
+A common answer: use it directly, and wrap *business actions* (`signIn`, `placeOrder`), not tool commands.
+
 ### Step by step
 
 1. State the problem.
@@ -205,6 +235,22 @@ The behavior: *a customer applies a coupon*.
 ```ts
 const email = `test-${crypto.randomUUID()}@example.test`; // no collision between parallel tests
 const user = await api.createUser({ email });
+```
+
+### Picture it
+
+Two people sharing one shopping cart will confuse each other. Give each test its own cart.
+
+### A worked example
+
+```ts
+export const test = base.extend<{ user: User }>({
+  user: async ({ api }, use) => {
+    const user = await api.createUser({ email: `t-${crypto.randomUUID()}@example.test` });
+    await use(user);               // the test runs here
+    await api.deleteUser(user.id); // runs even when the test failed
+  },
+});
 ```
 
 ### Step by step
@@ -356,6 +402,19 @@ Then they usually push:
 
 **How it works.** Measure first. Then remove waste (fixed sleeps, UI logins), move checks to lower layers, and only then add parallel workers.
 
+### A worked example
+
+Profile of one test that takes 42 s:
+
+| Part | Seconds | Fix |
+|---|---|---|
+| Log in through the UI | 12 | Reuse a signed-in state |
+| Create data by clicking | 18 | Create it through the API |
+| `waitForTimeout(5000)` | 5 | Wait for the condition |
+| The behaviour under test | 7 | Keep |
+
+After the fixes it takes about 9 s, before buying any machine.
+
 ### Step by step
 
 1. Measure where the time goes.
@@ -410,6 +469,19 @@ Example: 60 minutes = 5 setup + 55 tests. With 10 shards: 5 + 5.5 = 10.5 minutes
 expect(res.status(), `create order for ${user.id}: ${await res.text()}`).toBe(201);
 ```
 
+### A worked example
+
+```text
+Bad:   expected true, received false
+
+Good:  Order was not confirmed within 15 s
+       user: t-9f2c@example.test   orderId: 5531
+       last status from GET /orders/5531: "payment_pending"
+       trace: traces/checkout-member.zip
+```
+
+The second one tells the reader to look at payments, without running anything.
+
 ### Step by step
 
 1. Say which business step failed.
@@ -438,6 +510,15 @@ A good failure answers: what behavior broke, what was expected, what happened, w
 **What it is.** Getting other teams to use what you built, by choice.
 
 **How it works.** Start with one willing team, solve their real pain, measure it, write down the path, then invite the next.
+
+### A worked example
+
+| Week | Action | Evidence collected |
+|---|---|---|
+| 1-2 | Sit with one team, list their pains | Setup takes 40 minutes; 1 build in 4 is flaky |
+| 3-6 | Migrate their 20 most painful tests | Time and flake rate before and after |
+| 7 | They present it, not you | Their numbers |
+| 8+ | Second team, using the written guide | How long it takes without your help |
 
 ### Step by step
 

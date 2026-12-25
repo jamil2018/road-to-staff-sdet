@@ -295,6 +295,24 @@ sequenceDiagram
 | GraphQL | one URL, the client asks for the fields it wants | errors can come with status 200 |
 | gRPC | call a remote function, compact binary messages | its own status codes, streaming |
 
+### Picture it
+
+REST is a shop with a counter for each product. GraphQL is one counter where you hand over a list of exactly what you want. gRPC is a phone line between two departments who agreed on a form in advance.
+
+### A worked example
+
+The same question, "order 7 and its total":
+
+```http
+GET /orders/7                          → 404 if missing
+
+POST /graphql                          → 200 even on failure
+{ "query": "{ order(id: 7) { total } }" }
+{ "data": { "order": null }, "errors": [{ "message": "not found" }] }
+```
+
+A GraphQL test that checks only the status passes while the query fails.
+
 ### Step by step
 
 1. Find the schema or specification.

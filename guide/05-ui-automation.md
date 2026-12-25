@@ -531,6 +531,19 @@ Rules: no assertions about business results hidden inside, no deep inheritance, 
 
 **How it works.** List what you must support (browsers, mobile, languages, skills), run a small trial on your hardest flows, compare, and plan how old and new live side by side.
 
+### A worked example
+
+A pilot on your three hardest flows. The numbers here are placeholders for the shape of the table, filled with your own measurements:
+
+| Criterion | Weight | Current tool | Candidate |
+|---|---|---|---|
+| Flake rate over 100 runs | high | [measure] | [measure] |
+| Suite time | high | [measure] | [measure] |
+| Required browsers supported | must | yes/no | yes/no |
+| Team can debug a failure | medium | [ask] | [ask] |
+
+Decide what result would make you *not* migrate, before you run the pilot.
+
 ### Step by step
 
 1. Write the problem and the success measure.
