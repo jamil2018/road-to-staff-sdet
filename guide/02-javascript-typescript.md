@@ -155,6 +155,31 @@ a.n;                // 2, not 99
 
 **Copying.** `JSON.parse(JSON.stringify(x))` drops `undefined` and functions, turns dates into strings, and fails on cycles. `structuredClone` keeps dates, maps and cycles, but throws on functions and loses class prototypes.
 
+### Step by step
+
+1. Ask whether the value is a primitive or an object.
+2. For assignment and arguments, copy what the variable holds: the value, or the reference.
+3. For changes, follow the reference to see who else shares it.
+4. For comparison, remember objects compare by identity.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Arguments are always copies | Reassigning a parameter does not affect the caller |
+| 2 | Spread is shallow | Nested objects stay shared |
+| 3 | `const` protects the name, not the content | Use `readonly` or freeze if needed |
+
+### Common mistakes
+
+| Mistake | Do this instead |
+|---|---|
+| Sharing one fixture object between tests | Build a fresh one in a function |
+
+### Say it in an interview
+
+"Primitives are copied by value. For objects the copied value is a reference, so a mutation is visible to everyone who holds it, which is why I build test data with factory functions."
+
 ## Scope, hoisting, closures
 
 ### What it is
@@ -230,6 +255,25 @@ const x = 1;
 { console.log(x); const x = 2; }   // ReferenceError: the inner x already exists here
 ```
 
+### Step by step
+
+1. The engine enters a function or block and registers its names.
+2. Code runs line by line.
+3. A name is looked up in the current room, then outwards.
+4. A function that is returned keeps its room alive.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Lookup follows where code is written, not where it is called | This is lexical scope |
+| 2 | `let` and `const` cannot be used before their line | You get a ReferenceError |
+| 3 | A closure sees later changes | It holds the variable, not a snapshot |
+
+### Say it in an interview
+
+"A closure is a function together with the variables around it. I use it for fixtures and private state, and watch for it keeping large objects alive."
+
 ## `this` and prototypes
 
 ### What it is
@@ -286,6 +330,24 @@ flowchart LR
 ```
 
 `class` and `extends` are a friendlier way to write this chain. Methods live once on the prototype and are shared by all instances.
+
+### Step by step
+
+1. Look at the call, not at the definition.
+2. Apply the first matching rule from the table.
+3. For property lookup, check the object, then its prototype chain.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | `this` is chosen at call time | Passing a method alone loses it |
+| 2 | Arrows take `this` from around them | Good for callbacks, wrong for prototype methods |
+| 3 | Methods on the prototype are shared | Instance fields are per object |
+
+### Say it in an interview
+
+"`this` depends on how the function is called. Arrow functions are the exception and take it from their surroundings."
 
 ## The event loop
 
@@ -547,6 +609,26 @@ if (stock > 0) {   // caller 1 and caller 2 both see 1
 
 With one server, check and change without an `await` between them (reserve first, then pay). With several servers, the database must decide.
 
+### Step by step
+
+1. A call starts work and returns a pending promise.
+2. `await` pauses the current function.
+3. Other code runs meanwhile.
+4. The promise settles, and the function continues from the microtask queue.
+5. A rejection becomes a throw at the `await`.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Always await or return a promise | Otherwise errors are lost |
+| 2 | Bound the concurrency | Thousands of parallel calls overload a system |
+| 3 | Give every wait a deadline | Hanging tests hide the cause |
+
+### Say it in an interview
+
+"A promise is a one-time result. I await everything, run independent work together with a limit, and use abort signals to stop work, not only waiting."
+
 ## Arrays, maps, iteration
 
 - `map` transforms, `filter` selects, `reduce` folds, `some`/`every` test, `find` returns the first match.
@@ -650,6 +732,26 @@ envs.dev;   // still known to have exactly dev and prod
 **Settings worth defending:** `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes` (stricter, sometimes painful).
 
 **Runtime validation:** parse external data with a schema library such as Zod, and infer the type from the schema so there is one source of truth.
+
+### Step by step
+
+1. Write code with types on the boundaries.
+2. The compiler infers the rest and checks it.
+3. Fix or narrow where types do not match.
+4. Types are removed and JavaScript runs.
+5. Data from outside is validated at run time.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Types do not exist at run time | Validate external data |
+| 2 | `any` switches checking off | Prefer `unknown` and narrow |
+| 3 | Model states with unions | Impossible combinations cannot be written |
+
+### Say it in an interview
+
+"TypeScript gives fast feedback before anything runs, especially on large refactorings. It protects nothing coming from outside, so I validate there."
 
 ## Node facts for SDETs
 

@@ -62,11 +62,34 @@ flowchart LR
   classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
 ```
 
-**Rules.** A manual tester runs checks. An SDET makes checks run without them. A test nobody trusts is worse than no test, because people learn to ignore red.
+### Step by step
 
-### Going further
+1. A change is made.
+2. Automated checks built by the SDET run on it.
+3. Results are reported clearly to the person who made it.
+4. Problems found in production feed new checks.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | The product is confidence | Judge work by decisions it enables, not test count |
+| 2 | Quality belongs to the team | The SDET makes it cheap to do well |
+| 3 | You are a software engineer | Design, review and code quality apply to test code |
+
+### Common mistakes
+
+| Mistake | Do this instead |
+|---|---|
+| Being the person who tests at the end | Build feedback into each step |
+
+### In detail
 
 An SDET (software development engineer in test) builds software that helps a team release safely: test frameworks, pipelines, environments, tooling and quality signals. A tester asks "does this work?" An SDET also asks "how will we know, every day, cheaply, without me?"
+
+### Say it in an interview
+
+"I am a software engineer who builds the systems that tell a team quickly and reliably whether a change is safe."
 
 ## What changes at staff
 
@@ -80,9 +103,29 @@ An SDET (software development engineer in test) builds software that helps a tea
 | How long does the fix last? | until the next release | for years, with an owner |
 | Who does it without you? | nobody, I do it | other people, because you made it easy |
 
-**Rules.** Influence without authority: you cannot order other teams, so you bring evidence, a small pilot and a migration path.
+### Step by step
 
-### Going further
+1. Find a problem that several teams share.
+2. Show its cost with evidence.
+3. Agree a direction with those affected.
+4. Build the smallest version with one team.
+5. Make others able to run it without you.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Scope grows, not only difficulty | Look across teams |
+| 2 | Influence replaces authority | Evidence and trust move people |
+| 3 | Success outlasts you | Ownership and documentation are part of the work |
+
+### Common mistakes
+
+| Mistake | Do this instead |
+|---|---|
+| Solving everything yourself | Grow others and hand over |
+
+### In detail
 
 ```mermaid
 flowchart LR
@@ -111,6 +154,10 @@ Common staff shapes:
 
 Know which shape you are and which one the job wants. Ask the recruiter.
 
+### Say it in an interview
+
+"At senior level I deliver hard things in my team; at staff level I choose which problems matter across teams and make the solution stick."
+
 ## Your profile, read as an interviewer would
 
 | You have | How it reads | What to do |
@@ -130,9 +177,23 @@ The most likely objection is: "Strong senior, but is the scope staff?" Chapter 1
 
 **How it works.** Recruiter screen (is there a match), then a technical screen (can you code and reason), then a set of longer rounds (design, testing depth, behaviour), then a decision.
 
-**Rules.** Ask the recruiter what each round tests. Companies differ a lot, so treat any generic list, including the one below, as a starting point to confirm.
+### Step by step
 
-### Going further
+1. Recruiter screen.
+2. Technical screen.
+3. Several longer rounds.
+4. Debrief and decision.
+5. Offer and negotiation.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Each round tests something different | Ask which before preparing |
+| 2 | Level is often decided during the loop | Show scope in every round |
+| 3 | Communication is scored everywhere | Think aloud |
+
+### In detail
 
 ```mermaid
 flowchart TD
@@ -165,15 +226,33 @@ How the mix shifts by company type:
 - **Product companies and startups:** practical coding, framework design, ownership.
 - **Enterprise and fintech:** tools, process, compliance, API and data depth, sometimes Java. Ask about language.
 
+### Say it in an interview
+
+"Could you tell me what each round assesses and at what level the role is scoped?"
+
 ## The rubric behind the rounds
 
 **What it is.** A rubric is the interviewer's scoring sheet: a list of signals with a level for each.
 
 **How it works.** The interviewer writes down what you said and did, then matches it to the signals. What you only thought cannot be scored.
 
-**Rules.** Say your assumptions, name the trade-off, and state how you would check that you were right. These three are visible signals in almost every round.
+### Step by step
 
-### Going further
+1. Listen to the question.
+2. Clarify and state assumptions.
+3. Give the structure before the detail.
+4. Name trade-offs.
+5. Say how you would verify and what you would do next.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Unsaid thinking scores nothing | Narrate decisions |
+| 2 | Depth on one point beats a shallow list | Follow the interviewer's interest |
+| 3 | Admit limits plainly | Then reason from what you know |
+
+### In detail
 
 Interviewers write down evidence, usually for signals like these:
 
@@ -185,19 +264,42 @@ Interviewers write down evidence, usually for signals like these:
 
 So say your reasoning aloud. Silent correct thinking produces no evidence.
 
+### Say it in an interview
+
+"I will outline my approach first, then go deep where you think the risk is."
+
 ## Your 60-second pitch
 
 **What it is.** The answer to "tell me about yourself": who you are, one proof, and why this role.
 
 **How it works.** Present (what you do now), proof (one result with a number), future (why this job). Use only facts you can defend under follow-up questions.
 
-### Going further
+### Step by step
+
+1. One sentence on who you are now.
+2. One result with a number you can defend.
+3. One sentence on why this role.
+4. Stop.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Never invent numbers | Follow-ups expose them |
+| 2 | Tailor the proof to the role | Pick the closest example |
+| 3 | Practise aloud with a timer | Written text sounds stiff |
+
+### In detail
 
 Structure: **now, proof, direction**.
 
 > "I'm a test infrastructure engineer with eight years of experience, the last five focused on automation platforms and CI. Most recently I [built X], which took [metric] from [A] to [B] for [N] teams. I also build AI agent systems, and I've applied that to [real use]. I'm looking for a staff role where I can own quality infrastructure across teams, and that's what drew me to [specific fact about them]."
 
 Fill in the brackets with true figures. If you have none, start measuring now: suite duration, flake rate, time from merge to deploy, escaped defects.
+
+### Say it in an interview
+
+"I am a test engineer who builds [area]. Recently I [result, with your real number]. I am looking for [what this role offers]."
 
 ## In depth: one problem at three levels
 

@@ -70,9 +70,23 @@ for (const a of items) for (const b of items) use(a,b); // n × n steps: O(n²)
 | O(n log n) | sorting | 10,000 | 20,000,000 |
 | O(n²) | every pair | 1,000,000 | 1,000,000,000,000 |
 
-**Rules.** Loops in sequence add: O(n + m). Loops inside loops multiply: O(n × m). State memory too, not only time.
+### Step by step
 
-### Going further
+1. Name the input size.
+2. Count how often the innermost work runs.
+3. Add sequential parts, multiply nested ones.
+4. Keep the fastest growing term.
+5. Do the same for extra memory.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Constants are dropped | O(2n) is O(n) |
+| 2 | Worst case unless stated | Say average when you mean it |
+| 3 | Built-in calls have costs | `includes` and `indexOf` are loops |
+
+### In detail
 
 ```mermaid
 xychart-beta
@@ -102,6 +116,10 @@ Rules: sequential steps add, nested steps multiply, keep the largest term. Count
 
 Hints from input size: up to 20, exponential may pass; up to a few thousand, O(n²); up to a million, O(n log n) or better.
 
+### Say it in an interview
+
+"This is O(n log n) time because of the sort, and O(n) extra memory for the map."
+
 ## Structures
 
 **What it is.** A data structure is a way of keeping data that makes some questions cheap and others expensive.
@@ -117,9 +135,22 @@ Hints from input size: up to 20, exponential may pass; up to a few thousand, O(n
 | "Serve in arrival order" | Queue | first in, first out |
 | "Give me the smallest now" | Heap | keeps only a partial order |
 
-**Rules.** `array.includes` inside a loop is a hidden O(n²). `array.shift()` moves every element, so use an index as the head of a queue.
+### Step by step
 
-### Going further
+1. Write the operations the problem repeats.
+2. Pick the structure that makes the most frequent one cheap.
+3. Check what the others now cost.
+4. Combine two structures if one cannot do both.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | No structure is fast at everything | Choose by operations |
+| 2 | Map for lookups, array for order | Together they cover many problems |
+| 3 | Object keys become strings | Use `Map` for other key types |
+
+### In detail
 
 | Structure | Good at | Cost to know |
 |---|---|---|
@@ -169,15 +200,33 @@ Why is `push` O(1) amortized? The array *doubles* its space when full. For 1,000
 
 **Tree or hash map?** The map is faster for "give me key X". Only an ordered tree can answer "all keys from X to Y" or "the next larger key". That is why databases use trees for most indexes.
 
+### Say it in an interview
+
+"I need constant-time lookup by id and also the oldest item, so I combine a map with a queue."
+
 ## How to run the 45 minutes
 
 **What it is.** A fixed order of work, so that nerves do not decide what you do next.
 
 **How it works.** Clarify, give an example, say the simple solution and its cost, improve it, code it, test it by hand.
 
-**Rules.** Do not code before the interviewer agrees with the plan. Talking is part of the score.
+### Step by step
 
-### Going further
+1. Restate the problem and ask about limits and edge cases.
+2. Work one example by hand.
+3. State the simple solution and its cost.
+4. Propose the improvement and agree it.
+5. Code, then trace a test case and state complexity.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | No silent coding | The interviewer cannot help or score |
+| 2 | A working simple solution beats a broken clever one | Deliver something |
+| 3 | Test before claiming done | Find your own bugs |
+
+### In detail
 
 ```mermaid
 flowchart TD
@@ -198,6 +247,10 @@ flowchart TD
 
 If stuck: say what you know, try a smaller case, or ask for a hint and use it. A hint used well costs little. Ten silent minutes cost a lot.
 
+### Say it in an interview
+
+"Before I code, here is my plan and its cost. Does that sound right to you?"
+
 ## Pattern 1: hash map
 
 **What it is.** Remember what you have seen, so that you never search for it again.
@@ -216,7 +269,22 @@ for (let i = 0; i < nums.length; i++) {
 
 **Recognize it:** "find a pair", "count", "group", "first duplicate". **Cost:** O(n) time, O(n) memory.
 
-### Going further
+### Step by step
+
+1. Decide what you need to find again.
+2. Make it the key.
+3. For each item, look up first.
+4. Then record the item.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Look up before storing | An item cannot pair with itself |
+| 2 | Choose the value deliberately | Index, count or list |
+| 3 | Memory grows with distinct keys | Mention it |
+
+### In detail
 
 **Signal:** pairs, counts, duplicates, "have I seen this?"
 
@@ -227,6 +295,10 @@ for (const x of items) counts.set(x, (counts.get(x) ?? 0) + 1);
 
 twoSum: for each number, look up `target - number` among those already seen. O(n²) becomes O(n).
 
+### Say it in an interview
+
+"I trade O(n) memory for a single pass."
+
 ## Pattern 2: two pointers
 
 **What it is.** Two positions in the data that move by a rule, instead of trying every pair.
@@ -235,7 +307,22 @@ twoSum: for each number, look up `target - number` among those already seen. O(n
 
 **Recognize it:** sorted input, pairs, palindromes, merging. **Cost:** O(n) after sorting.
 
-### Going further
+### Step by step
+
+1. Sort if the answer does not depend on positions.
+2. Place pointers at the ends, or both at the start.
+3. Compare.
+4. Move the pointer that cannot be part of a better answer.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Every step moves a pointer | The loop ends in O(n) |
+| 2 | Justify each discard | That is the correctness proof |
+| 3 | Skip duplicates when results must be unique | A common follow-up |
+
+### In detail
 
 **Signal:** sorted array, pairs, palindromes, in-place editing.
 
@@ -246,6 +333,10 @@ function isPalindrome(s: string): boolean {
 }
 ```
 
+### Say it in an interview
+
+"Because the list is sorted, a sum that is too small can only be fixed by moving the left pointer."
+
 ## Pattern 3: sliding window
 
 **What it is.** A stretch of neighbouring items that you grow on the right and shrink on the left.
@@ -254,7 +345,22 @@ function isPalindrome(s: string): boolean {
 
 **Recognize it:** "longest or shortest *contiguous* part with a condition". **Cost:** O(n), because each item enters once and leaves at most once. Chapter *Arrays, strings* has a step-through.
 
-### Going further
+### Step by step
+
+1. Extend the right edge.
+2. Update the window's counts.
+3. While invalid, remove from the left.
+4. Record the answer.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Both edges only move forward | Total work is linear |
+| 2 | Track state incrementally | Do not rescan the window |
+| 3 | Negative numbers can break it | Use prefix sums for exact sums |
+
+### In detail
 
 ```text
 Find the longest part of  a b c b d  without a repeat
@@ -270,6 +376,10 @@ Find the longest part of  a b c b d  without a repeat
 **Signal:** longest or shortest *contiguous* part that satisfies a rule.
 
 Grow the right edge. While the window breaks the rule, move the left edge. Each edge moves at most n times, so it is O(n) despite the nested loop.
+
+### Say it in an interview
+
+"The window is always valid after the inner loop, so I can update the best there."
 
 ## Pattern 4: stack
 
@@ -287,9 +397,28 @@ return open.length === 0;             // nothing is left waiting
 
 **Recognize it:** brackets, undo, "next greater element". **Cost:** O(n).
 
-### Going further
+### Step by step
+
+1. Walk the input.
+2. Push what waits for a partner or a larger value.
+3. When the partner arrives, pop and resolve.
+4. Handle what is left at the end.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Check for an empty stack | Unmatched closers |
+| 2 | Store indexes when you need distances | Values alone are not enough |
+| 3 | Each item is pushed and popped once | O(n) despite the inner loop |
+
+### In detail
 
 **Signal:** nesting, matching, "next greater element", undo. Push what you are waiting for; pop when it arrives.
+
+### Say it in an interview
+
+"The newest unresolved item is the first to be resolved, which is exactly a stack."
 
 ## Pattern 5: binary search
 
@@ -299,9 +428,23 @@ return open.length === 0;             // nothing is left waiting
 
 <!-- sim: binary-search -->
 
-**Rules.** Each round must make the range smaller. **Cost:** O(log n).
+### Step by step
 
-### Going further
+1. Define the yes/no question.
+2. Set the range so the answer is inside.
+3. Test the middle.
+4. Keep the half that can contain the flip.
+5. Stop when the range is one point.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | The question must be monotonic | Otherwise halving is unsafe |
+| 2 | The range must shrink every round | Or it loops for ever |
+| 3 | Say whether bounds are inclusive | Most bugs live there |
+
+### In detail
 
 **Signal:** sorted data, or a yes/no question that flips exactly once.
 
@@ -317,17 +460,39 @@ return low;
 
 `git bisect` is the same idea: commits are ordered and flip once from good to bad. 1,000 commits need about 10 checks.
 
+### Say it in an interview
+
+"I search for the first position where the condition becomes true, with a half-open range."
+
 ## Pattern 6: intervals
 
 **What it is.** Problems about ranges with a start and an end, such as meetings or test runs.
 
 **How it works.** Sort by start. Then each interval either overlaps the last merged one (extend it) or starts a new one.
 
-**Rules.** Ask whether touching ends, `[1,2]` and `[2,3]`, count as overlapping. **Cost:** O(n log n) for the sort.
+### Step by step
 
-### Going further
+1. Sort by start.
+2. Take the first as current.
+3. If the next starts before current ends, extend current.
+4. Otherwise save current and replace it.
+5. Save the last one.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Extend with the maximum end | One interval can contain another |
+| 2 | Define touching | Ask |
+| 3 | Counting overlaps needs a sweep or a heap | Merging is not enough for "how many rooms" |
+
+### In detail
 
 **Signal:** meetings, bookings, time ranges. Sort by start. Compare each with the last merged one. Overlap means `start <= lastEnd`. Clarify whether touching counts.
+
+### Say it in an interview
+
+"After sorting by start, only the last merged interval can overlap the next."
 
 ## Pattern 7: linked lists
 
@@ -335,13 +500,30 @@ return low;
 
 **How it works.** You change the list by re-aiming arrows. Before you overwrite an arrow, save where it pointed.
 
-**Rules.** A dummy node before the head removes special cases. Two walkers at different speeds find the middle or a cycle.
+### Step by step
 
-### Going further
+1. Draw three nodes.
+2. Name the pointers.
+3. Write one loop step on the drawing.
+4. Check empty and one node.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Save before overwriting | Or lose the tail |
+| 2 | A dummy head simplifies | Removing the first node is not special |
+| 3 | Fast and slow find middle and cycles | O(1) memory |
+
+### In detail
 
 - Reverse: save `next`, repoint, advance.
 - Find a cycle: slow and fast pointers. If they meet, there is a cycle.
 - A dummy head node removes special cases for the first element.
+
+### Say it in an interview
+
+"I will use a dummy node so deletion at the head needs no special case."
 
 ## Trees and graphs
 
@@ -349,9 +531,22 @@ return low;
 
 **How it works.** Visit nodes either level by level (BFS, with a queue) or as deep as possible first (DFS, with recursion or a stack). Keep a visited set in graphs, or a cycle loops for ever.
 
-**Rules.** Fewest steps without weights: BFS. "Explore every path" or work from the children: DFS.
+### Step by step
 
-### Going further
+1. Name nodes and edges.
+2. Choose BFS or DFS by the question.
+3. Keep a visited set.
+4. Define what each step returns or records.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Cost is O(nodes + edges) | Each is handled once |
+| 2 | BFS gives fewest edges | Only without weights |
+| 3 | Deep recursion can overflow | Use an explicit stack |
+
+### In detail
 
 ```mermaid
 flowchart TD
@@ -399,6 +594,10 @@ Three orders for binary trees: pre-order (node, left, right), in-order (left, no
 
 A grid is a graph whose neighbors are the adjacent cells.
 
+### Say it in an interview
+
+"This is a graph: states are nodes and allowed moves are edges, and I need the fewest moves, so BFS."
+
 ## Pattern 8: heap
 
 **What it is.** A container that always hands you the smallest (or largest) item cheaply, without sorting the rest.
@@ -407,9 +606,28 @@ A grid is a graph whose neighbors are the adjacent cells.
 
 **Recognize it:** "top k", "next to run", "merge k sorted lists".
 
-### Going further
+### Step by step
+
+1. Decide what "most urgent" means.
+2. Push items.
+3. Pop the best one.
+4. For top k, keep only k in a heap of the opposite kind.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Push and pop are O(log n) | Peek is O(1) |
+| 2 | A heap is not sorted | Only the top is known |
+| 3 | Top k largest uses a min-heap | The smallest of the best is easy to evict |
+
+### In detail
 
 **Signal:** top k, k-th largest, merging sorted streams, "next job by priority". Keep a min-heap of size k: O(n log k). In JavaScript, ask whether you may assume a heap class or sort instead.
+
+### Say it in an interview
+
+"A min-heap of size k gives O(n log k) instead of sorting everything."
 
 ## Pattern 9: dynamic programming
 
@@ -419,7 +637,23 @@ A grid is a graph whose neighbors are the adjacent cells.
 
 **Recognize it:** "how many ways", "minimum cost", choices whose subproblems repeat.
 
-### Going further
+### Step by step
+
+1. Define the state in one sentence.
+2. Write how it follows from smaller states.
+3. Set base cases.
+4. Choose the order.
+5. Reduce memory if only the last rows are needed.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Subproblems must repeat | Otherwise it is plain divide and conquer |
+| 2 | If the state sentence is vague, stop | The code will be wrong |
+| 3 | Time is states times work per state | An easy way to derive cost |
+
+### In detail
 
 **Signal:** "how many ways", "minimum cost", choices that share subproblems.
 
@@ -430,6 +664,10 @@ A grid is a graph whose neighbors are the adjacent cells.
 
 If the recurrence does not come, write the recursion first, then cache results (memoization).
 
+### Say it in an interview
+
+"`best[i]` is the answer for the first i items; it depends only on the previous two."
+
 ## Pattern 10: backtracking
 
 **What it is.** Trying choices one by one, and undoing a choice before trying the next.
@@ -438,7 +676,23 @@ If the recurrence does not come, write the recursion first, then cache results (
 
 **Recognize it:** "all combinations", "all permutations", puzzles. **Cost:** usually exponential, so say how you cut branches early.
 
-### Going further
+### Step by step
+
+1. Define what a partial answer is.
+2. Loop over the next choices.
+3. Add a choice and recurse.
+4. Remove it.
+5. Save a copy when complete.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Copy the result | The working array keeps changing |
+| 2 | Prune early | It changes practical speed greatly |
+| 3 | Avoid duplicates by rule | Sort and skip equal neighbours at one level |
+
+### In detail
 
 **Signal:** all combinations or permutations.
 
@@ -455,6 +709,10 @@ function subsets(nums: number[]): number[][] {
   return out;
 }
 ```
+
+### Say it in an interview
+
+"It is a search over a decision tree; I cut a branch as soon as it cannot become valid."
 
 ## Choosing a pattern
 

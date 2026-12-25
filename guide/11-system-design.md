@@ -64,9 +64,23 @@ flowchart LR
   classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
 ```
 
-**Rules.** There is no single right answer. Every choice has a price, and you must name it.
+### Step by step
 
-### Going further
+1. Requirements, functional and not.
+2. Rough numbers.
+3. Interfaces and data.
+4. A simple drawing that works.
+5. Deep dive on the riskiest part, then failures and trade-offs.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Agree scope first | Or you design the wrong thing |
+| 2 | Numbers justify parts | No queue or cache without a reason |
+| 3 | Always say how it is tested and watched | Your advantage as an SDET |
+
+### In detail
 
 ```mermaid
 flowchart TD
@@ -91,6 +105,10 @@ You lead. After each step say: "I'll go deeper on X because it's the riskiest, u
 
 Trade-off formula: **"I choose A over B because of [requirement]. The cost is C. I would switch if D."**
 
+### Say it in an interview
+
+"Let me confirm what it must do and how big it is, then I will draw the simplest version and improve it where it breaks."
+
 ## Building blocks
 
 **What it is.** A small set of parts that most systems are made of.
@@ -104,9 +122,22 @@ Trade-off formula: **"I choose A over B because of [requirement]. The cost is C.
 | Object storage | holds large files | not for queries |
 | Scheduler | decides who does what when | must survive crashes |
 
-**Rules.** Add a block only when a requirement or a number asks for it.
+### Step by step
 
-### Going further
+1. Name the need.
+2. Pick the block.
+3. Say what it costs.
+4. Say what happens when it fails.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Every added part can fail | Keep the design small |
+| 2 | Caches need an invalidation story | Or users see old data |
+| 3 | Queues need duplicate and dead-letter handling | Always mention it |
+
+### In detail
 
 | Need | Start with | What you must explain |
 |---|---|---|
@@ -194,13 +225,33 @@ The answer: partition by run ID, and keep a second table by test ID for the hist
 | Round trip inside a data center | 0.5 ms |
 | Round trip between continents | 100-150 ms |
 
+### Say it in an interview
+
+"I add a queue here because bursts exceed what workers can take, which means handling duplicates."
+
 ## Design 1: distributed test execution platform
 
 **What it is.** A service that takes a test run, splits it over many machines and reports one result.
 
 **How it works.** Accept the run, store it, put test groups on a queue, workers take them, upload results, the service combines them. The hard parts are lost workers and slow shards.
 
-### Going further
+### Step by step
+
+1. Accept and record the run.
+2. Split by historical duration.
+3. Queue the groups.
+4. Workers lease, run and report.
+5. Detect lost workers, combine results, notify.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Results are written idempotently | A retried group counts once |
+| 2 | Balance by time, not by test count | Avoid one long shard |
+| 3 | Separate infrastructure failures from test failures | Different owners |
+
+### In detail
 
 | Failure point | What the next worker sees | Check |
 |---|---|---|
@@ -255,13 +306,33 @@ flowchart TD
 
 **Build or buy?** First compare hosted grids and CI-native sharding. Build only if scale, cost, security or integration justifies a permanent team. Saying this is a staff signal.
 
+### Say it in an interview
+
+"The interesting parts are scheduling, lost workers, and telling a product failure from a platform failure."
+
 ## Design 2: flaky test management
 
 **What it is.** A system that finds tests that change result on the same code, and makes someone fix them.
 
 **How it works.** Collect every result with its commit and environment, detect flips, assign an owner, quarantine with an expiry date.
 
-### Going further
+### Step by step
+
+1. Ingest every attempt.
+2. Group by test and commit.
+3. Score flakiness.
+4. Open a task for the owner.
+5. Quarantine with expiry and verify the fix.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Keep first attempts | Retries hide the signal |
+| 2 | A test needs a stable identity | Renames break history |
+| 3 | Quarantine must be visible | Or coverage silently shrinks |
+
+### In detail
 
 | Observation | Next decision |
 |---|---|
@@ -290,13 +361,33 @@ stateDiagram-v2
 - **Prevent abuse:** a limit per team, an expiry date, critical tests cannot be quarantined without approval.
 - **Risk to name:** a real race in the product may be hidden. Report quarantined failures and require a cause when closing.
 
+### Say it in an interview
+
+"The system is only useful if it changes behaviour, so ownership and expiry matter as much as detection."
+
 ## Design 3: test data service
 
 **What it is.** An API that gives each test its own ready data and takes it back.
 
 **How it works.** A test asks for "a user with a paid order", gets a lease with an expiry, and releases it. Expired leases are cleaned up.
 
-### Going further
+### Step by step
+
+1. A test requests a data shape.
+2. The service returns a ready record with a lease.
+3. The test uses it.
+4. It releases it or the lease expires.
+5. The pool refills.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | One lease holder at a time | No shared mutation |
+| 2 | Expiry handles crashed tests | No manual cleanup |
+| 3 | Synthetic data only | No personal data |
+
+### In detail
 
 | Time | Lease state | Safe behavior |
 |---|---|---|
@@ -327,13 +418,33 @@ Needs: valid users, orders and tenants on demand, in seconds, isolated, safe.
 - Synthetic by default. If production data is needed, mask it before it leaves the production boundary.
 - Templates are versioned and owned by product teams.
 
+### Say it in an interview
+
+"A leased pool gives fast setup and isolation; the hard part is cleanup after failures."
+
 ## Design 4: an ordinary product, notifications
 
 **What it is.** A product design with no testing theme, to show you can design anything.
 
 **How it works.** A request is accepted, stored, queued, sent by a worker through an email or push provider, and tracked. The hard parts are duplicates and provider failures.
 
-### Going further
+### Step by step
+
+1. Accept the request with an idempotency key.
+2. Store and queue it.
+3. A worker sends through the provider.
+4. Record the outcome and retry with backoff.
+5. Respect user preferences and limits.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Exactly once is not available | Deduplicate |
+| 2 | Providers fail | Retry, then dead-letter, maybe a second provider |
+| 3 | One noisy sender must not block others | Separate queues or limits |
+
+### In detail
 
 | Message | If delayed | Scheduling consequence |
 |---|---|---|
@@ -365,6 +476,10 @@ API → validate and store with an idempotency key → separate queue per channe
 Exactly-once delivery to an external provider is not achievable in general. Aim for at-least-once with deduplication, and pass an idempotency key if the provider supports one.
 
 As an SDET, finish with **testability**: fake providers with failure injection, a trace id from request to delivery, replay, and synthetic notifications in production.
+
+### Say it in an interview
+
+"I would separate accepting from sending, so a slow provider never slows the caller."
 
 ## In depth: the first ten minutes, as a transcript
 

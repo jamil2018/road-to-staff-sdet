@@ -60,9 +60,23 @@ Start a diagnosis with the evidence you have. If S3 responds with `AccessDenied`
 
 **How it works.** A **region** is a geographic area. It holds several **availability zones**, which are separate data centres. An **account** is the boundary for resources and billing.
 
-**Rules.** AWS runs the building and hardware. **You** are responsible for what you put there and who can reach it.
+### Step by step
 
-### Going further
+1. Choose an account and region.
+2. Set up identity and limits.
+3. Create resources, ideally from code.
+4. Watch cost and health.
+5. Delete what you no longer need.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Zones fail independently | Spread what must survive |
+| 2 | Shared responsibility | Your data and access rules are yours |
+| 3 | Never use the root user for daily work | Protect it with MFA |
+
+### In detail
 
 - **Region:** a geographic area. **Availability Zone (AZ):** one or more separate data centers in it. Use at least two AZs for high availability.
 - **Shared responsibility:** AWS secures the cloud itself; you secure what you put in it: data, access, configuration.
@@ -88,15 +102,39 @@ The pattern: the more managed the service, the less you patch. But **data and pe
 
 **The names, translated:** EC2 = a computer. S3 = a huge folder reached over HTTP. RDS = a database that someone else backs up. SQS = a to-do list. Lambda = a function without a server to manage. IAM = the doorman. VPC = your own fenced area. CloudWatch = graphs and logs.
 
+### Say it in an interview
+
+"I think in accounts for isolation, regions for location and zones for failure."
+
 ## IAM: who may do what
 
 **What it is.** Identity and Access Management decides, for every API call, allow or deny.
 
 **How it works.** A **principal** (user or role) asks to do an **action** on a **resource**. **Policies** are JSON statements that allow or deny. A **role** is an identity that you borrow for a short time.
 
-**Rules.** Everything is denied until something allows it. An explicit deny always wins. Give machines roles, not long-lived keys.
+### Step by step
 
-### Going further
+1. A principal makes a request.
+2. AWS gathers the policies that apply.
+3. Any explicit deny ends it.
+4. Otherwise every needed layer must allow.
+5. The call is logged.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Default deny | No policy, no access |
+| 2 | Least privilege | Name actions and resources |
+| 3 | Prefer temporary credentials | Leaked long-lived keys stay valid |
+
+### Common mistakes
+
+| Mistake | Do this instead |
+|---|---|
+| `"Action": "*"` to make it work | Read the denied action and add only that |
+
+### In detail
 
 | Question | Rule that answers it | Example |
 |---|---|---|
@@ -141,15 +179,32 @@ Default is deny. An explicit deny always wins. Give the least privilege. Use rol
 
 **CI with OIDC:** GitHub issues a signed token for the job, AWS checks repository and branch in the role's trust policy, and returns short-lived credentials. No stored secret.
 
+### Say it in an interview
+
+"Roles with temporary credentials, least privilege, and CI assumes a role through OIDC instead of storing keys."
+
 ## Networking
 
 **What it is.** A **VPC** is your private network inside AWS.
 
 **How it works.** It is split into **subnets**. A public subnet has a route to the internet gateway. A private one does not, and reaches out through a NAT gateway. **Security groups** are firewalls around each resource.
 
-**Rules.** Databases go in private subnets. Security groups allow only; anything not listed is blocked.
+### Step by step
 
-### Going further
+1. Create a VPC and subnets in several zones.
+2. Add routes: public to the internet gateway, private to NAT.
+3. Put security groups on resources.
+4. Test the path.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Public means it has a route to the internet gateway | A name does not make it public |
+| 2 | Security groups are stateful | Replies are allowed automatically |
+| 3 | Network ACLs are stateless | Both directions need rules |
+
+### In detail
 
 | Term | Question it answers |
 |---|---|
@@ -188,6 +243,10 @@ flowchart TD
 
 Typical layout: load balancer in public subnets, application and database in private subnets.
 
+### Say it in an interview
+
+"For "cannot connect" I check name, route, security group, ACL and whether anything listens."
+
 ## Compute
 
 **What it is.** The places where your code can run.
@@ -199,9 +258,22 @@ Typical layout: load balancer in public subnets, application and database in pri
 | EKS | Kubernetes workloads | teams already on Kubernetes |
 | Lambda | only a function | short, event-driven jobs |
 
-**Rules.** Choose by how long the work runs, how much control you need and how bursty it is.
+### Step by step
 
-### Going further
+1. Measure run time, memory and burst size.
+2. Choose the service.
+3. Package the workload.
+4. Scale by queue length or load.
+5. Set limits and timeouts.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Lambda has a maximum run time of 15 minutes | Long browser suites need containers |
+| 2 | Spot capacity is cheap and can be taken back | Jobs must be retryable |
+
+### In detail
 
 | If you already have… | Ask who does the work of… |
 |---|---|
@@ -238,6 +310,10 @@ flowchart TD
 
 **Lambda testing:** keep the handler thin and test logic as normal code, test integrations in a real account, cover duplicate events, timeouts, cold starts and concurrency limits.
 
+### Say it in an interview
+
+"For browser shards I would use containers on Fargate or EC2 Spot, scaled by queue depth, with retryable jobs."
+
 ## Storage and data
 
 **What it is.** Different shapes of data go to different stores.
@@ -248,9 +324,23 @@ flowchart TD
 | RDS | tables with SQL | relational data |
 | DynamoDB | items by key | very high, simple access |
 
-**Rules.** Set a lifecycle rule to delete old test artifacts, and keep buckets private.
+### Step by step
 
-### Going further
+1. List the access patterns.
+2. Choose the store.
+3. Set encryption and access.
+4. Set retention.
+5. Test restore.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Block public access on S3 by default | Share with signed URLs |
+| 2 | DynamoDB design follows queries | Scans are expensive |
+| 3 | Backups need restore tests | Otherwise unproven |
+
+### In detail
 
 | Service | What | Notes |
 |---|---|---|
@@ -262,6 +352,10 @@ flowchart TD
 
 Presigned S3 URLs give temporary access to one object: a clean way to share a private trace.
 
+### Say it in an interview
+
+"Reports and traces go to S3 with a lifecycle rule; relational data to RDS; key lookups at scale to DynamoDB."
+
 ## Messaging
 
 **What it is.** Services that carry messages so that parts do not wait for each other.
@@ -272,9 +366,22 @@ Presigned S3 URLs give temporary access to one object: a clean way to share a pr
 | SNS | publish once, copy to many |
 | EventBridge | route events by their content |
 
-**Rules.** Standard SQS can deliver twice and out of order. See the queue simulation in chapter 7.
+### Step by step
 
-### Going further
+1. A producer sends.
+2. The service stores and delivers.
+3. A consumer processes and confirms.
+4. Failures retry and then go to a dead-letter queue.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Make consumers idempotent | Duplicates happen |
+| 2 | Visibility timeout must exceed processing time | Or two workers run it |
+| 3 | Alarm on the age of the oldest message | It shows a stuck consumer |
+
+### In detail
 
 ```mermaid
 sequenceDiagram
@@ -297,18 +404,39 @@ sequenceDiagram
 
 **SQS details that come up:** standard queues deliver at least once, in approximate order. FIFO queues keep order inside a group and remove duplicates within a time window. After a consumer receives a message, it is hidden for the **visibility timeout**. If the consumer does not delete it in time, it appears again. After too many tries it goes to a **dead-letter queue**. Set the timeout longer than the job, or extend it while working.
 
+### Say it in an interview
+
+"SQS for work to be done once by someone, SNS to tell many, EventBridge to route events by rules."
+
 ## Observing
 
 **What it is.** Seeing what your system does without logging into machines.
 
 **How it works.** **CloudWatch** keeps logs, metrics and alarms. **CloudTrail** records who called which AWS API. **X-Ray** follows one request across services.
 
-**Rules.** "Who changed it?" is CloudTrail. "Is it healthy?" is CloudWatch.
+### Step by step
 
-### Going further
+1. Emit logs with ids.
+2. Publish metrics.
+3. Alarm on user-facing symptoms.
+4. Trace slow requests.
+5. Audit changes with CloudTrail.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Logs cost money | Set retention |
+| 2 | Alarm on what needs action | Noise is ignored |
+
+### In detail
 
 - **CloudWatch:** metrics, logs, alarms. **X-Ray:** traces. **CloudTrail:** who called which AWS API.
 - "Who deleted the bucket?" → CloudTrail. "Why is it slow?" → metrics and traces.
+
+### Say it in an interview
+
+"CloudWatch for health, X-Ray for where time goes, CloudTrail for who changed what."
 
 ## Infrastructure code
 
@@ -316,7 +444,22 @@ sequenceDiagram
 
 **How it works.** The tool turns your files into API calls and keeps track of what it created, so it can change or remove it.
 
-### Going further
+### Step by step
+
+1. Write the template or program.
+2. Preview the change.
+3. Apply through the pipeline.
+4. Verify.
+5. Destroy test stacks.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Console changes cause drift | Change the code |
+| 2 | Protect stateful resources | Deletion protection and retention |
+
+### In detail
 
 CloudFormation is native templates. CDK writes them from TypeScript, so it suits you. Terraform works across clouds. CDK example:
 
@@ -328,13 +471,33 @@ const reports = new s3.Bucket(this, 'Reports', {
 });
 ```
 
+### Say it in an interview
+
+"The same code creates test and production environments with different parameters."
+
 ## Architecture: a test runner on AWS
 
 **What it is.** A worked example that joins the pieces above.
 
 **How it works.** Read it as one story: a request arrives, a job is queued, a worker picks it up, results are stored, and someone is told.
 
-### Going further
+### Step by step
+
+1. A pipeline calls the service to start a run.
+2. Test groups go to a queue.
+3. Workers take them and run browsers.
+4. Results and traces are stored.
+5. A final step combines and notifies.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Workers are disposable | A lost one means the message returns |
+| 2 | Scale on queue depth | Pay for what you use |
+| 3 | Keep the run state in one place | Or results get lost or double counted |
+
+### In detail
 
 | Step | What makes it recoverable |
 |---|---|
@@ -365,15 +528,38 @@ Why: the queue absorbs bursts, workers scale on queue depth, a lost Spot worker 
 
 Alternatives to mention: hosted runners (less work, less control), EKS (if the company already runs it).
 
+### Say it in an interview
+
+"A queue between the request and the workers absorbs bursts and survives lost workers; I would cover duplicates with an idempotent result write."
+
 ## Cost control
 
 **What it is.** Making sure you pay only for what gives value.
 
 **How it works.** Know what charges by time (running machines, NAT gateways), by request and by stored size. Tag resources with an owner, set budgets and alerts, and stop what is idle.
 
-### Going further
+### Step by step
+
+1. Tag everything.
+2. Look at the bill by service.
+3. Find idle and oversized resources.
+4. Set budgets and expiry.
+5. Review monthly.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Data transfer and NAT can surprise | Look at them early |
+| 2 | Cheapest is often not running | Scale to zero |
+
+### In detail
 
 Tag by team and environment, set budgets and alerts, stop idle environments at night, expire old artifacts, use Spot, watch NAT and cross-AZ traffic. Report **cost per pull request**; it is a number leaders understand.
+
+### Say it in an interview
+
+"I track cost per test run, so that speed and cost can be traded openly."
 
 ## Reliability terms
 
@@ -381,13 +567,29 @@ Tag by team and environment, set budgets and alerts, stop idle environments at n
 
 **How it works.** **RTO** is how long you may be down. **RPO** is how much data you may lose, measured in time. **Multi-AZ** survives the loss of a zone.
 
-**Rules.** A backup you never restored is only a hope.
+### Step by step
 
-### Going further
+1. Ask the business how much downtime and data loss is acceptable.
+2. Choose a design that meets it.
+3. Practise failover and restore.
+4. Measure the real values.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Lower RTO and RPO cost more | Match the need |
+| 2 | Untested recovery is a guess | Drill it |
+
+### In detail
 
 - **RTO:** how long recovery may take. **RPO:** how much data, measured in time, you may lose.
 - Recovery options from cheap to fast: backup and restore, pilot light, warm standby, active-active.
 - The **Well-Architected** pillars: operational excellence, security, reliability, performance efficiency, cost optimization, sustainability.
+
+### Say it in an interview
+
+"RTO is time to recover, RPO is data we may lose; I would test both, not only document them."
 
 ## Build one thing (about 3 hours, optional but valuable)
 
@@ -405,11 +607,28 @@ You can then say: "I've built keyless CI access to AWS with a least-privilege ro
 
 **How it works.** Say what you have done, what you have only studied, and how you would learn the rest.
 
-### Going further
+### Step by step
+
+1. Say what you have built.
+2. Say what you have studied.
+3. Explain how you would reason about the unknown.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Never claim experience you lack | Follow-ups reveal it |
+| 2 | Show learning speed with an example | It counts in your favour |
+
+### In detail
 
 > "My AWS experience is hands-on but limited: I've set up S3, IAM roles with OIDC, and [what you did]. I understand how VPCs, ECS and SQS fit together and have designed with them, but haven't run them at large scale. In my last role I learned [X] in [time] when we needed it."
 
 Precise honesty scores well. Bluffing fails at the second "why?".
+
+### Say it in an interview
+
+"I have not run this in production. From what I know I would start like this, and verify these points."
 
 ## In depth: IAM, the part everybody asks
 

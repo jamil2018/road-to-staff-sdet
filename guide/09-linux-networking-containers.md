@@ -60,9 +60,23 @@ npm test > results.log 2>&1   # send both outputs to a file
 echo $?                       # 0 means success, anything else is failure
 ```
 
-**Rules.** CI decides pass or fail from the exit code alone. A pipe `a | b` returns the code of `b` unless `set -o pipefail` is on.
+### Step by step
 
-### Going further
+1. Find the process.
+2. Read its logs and exit code.
+3. Check files, permissions and disk space.
+4. Check CPU and memory.
+5. Check which ports it listens on.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Exit code 137 means killed, often out of memory | Check memory limits |
+| 2 | `chmod` sets who may read, write, execute | "Permission denied" starts here |
+| 3 | A full disk causes strange errors | `df -h` early |
+
+### In detail
 
 | Need | Command |
 |---|---|
@@ -118,6 +132,10 @@ set -o pipefail             # now the failure counts
 | Disk | `df -h`, `df -i` | Full |
 | Network | `ss -s` | Thousands of connections |
 
+### Say it in an interview
+
+"On a broken runner I look at the exit code, logs, disk, memory and listening ports before guessing."
+
 ## Networking: what happens when you open https://shop.test?
 
 **What it is.** Four things happen before you see a page, and each can fail in its own way.
@@ -145,9 +163,23 @@ sequenceDiagram
 | certificate error | TLS |
 | 502 or 504 | a proxy could not get an answer from the app |
 
-**Rules.** Debug in this order. `localhost` always means "this machine", and in a container that is the container.
+### Step by step
 
-### Going further
+1. Resolve the name.
+2. Connect to the address and port.
+3. Agree encryption and check the certificate.
+4. Send the request.
+5. Read the response.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Each step has its own error | It tells you where to look |
+| 2 | Refused is fast, timeout is slow | No listener against dropped packets |
+| 3 | Do not disable certificate checks to "fix" it | Trust the right authority instead |
+
+### In detail
 
 ```mermaid
 sequenceDiagram
@@ -205,6 +237,10 @@ Every step can fail, and every step is a test idea.
 
 **CORS, step by step.** A page on `shop.example` calls `api.example`. For simple requests the browser *sends* the request and then hides the answer if the header `Access-Control-Allow-Origin` is missing. So the server may have done the work. For others (JSON body, special headers, DELETE), it first asks with an OPTIONS *preflight*. Your API tests never see CORS problems, because only browsers apply it.
 
+### Say it in an interview
+
+"I walk the layers: `dig` for the name, `curl -v` for connection, TLS and response."
+
 ## Docker
 
 **What it is.** A way to ship a program together with everything it needs, so it runs the same everywhere.
@@ -220,9 +256,24 @@ COPY . .
 CMD ["node", "server.js"]
 ```
 
-**Rules.** A container is not a small virtual machine: it is a normal process that is isolated. What it writes is lost when it is removed, unless you use a volume.
+### Step by step
 
-### Going further
+1. Write the Dockerfile.
+2. Build an image; unchanged layers are cached.
+3. Run a container with ports, variables and volumes.
+4. Read its logs.
+5. Remove it.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Order instructions from stable to changing | Better cache |
+| 2 | One main process per container | Its exit stops the container |
+| 3 | Publish ports to reach it from the host | `-p 8080:3000` |
+| 4 | Never bake secrets into images | Layers keep them |
+
+### In detail
 
 ```mermaid
 flowchart TD
@@ -290,6 +341,10 @@ Plain `depends_on` waits for *started*, not *ready*. That is a classic source of
 
 **Browsers in Docker:** use the official Playwright image with the same version as your package. Chromium may crash with small shared memory; use `--ipc=host` or a larger `--shm-size`.
 
+### Say it in an interview
+
+"An image is an immutable package; a container is an isolated process from it. That gives the same test environment on a laptop and in CI."
+
 ## Kubernetes
 
 **What it is.** A system that runs containers on many machines and keeps them in the state you described.
@@ -303,9 +358,23 @@ Plain `depends_on` waits for *started*, not *ready*. That is a classic source of
 | Service | one stable address in front of changing pods |
 | Ingress | routes traffic from outside to services |
 
-**Rules.** **Readiness** decides whether a pod gets traffic. **Liveness** decides whether it is restarted.
+### Step by step
 
-### Going further
+1. Write the desired state.
+2. Apply it.
+3. The scheduler places pods on nodes.
+4. Controllers keep them matching.
+5. Services route to ready pods.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Pods are disposable | Keep state outside |
+| 2 | Requests place a pod, limits restrain it | Too low limits cause slow or killed tests |
+| 3 | Debug from describe, events, logs | In that order |
+
+### In detail
 
 | Term | Plain-language meaning | Test runner example |
 |---|---|---|
@@ -383,15 +452,33 @@ kubectl rollout undo deployment/app -n test
 
 **Helm** packages templates with values. **GitOps** (Argo CD, Flux) syncs the cluster from Git.
 
+### Say it in an interview
+
+"It is a control loop: I declare the state and it keeps reality matching. When something fails I read events and logs."
+
 ## Ephemeral environments
 
 **What it is.** A temporary copy of the system, created for one change and destroyed afterwards.
 
 **How it works.** A pull request opens, automation creates the services and test data, tests run, the environment is removed on close or after a time limit.
 
-**Rules.** Always have an automatic expiry, or forgotten environments cost money.
+### Step by step
 
-### Going further
+1. A trigger requests an environment.
+2. Infrastructure and services are created.
+3. Data is seeded.
+4. Tests and reviewers use it.
+5. It is destroyed.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Give it a time limit | Cost control |
+| 2 | Seed small known data | Fast and repeatable |
+| 3 | Shared external services limit isolation | Stub or namespace them |
+
+### In detail
 
 One short-lived environment per pull request, usually a namespace.
 
@@ -399,17 +486,38 @@ One short-lived environment per pull request, usually a namespace.
 - **Hard:** cost, start time, data, shared dependencies, cleanup.
 - **Make it work:** deploy only changed services and route the rest to a shared baseline, seed small data, set a time to live, limit quotas, and show the cost per team.
 
+### Say it in an interview
+
+"Each change gets its own place to be tested, which removes queueing for a shared staging system, at the price of cost and upkeep."
+
 ## Infrastructure as code
 
 **What it is.** Describing servers, networks and databases in files instead of clicking in a console.
 
 **How it works.** A tool compares the files with what exists and shows a **plan** of changes before applying them.
 
-**Rules.** Review the plan, especially anything it wants to destroy or replace. Manual changes cause **drift**.
+### Step by step
 
-### Going further
+1. Describe resources in files.
+2. Review them in a pull request.
+3. Plan.
+4. Apply.
+5. Detect drift.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | The state file is sensitive and precious | Store remotely with locking |
+| 2 | Read "replace" in a plan carefully | It can delete data |
+
+### In detail
 
 Terraform keeps *state* that maps code to real resources. `plan` shows the change; `apply` makes it. Store state remotely with locking. **Drift** is manual change outside the code. Test with format and validate, policy checks on the plan, and a real deployment in a sandbox account for important modules.
+
+### Say it in an interview
+
+"Infrastructure gets the same review and history as code, and an environment can be rebuilt."
 
 ## In depth: what a container really is
 

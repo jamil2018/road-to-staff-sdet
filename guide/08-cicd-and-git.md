@@ -53,9 +53,22 @@ Imagine that the browser suite passed on a test environment built from commit A,
 
 **How it works.** A change is pushed, a machine builds it, runs checks and produces an **artifact** (the thing you deploy).
 
-**Rules.** Build once, then move the same artifact through the environments. A red main branch is fixed before new work.
+### Step by step
 
-### Going further
+1. A developer pushes a small change.
+2. CI builds and checks it.
+3. The result is stored as an artifact.
+4. Delivery makes it ready to release; deployment releases it.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Integrate often | Small changes conflict and break less |
+| 2 | Build once, deploy many | What you tested is what you ship |
+| 3 | Fix a red main first | Others build on it |
+
+### In detail
 
 - **Continuous integration:** everyone merges small changes often; each one is built and tested.
 - **Continuous delivery:** every good build *could* be released at the push of a button.
@@ -81,6 +94,10 @@ Imagine that the browser suite passed on a test environment built from commit A,
 
 **Why jobs do not share files:** each starts on a clean machine. To pass a build on, upload it as an artifact. "It works in the build job, but the test job can't find `dist/`" is a typical beginner question.
 
+### Say it in an interview
+
+"CI is about merging and verifying often; delivery keeps the result releasable; continuous deployment releases it automatically."
+
 ## Pipeline shape
 
 **What it is.** A pipeline is an ordered list of automatic steps between a commit and users.
@@ -95,9 +112,23 @@ flowchart LR
   classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
 ```
 
-**Rules.** A **gate** is a check that can stop the change. Only gate on checks people trust.
+### Step by step
 
-### Going further
+1. Order stages by speed and likelihood of failure.
+2. Run independent jobs in parallel.
+3. Gate on reliable checks.
+4. Deploy to a test environment.
+5. Verify after release.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Fast feedback first | Fail in minutes, not hours |
+| 2 | A flaky gate teaches people to ignore gates | Repair or remove it |
+| 3 | Every stage needs an owner | Or nobody repairs it |
+
+### In detail
 
 ```mermaid
 flowchart TD
@@ -126,15 +157,33 @@ Principles:
 5. **Pipeline as code**, reviewed like code.
 6. **Every gate needs an owner and a reason.** A check nobody acts on should not block.
 
+### Say it in an interview
+
+"I design for the developer's waiting time: cheap checks first, parallel where possible, and only trusted checks block."
+
 ## GitHub Actions example
 
 **What it is.** GitHub's built-in runner for pipelines, described in YAML files under `.github/workflows/`.
 
 **How it works.** An **event** (a pull request) starts a **workflow**. It contains **jobs**, each on a fresh machine called a runner. A job contains **steps** that run in order. Jobs run in parallel unless one `needs` another.
 
-**Rules.** Nothing survives between jobs unless you upload it or cache it.
+### Step by step
 
-### Going further
+1. An event triggers the workflow.
+2. Each job gets a runner.
+3. Steps check out, install, test.
+4. Artifacts and reports are uploaded, also on failure.
+5. Required checks decide whether the pull request can merge.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Jobs do not share a disk | Pass artifacts explicitly |
+| 2 | Set timeouts | A hung job costs money |
+| 3 | Upload evidence with `if: always()` | Failed runs matter most |
+
+### In detail
 
 ```yaml
 name: e2e
@@ -184,17 +233,38 @@ Explain each choice: `fail-fast: false` shows all failures. `concurrency` cancel
 
 Other systems use the same ideas: GitLab has stages, `needs` and `rules`; Jenkins has a `Jenkinsfile`, agents and shared libraries, and more maintenance.
 
+### Say it in an interview
+
+"I keep workflows small, use a matrix for shards, cache dependencies and always keep traces from failures."
+
 ## Caching
 
 **What it is.** Keeping the result of slow work to reuse it next time.
 
 **How it works.** A **key** is built from whatever decides the result, for example a hash of the lock file. Same key: restore. New key: build again and save.
 
-**Rules.** A key that misses an input gives you old results that look fresh. A cache must be safe to delete.
+### Step by step
 
-### Going further
+1. Compute the key from inputs.
+2. Look for a match.
+3. Restore or build.
+4. Save on success.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | All inputs belong in the key | Stale output otherwise |
+| 2 | A cache is optional | The build must work without it |
+| 3 | Untrusted jobs must not write shared caches | Cache poisoning |
+
+### In detail
 
 Key the cache by what defines the content: OS plus the lock file hash. Cache downloads and build outputs. A wrong key gives stale results, which is worse than slow. Artifacts are different: they are *outputs you keep*; a cache is only a speed-up.
+
+### Say it in an interview
+
+"A cache is safe when the key covers every input and losing it only costs time."
 
 ## Test selection
 
@@ -202,9 +272,22 @@ Key the cache by what defines the content: OS plus the lock file hash. Cache dow
 
 **How it works.** A map from changed files to tests, built from dependencies or coverage history.
 
-**Rules.** Selection is a bet. Run everything on a schedule or before release, and measure what selection missed.
+### Step by step
 
-### Going further
+1. Map tests to the code they depend on.
+2. Find changed files.
+3. Run the affected tests and a fixed core set.
+4. Run everything regularly.
+5. Track escapes and improve the map.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Selection trades certainty for speed | Say what you accept |
+| 2 | Config and data changes are hard to map | Run all for them |
+
+### In detail
 
 | Change | First tests to run | Why |
 |---|---|---|
@@ -218,6 +301,10 @@ Use the dependency graph (Nx, Turborepo, Bazel) to run what a change can affect.
 
 **Merge queue:** two pull requests can each be green and break together. A queue tests each change on top of those ahead of it before merging.
 
+### Say it in an interview
+
+"I select by dependency on pull requests and run the full suite on main, and I measure misses."
+
 ## Release strategies
 
 **What it is.** Ways to put a new version in front of users while limiting damage.
@@ -229,9 +316,23 @@ Use the dependency graph (Nx, Turborepo, Bazel) to run what a change can affect.
 | Canary | send a small share first, compare, then grow | needs good measurements |
 | Feature flag | ship code off, turn it on later | flags must be removed |
 
-**Rules.** Know how to go back before you go forward. Old and new code must both work with the database.
+### Step by step
 
-### Going further
+1. Deploy the new version next to the old.
+2. Send it limited traffic or enable a flag.
+3. Compare errors, latency and business measures.
+4. Increase, or roll back.
+5. Clean up the old version and flag.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Decide abort limits before starting | Not during the stress |
+| 2 | Separate deploy from release | Flags turn code on without shipping |
+| 3 | Data changes are harder to undo | Keep them backward compatible |
+
+### In detail
 
 ```mermaid
 flowchart TD
@@ -259,17 +360,37 @@ Rolling back code is easy; rolling back data is not. Make database changes compa
 
 Test flags in the states that will exist in production: on, off and the default when the flag service fails. Do not try all combinations. Give each flag an owner and an end date.
 
+### Say it in an interview
+
+"I choose by blast radius and how fast we can detect a problem and go back."
+
 ## DORA measures
 
 **What it is.** A widely used set of measures of how well a team delivers.
 
 **How it works.** The four classic ones: how often you deploy, how long a change takes to reach production, how often a change causes a failure, and how long recovery takes.
 
-**Rules.** Use them to find bottlenecks in a team's system, not to rank people.
+### Step by step
 
-### Going further
+1. Collect from the delivery system, not by hand.
+2. Look at speed and stability together.
+3. Find the slowest step.
+4. Change one thing and compare.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Never a target for individuals | It will be gamed |
+| 2 | Speed without stability is not success | Read them as a set |
+
+### In detail
 
 Deployment frequency, lead time for changes, change failure rate, time to restore service. Two for speed, two for stability. Good teams improve both. Use them for a system, never to compare people.
+
+### Say it in an interview
+
+"They tell me where flow is stuck; they do not tell me who is good."
 
 ## Pipeline security
 
@@ -277,13 +398,33 @@ Deployment frequency, lead time for changes, change failure rate, time to restor
 
 **How it works.** Give each job the least rights it needs, use short-lived credentials, pin third-party actions, and do not give secrets to code from untrusted forks.
 
-### Going further
+### Step by step
+
+1. List what the pipeline can access.
+2. Reduce permissions per job.
+3. Use short-lived identity instead of stored keys.
+4. Pin and scan dependencies and actions.
+5. Require review for workflow changes.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Code from a fork is untrusted | No secrets for it |
+| 2 | Logs are readable | Mask and avoid printing secrets |
+| 3 | A compromised action runs with your rights | Pin to a commit |
+
+### In detail
 
 - Prefer short-lived cloud credentials through **OIDC** over stored keys.
 - Never expose secrets to pull requests from forks. `pull_request_target` runs with repository privileges, so do not run untrusted code there.
 - Least-privilege tokens, protected branches, required reviews.
 - Scan for secrets, vulnerable dependencies and image problems. Create an SBOM (list of components) and sign artifacts.
 - If a secret leaks: **rotate first**, then clean history, then check for use.
+
+### Say it in an interview
+
+"The pipeline is production access, so I treat changes to it like production changes."
 
 ## Git
 
@@ -301,9 +442,29 @@ gitGraph
 
 **How it works.** **Merge** joins two lines and keeps history. **Rebase** replays your commits on a new base and makes new commits.
 
-**Rules.** Do not rewrite history that others already use. `git revert` undoes safely by adding a commit. `git bisect` finds the commit that broke something by halving.
+### Step by step
 
-### Going further
+1. Edit files.
+2. Stage what belongs together.
+3. Commit with a reason.
+4. Fetch and integrate others' work.
+5. Push and open a pull request.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Commits are snapshots with parents | History is a graph |
+| 2 | Branches are cheap pointers | Keep them short-lived |
+| 3 | Force push can destroy others' work | Only on your own branch |
+
+### Common mistakes
+
+| Mistake | Do this instead |
+|---|---|
+| Fixing a shared mistake with reset | Use `git revert` |
+
+### In detail
 
 ```mermaid
 gitGraph
@@ -352,6 +513,10 @@ git bisect reset
 **Reverting a merge has a trap.** After you revert a merged branch and later merge the repaired branch again, Git thinks the old commits are already included, and brings only the new ones. You must first revert the revert.
 
 **A lost commit, recovered:** you ran `git reset --hard HEAD~3` by mistake. `git reflog` lists where HEAD was. Then `git reset --hard HEAD@{1}`. Work that was never committed or staged cannot be recovered this way.
+
+### Say it in an interview
+
+"I use short branches, small commits, revert for shared history and bisect to locate a regression."
 
 ## In depth: a 35-minute pipeline, measured and repaired
 
