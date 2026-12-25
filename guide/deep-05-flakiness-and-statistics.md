@@ -52,6 +52,19 @@ P(clean run) = (1 − p)ⁿ for n independent tests with false failure rate p.
 
 **Backwards:** you want 99% clean runs with 1,000 tests. Then p ≈ 0.01 / 1000 = 0.001%, one false failure in 100,000 executions. This shows why fixing tests one by one is not enough, and why *fewer* blocking tests help so much.
 
+### Picture it
+
+A string of a thousand old party lights in series: each bulb is very reliable, and the string is still dark most evenings.
+
+### Common mistakes
+
+- Judging one test's rate alone and ignoring how many there are.
+- Treating failures as independent when one broken environment fails fifty at once.
+
+### In testing work
+
+This is the argument for a small blocking set: every test added to the gate spends some of the team's trust in a red build.
+
 ### Say it in an interview
 
 "For 95% green builds with 1,000 tests each needs about 99.995%."
@@ -91,6 +104,15 @@ To choose a run count, pick the old failure rate you want to rule out and a thre
 
 To get evidence faster, find a repeatable condition that makes the same failure more frequent. If slowing the CPU raises the old rate to 40%, six independent clean runs under the same stress have probability 0.6⁶ ≈ 4.7% if the old rate still holds. This is evidence for that condition. Follow it with a check under normal conditions.
 
+### Common mistakes
+
+- "I ran it ten times and it passed."
+- Repeating under easier conditions than the ones where it failed, such as alone on a fast laptop.
+
+### In testing work
+
+In Playwright, `--repeat-each=150 --retries=0` with the CI worker count is one direct way to collect this evidence.
+
 ### Say it in an interview
 
 "Fifty green runs do not prove a 2% flake is gone."
@@ -129,6 +151,15 @@ Let a real product bug appear in 5% of the runs.
 - One retry: both must fail: 0.05² = 0.25% of builds are red. You see it 20 times less often.
 
 So retries hide *rare real bugs* as efficiently as noise. This is the argument for recording each pass-on-retry as a separate signal.
+
+### Common mistakes
+
+- Reporting only the final status.
+- Retries at three layers at once: action, test and pipeline job.
+
+### In testing work
+
+Keep the trace of the failed first attempt. It is the evidence you would otherwise have to reproduce.
 
 ### Say it in an interview
 
@@ -180,9 +211,18 @@ flowchart LR
   classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
 ```
 
+### Common mistakes
+
+- Comparing runs from different commits or environments and calling it flaky.
+- Quarantining automatically with no owner or date to bring the test back.
+
 ### Say it in an interview
 
 "I rank by blocked builds, not only by rate."
+
+Then they usually push:
+
+- **"What data do you need?"** Test name, result of each attempt, commit, environment, duration and time. Without the commit you cannot tell flaky from broken.
 
 ## Grouping failures
 
@@ -207,6 +247,15 @@ flowchart LR
 ### In detail
 
 500 red tests are often 3 causes. Normalize the message (replace ids, numbers, times and addresses), add the top frames of the stack, and hash it: a **fingerprint**. Show groups, not tests. It is a simple rule that beats an AI model on cost, so use it first.
+
+### Common mistakes
+
+- Removing so much that all timeouts become one group.
+- Trusting the group without opening one example from it.
+
+### In testing work
+
+Test the grouping code itself with pairs that must merge and pairs that must stay apart.
 
 ### Say it in an interview
 
@@ -243,6 +292,11 @@ flowchart LR
 7. **Prevent.** Search for the same pattern in other forms: 4 more found. Add a rule to the form component.
 
 Tell a story like this in interviews. It shows method, statistics, user focus and scale.
+
+### Common mistakes
+
+- Fixing the test to wait longer, which would have hidden a real loss of user data.
+- Changing three things at once.
 
 ### Say it in an interview
 
@@ -292,9 +346,22 @@ Work 60 min, setup 3 min:
 
 From 10 to 30 you save 4 minutes and pay 67% more. Is it worth it? Developer time says perhaps yes at 200 runs a day *if* people really wait. Then show that shortening the setup to 1 minute at 10 shards gives 7 minutes for 70: better than most sharding.
 
+### A second example
+
+One file takes 12 minutes and everything else takes 24. With four machines the average is 9 minutes, but the run still takes at least 12. Split the file first.
+
+### Common mistakes
+
+- Splitting by number of tests instead of by time.
+- Shards that share data and fail only in parallel.
+
 ### Say it in an interview
 
 "More shards stop helping when setup and the longest test dominate."
+
+Then they usually push:
+
+- **"Fixed assignment or a queue?"** A queue adapts to slow machines and new tests. Fixed shards are simpler and easier to rerun. Start fixed with fresh timings.
 
 ## Ladders
 

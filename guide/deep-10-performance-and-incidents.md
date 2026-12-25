@@ -53,6 +53,14 @@ xychart-beta
 
 From 50% to 70% you pay 13 ms. From 90% to 95% you pay 100 ms. That is why people plan for 60-70% at peak, and why a system that was fine at 85% dies with 10% more traffic. Real systems have several workers and different traffic, so the numbers differ, but the *shape* stays.
 
+### Picture it
+
+A single till in a shop: at half busy you barely wait, and when customers arrive almost as fast as they are served the queue never clears.
+
+### Common mistakes
+
+- Reading low average CPU as spare capacity when a pool is the limit.
+
 ### Say it in an interview
 
 "The queue, not the work, makes the request slow."
@@ -90,6 +98,11 @@ Read it aloud: "Up to 200 it is flat. At 300 p99 jumps while p50 is stable, so s
 
 This is the difference between reporting a number and engineering.
 
+### Common mistakes
+
+- Looking at averages only.
+- Not checking that the planned load was really sent.
+
 ### Say it in an interview
 
 "Throughput stopped rising while latency climbed, so we hit a limit here."
@@ -124,6 +137,11 @@ Version A: p95 210 ms. Version B: 225 ms. Is B slower?
 4. Report: "B is 5-9% slower at p95 in 10 paired runs", not "7.1%".
 
 In CI, a gate at 10% with noise of 8% will cry wolf. Reduce the noise first (dedicated machine, more runs, count instructions or queries instead of time), then set the limit.
+
+### Common mistakes
+
+- Running all of A in the morning and all of B at night.
+- Deciding on the threshold after seeing the result.
 
 ### Say it in an interview
 
@@ -162,9 +180,21 @@ A closed test sends one request, waits, sends the next: 100 per second at 10 ms.
 
 An open model, with latency measured from the *planned* start, shows the truth.
 
+### Picture it
+
+A surveyor who counts waiting customers only between their own visits to the counter, and leaves the queue out.
+
+### Common mistakes
+
+- Reporting percentiles from a closed test as what users would see.
+
 ### Say it in an interview
 
 "A two second stall at 100 per second affects 200 requests, not one."
+
+Then they usually push:
+
+- **"How do you avoid it?"** Use an arrival-rate model, such as k6 arrival-rate executors, and watch for dropped iterations, which mean the generator could not keep up.
 
 ## SLOs: burn rate
 
@@ -196,6 +226,11 @@ SLO 99.9% over 30 days: budget 0.1%.
 The long window makes sure that it matters. The short one makes sure that it is *still happening*, so the alert ends soon after the repair.
 
 **Choosing the SLI:** measure as near to the user as possible. A load balancer that counts HTTP 200 thinks "200 with an error page" is a success. Better: the share of checkouts completed.
+
+### Common mistakes
+
+- Alerting on every error spike.
+- An SLI measured so far from the user that failures do not show.
 
 ### Say it in an interview
 
@@ -241,6 +276,11 @@ A **steady-state hypothesis** says what customer behavior should remain acceptab
 
 Slow is worse than dead: a dead dependency answers "no" immediately; a slow one holds your connections until you are down too. *Test slowness first.*
 
+### Common mistakes
+
+- Injecting failure with no stop rule or no one watching.
+- Starting in production before staging.
+
 ### Say it in an interview
 
 "I expected no user errors when one instance died; I measure whether that held."
@@ -285,6 +325,11 @@ flowchart TD
 
 **Good action items** change the system: "automatic switch when provider errors exceed 5% for 1 minute, owner Kim, by 14 March". **Bad:** "be more careful".
 
+### Common mistakes
+
+- Debugging for half an hour before rolling back.
+- Silence, so people ask the person who is fixing it.
+
 ### Say it in an interview
 
 "I say what we know, what we do not and when the next update comes."
@@ -320,6 +365,11 @@ flowchart LR
 ```
 
 User harm = how often × how many × how long. Prevention lowers the first. Canaries lower the second. Detection and rollback lower the third, and are often the cheapest improvement. An SDET who works on all three thinks like staff.
+
+### Common mistakes
+
+- Adding only an end-to-end test for something that needs an alert.
+- Action items with no owner or date.
 
 ### Say it in an interview
 
