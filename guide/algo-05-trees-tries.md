@@ -244,7 +244,7 @@ function height(n: Node | null): number {
 
 Drop negative branches with `Math.max(0, …)`. Start "best" at −∞, for trees with only negative values.
 
-### A worked example
+### A second example
 
 For the path sum question on `-10` with children `9` and `20` (which has `15` and `7`):
 

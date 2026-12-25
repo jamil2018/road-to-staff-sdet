@@ -96,9 +96,35 @@ One template, four variants:
 
 **Cost:** subsets 2ⁿ × n, permutations n! × n, parentheses: Catalan number, about 4ⁿ / n^1.5. If only the *count* is asked, think of dynamic programming first.
 
+### A worked example
+
+Subsets of `[1, 2]`:
+
+| chosen | Action |
+|---|---|
+| `[1]` | took 1 |
+| `[1, 2]` | took 2, record |
+| `[1]` | undo 2, skip it, record |
+| `[]` | undo 1 |
+| `[2]` | took 2, record |
+| `[]` | skip 2, record |
+
+### Common mistakes
+
+- Saving `chosen` itself instead of a copy, so every result ends empty.
+- Forgetting to undo.
+
+### In testing work
+
+It generates all combinations of options. With many options that explodes, so test pairs of values instead of every combination (pairwise testing).
+
 ### Say it in an interview
 
 "I will draw the first two levels of the decision tree."
+
+Then they usually push:
+
+- **"Can you cut work?"** Stop a branch as soon as it cannot succeed, for example when the sum already passes the target.
 
 ## Greedy
 
@@ -137,6 +163,26 @@ Meetings `[1,4] [2,3] [3,5]`: take the one that *ends* first, `[2,3]`, then `[3,
 **Fewest jumps**, `2 3 1 1 4`: from 0 you reach 1-2. From these the farthest is 4. So 2 jumps. `end` closes the current jump, `far` prepares the next one.
 
 In the interview: say the greedy idea, *try to break it* with a small case, then give the exchange argument in one or two sentences. If you find a counterexample, you have saved yourself; say that too.
+
+### In code
+
+```ts
+function mostMeetings(m: [number, number][]): number {
+  let count = 0, free = -Infinity;
+  for (const [start, end] of [...m].sort((a, b) => a[1] - b[1]))
+    if (start >= free) { count++; free = end; }
+  return count;
+}
+```
+
+### Common mistakes
+
+- Sorting by start or by length without testing the rule.
+- Not asking whether meetings that touch count as overlapping.
+
+### In testing work
+
+The touching case (`[1,2]` and `[2,3]`) is a boundary test. A brute force over all subsets of a small list is a good judge of any greedy rule.
 
 ### Say it in an interview
 
@@ -185,6 +231,19 @@ In the interview: say the greedy idea, *try to break it* with a small case, then
 
 In JavaScript, bit operations use **signed 32-bit** numbers: `1 << 31` is negative. Use `>>> 0` for unsigned, or `BigInt`.
 
+### A worked example
+
+Permissions read = 1, write = 2, run = 4. A user with 5 (`101`) can read and run. `5 & 2` is 0, so no write. `5 | 2` gives 7.
+
+### Common mistakes
+
+- `x & mask == 0` compares first, because `==` binds tighter. Write `(x & mask) === 0`.
+- Using bit tricks where a `Set` is clearer and fast enough.
+
+### In testing work
+
+Feature flags and permissions packed into one number need tests for each bit alone, all off, all on, and that changing one leaves the others.
+
 ### Say it in an interview
 
 "A mask of n bits can represent which of n items are used."
@@ -222,6 +281,15 @@ const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
 - **Shuffle fairly (Fisher-Yates):** for i from the end, swap with a random j in 0..i. Sorting by random numbers in the comparison is *not* fair.
 - **Random line of an endless stream (reservoir):** replace the kept one with the i-th with probability 1/i. In the end each has 1/n.
 - **Overflow:** JavaScript has none for small integers, but loses exactness above 2⁵³. In Java or C++, `(low + high) / 2` can overflow. Mention it.
+
+### Common mistakes
+
+- Multiplying large numbers before taking the remainder and losing exactness.
+- A negative remainder: `-1 % 5` is `-1` in JavaScript.
+
+### In testing work
+
+Money in floating point is the classic bug: `0.1 + 0.2 !== 0.3`. Store cents as whole numbers, and test rounding at half a cent.
 
 ### Say it in an interview
 
@@ -372,6 +440,16 @@ async function mapLimit<T, R>(items: T[], k: number, fn: (x: T) => Promise<R>) {
 Some companies replace a problem with one of these. You have practiced most of them:
 
 `promiseAll`, `mapLimit`, `retry`, `debounce`, `EventBus`, `TokenBucket`, `Mutex`. Others: throttle, memoize with expiry, async queue with priorities, flatten a nested array, `Promise.any`, a virtual DOM difference.
+
+### Common mistakes
+
+- `await` inside a loop, which runs one at a time.
+- `items.map(fn)` with no limit, which starts everything at once.
+- One failure rejecting early while other work carries on unnoticed.
+
+### In testing work
+
+This is how you create test data fast without flooding the server. Test that no more than `k` run at once, that order is kept, and what happens on a failure.
 
 ### Say it in an interview
 

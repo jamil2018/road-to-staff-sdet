@@ -85,6 +85,28 @@ flowchart TD
 
 In an interview, stopping at step 2 is acceptable if you name steps 3 and 4. Correct first, then small.
 
+### A worked example
+
+Without a memo, `ways(5)` computes `ways(3)` twice and `ways(2)` three times. With it:
+
+| Call | Stored | Value |
+|---|---|---|
+| ways(1), ways(0) | base | 1 |
+| ways(2) | yes | 2 |
+| ways(3) | yes | 3 |
+| ways(4) | yes | 5 |
+| ways(5) | yes | 8 |
+
+### Common mistakes
+
+- A key that leaves out part of the state.
+- Testing `if (memo[n])`, which treats a stored 0 as missing. Use `has`.
+- A memo shared between two different inputs.
+
+### In testing work
+
+The last two are ordinary caching bugs. Test a cache with a result of zero or empty, and with two different inputs one after the other.
+
 ### Say it in an interview
 
 "I will start with memoised recursion because it follows the definition."
@@ -136,6 +158,25 @@ flowchart TD
 
 If the recurrence does not work, the state is missing something. Add it: a day, a remaining amount, "am I holding a stock?".
 
+### In code
+
+```ts
+function rob(a: number[]): number {
+  let skip = 0, take = 0;                 // best two houses back, best one house back
+  for (const value of a) [skip, take] = [take, Math.max(take, skip + value)];
+  return take;
+}
+```
+
+### Common mistakes
+
+- A state that is vague, such as "dp is the answer so far".
+- Base cases found by trial and error instead of from the meaning of the state.
+
+### In testing work
+
+Each question gives test cases: the base cases are your empty and one-item tests, and a small table worked by hand is your expected result.
+
 ### Say it in an interview
 
 "Let me define the state in words first."
@@ -182,9 +223,22 @@ If the recurrence does not work, the state is missing something. Add it: a day, 
 | Subset | bitmask of used ones | Traveling salesman, n ≤ 20 |
 | Tree | node, taken or not | Robber on a tree |
 
+### Common mistakes
+
+- Forcing a problem into a family because of one word in the statement.
+- Choosing a table of two dimensions when one is enough, or the reverse.
+
+### In testing work
+
+The two-string family is behind text diffs, which you read in every failed snapshot assertion.
+
 ### Say it in an interview
 
 "Two strings suggests a table over both prefixes."
+
+Then they usually push:
+
+- **"How did you recognise it?"** Name the shape of the input and what one cell means.
 
 ## Two strings: longest common subsequence
 
@@ -238,6 +292,27 @@ To get the *text*, walk back from the corner: where letters were equal, you took
 
 Draw this table in the interview. Two minutes of drawing save ten of debugging.
 
+### In code
+
+```ts
+function lcs(a: string, b: string): number {
+  const dp = Array.from({ length: a.length + 1 }, () => new Array(b.length + 1).fill(0));
+  for (let i = 1; i <= a.length; i++)
+    for (let j = 1; j <= b.length; j++)
+      dp[i][j] = a[i - 1] === b[j - 1] ? dp[i - 1][j - 1] + 1 : Math.max(dp[i - 1][j], dp[i][j - 1]);
+  return dp[a.length][b.length];
+}
+```
+
+### Common mistakes
+
+- Mixing table index `i` with string index `i − 1`.
+- Creating the rows with `fill([])`, which shares one row.
+
+### In testing work
+
+Cases: either string empty, identical strings, nothing in common, and one inside the other. The answer can never exceed the shorter length, which is a property you can check on random input.
+
 ### Say it in an interview
 
 "The empty row is the base case."
@@ -279,6 +354,26 @@ upward:   3? 0 yes → {0, 3}.  6? 3 yes → {0, 3, 6}     3 was used twice
 **Count combinations or orders?** Coins outside, amounts inside: 1+2 and 2+1 count once. Amounts outside, coins inside: both count. A popular trap.
 
 **"Pseudo-polynomial":** O(n × S) depends on the *value* of S, not on its length. With S = 10¹² it is useless. For few items, split them in halves (meet in the middle): 2^(n/2).
+
+### In code
+
+```ts
+function canReach(items: number[], target: number): boolean {
+  const can = [true, ...new Array(target).fill(false)];
+  for (const v of items)
+    for (let s = target; s >= v; s--) can[s] ||= can[s - v];   // downwards: each item once
+  return can[target];
+}
+```
+
+### Common mistakes
+
+- The wrong direction, which passes many tests. `items = [2]`, `target = 4` catches it.
+- Ignoring negative values, which this table cannot index.
+
+### In testing work
+
+Choosing which tests fit into a ten-minute gate, to cover the most risk, is this problem. A simple greedy pick by value per minute is often good enough, and worth saying.
 
 ### Say it in an interview
 
@@ -328,6 +423,32 @@ For `[3, 5, 1, 2, 6]` the tails go: `[3]`, `[3,5]`, `[1,5]`, `[1,2]`, `[1,2,6]`.
 
 **Nested envelopes:** sort by width rising, and for equal width by height *falling*, then do this on the heights.
 
+### In code
+
+```ts
+function rising(a: number[]): number {
+  const tails: number[] = [];
+  for (const x of a) {
+    let low = 0, high = tails.length;
+    while (low < high) {
+      const mid = (low + high) >> 1;
+      if (tails[mid] >= x) high = mid; else low = mid + 1;
+    }
+    tails[low] = x;
+  }
+  return tails.length;
+}
+```
+
+### Common mistakes
+
+- Returning `tails` as the subsequence.
+- `>` instead of `>=`, which allows equal values.
+
+### In testing work
+
+Compare with the simple O(n²) version on short random arrays with many repeated values, where the two comparisons differ.
+
 ### Say it in an interview
 
 "A smaller tail leaves more room for later values."
@@ -362,6 +483,19 @@ The natural question "which one first?" leaves pieces that depend on each other.
 `best[l][r] = max over last k: best[l][k] + best[k][r] + v[l]·v[k]·v[r]`, with borders that stay. O(n³). Fill by growing length.
 
 "Turn the question around: what happened last?" helps in many hard problems.
+
+### A worked example
+
+Balloons `[3, 1, 5]`, padded to `1 3 1 5 1`. If 5 is popped last, its neighbours at that moment are the padding: `1 × 5 × 1 = 5`, plus the best for `3 1` on its left, worked out separately.
+
+### Common mistakes
+
+- Looping by left index instead of by length, so smaller stretches are not ready.
+- Forgetting the padding.
+
+### In testing work
+
+It is rare in interviews for test roles. The useful habit is the question "what happens last?", which also helps to design teardown: what must still exist when the final step runs.
 
 ### Say it in an interview
 
@@ -417,6 +551,28 @@ Each arrow becomes one term:
 
 Draw the states and the code writes itself. This works for all stock variants: with a fee, with at most k trades.
 
+### In code
+
+```ts
+function profit(prices: number[]): number {
+  let free = 0, holding = -Infinity, sold = -Infinity;
+  for (const p of prices)
+    [free, holding, sold] = [Math.max(free, sold), Math.max(holding, free - p), holding + p];
+  return Math.max(free, sold);
+}
+```
+
+The array on the right is built from yesterday's values before any of them changes.
+
+### Common mistakes
+
+- Updating one variable and then using the new value for the next.
+- Ending in the holding state.
+
+### In testing work
+
+State machines are directly testable: one test per arrow, plus one for each move that must be impossible, such as buying during the pause.
+
 ### Say it in an interview
 
 "Holding, just sold and free are enough to describe any day."
@@ -455,6 +611,15 @@ Writing down answers on a notepad so you never work the same sum twice.
 | Saving memory | Hardly possible | Keep only the last row |
 
 In the interview: find it top-down, and *offer* bottom-up.
+
+### Common mistakes
+
+- Saying "DP" without being able to name a repeated subproblem.
+- Using it where greedy or a plain loop is enough.
+
+### In testing work
+
+Say the state and the transition before code, and check the first three cells by hand. That is your expected value, decided before running anything.
 
 ### Say it in an interview
 
