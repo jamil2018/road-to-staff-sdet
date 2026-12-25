@@ -146,8 +146,6 @@ Presenting this development is better than writing version 3 from memory.
 
 ### A worked example
 
-<!-- sim: sliding-window -->
-
 ### Step by step
 
 1. Add the right item to the state.
