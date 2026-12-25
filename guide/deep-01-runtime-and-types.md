@@ -114,6 +114,10 @@ Output: `1 3 6 2 4 5`.
 
 **How it works.** Each pattern below breaks one of these rules: every promise has someone waiting for it, work that may be abandoned can be cancelled, shared state is protected across an `await`, and a fast producer is slowed to the speed of the consumer.
 
+### Picture it
+
+A waiter who takes orders and never checks the kitchen: most days fine, until one dish burns and nobody notices.
+
 ### Step by step
 
 1. Find every promise.

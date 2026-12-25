@@ -138,6 +138,10 @@ So retries hide *rare real bugs* as efficiently as noise. This is the argument f
 
 **What it is.** Finding tests whose result changes while the code does not.
 
+### A worked example
+
+Commit `4f2a` ran `checkout` five times: pass, pass, fail, pass, pass. Same code, two results: flaky, at 1 in 5 on a very small sample.
+
 ### Step by step
 
 1. Collect results with commit and environment.
@@ -183,6 +187,10 @@ flowchart LR
 ## Grouping failures
 
 **What it is.** Putting failures with the same cause together, by removing changing parts (ids, times) from the message and stack.
+
+### A worked example
+
+`Timeout: order 5531 at 12:03` and `Timeout: order 9102 at 14:40` become `Timeout: order <id> at <time>`, one group with two hits.
 
 ### Step by step
 

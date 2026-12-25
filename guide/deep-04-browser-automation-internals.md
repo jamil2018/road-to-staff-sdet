@@ -117,6 +117,14 @@ Three things to take from this:
 
 **How it works.** Between the two, a button is visible but does nothing. A fast test clicks it and nothing happens.
 
+### A worked example
+
+| Time | Screen | Behaviour |
+|---|---|---|
+| 0.3 s | "Buy" button visible | no handler yet |
+| 0.4 s | test clicks | nothing happens |
+| 1.2 s | scripts attach | a click would work now |
+
 ### Step by step
 
 1. HTML appears.
@@ -223,6 +231,15 @@ After the release, you must give the late response the chance to do damage befor
 
 **How it works.** A fake clock changes what `Date` and timers report, so a 15-minute expiry takes no time. It does not change the server's clock.
 
+### A worked example
+
+```ts
+await page.clock.install();
+await page.goto('/session');
+await page.clock.fastForward('15:00');
+await expect(page.getByText('Session expired')).toBeVisible();
+```
+
 ### Step by step
 
 1. Install the fake clock before the page loads.
@@ -262,6 +279,10 @@ It controls time in the *page* only. The server has its own clock. Mixing a fake
 
 **What it is.** A new context has clean cookies and storage.
 
+### Picture it
+
+A fresh browser window in a shared house: your cookies are new, the fridge is not.
+
 ### Step by step
 
 1. List shared things.
@@ -293,6 +314,16 @@ So "each test has a new context" does not mean that tests are independent.
 **What it is.** A **worker** is a process that runs tests in parallel with others.
 
 **How it works.** More workers help until CPU, memory or the system under test is full; then tests slow down and time out.
+
+### A worked example
+
+| Workers | Run time | Failures |
+|---|---|---|
+| 2 | 20 min | 0 |
+| 4 | 11 min | 0 |
+| 8 | 10 min | 6 timeouts |
+
+Choose 4. The numbers illustrate the shape; measure yours.
 
 ### Step by step
 
@@ -355,6 +386,10 @@ Past this point each test gets slower, timeouts appear at random, and people bla
 ## Appium: where flakiness really comes from
 
 **What it is.** Mobile automation adds more layers, each with its own delay: server, driver, device, app.
+
+### A worked example
+
+"Element not found" can mean the app is still starting, the keyboard covers it, the server lost the session or a system dialog is on top. The log and a screenshot tell which.
 
 ### Step by step
 

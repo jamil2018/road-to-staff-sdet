@@ -25,6 +25,10 @@ Ask which team can try the smallest integration and what success looks like. Mea
 
 **The basics.** Clarify the goal, find out who is affected and what they want, gather evidence, choose a small first step, say how you will measure it and when you would change course.
 
+### A worked example
+
+"The director wants one framework for three teams." Weak: "I'd pick Playwright and migrate." Strong: "What problem should disappear? If it is that reports cannot be compared, I would standardise result format first, pilot with one team in two weeks, and revisit migration with that evidence."
+
 ### Step by step
 
 1. Clarify the goal.

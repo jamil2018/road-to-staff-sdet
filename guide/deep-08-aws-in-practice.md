@@ -226,6 +226,10 @@ Batches take 30-90 seconds. 400 messages arrive at once. 40 workers.
 
 **What it is.** A function that runs when an event arrives, for a limited time, with nothing kept for certain between runs.
 
+### Picture it
+
+A night-bell porter: asleep until it rings, slower to answer the first time, and remembers nothing you should rely on.
+
 ### Step by step
 
 1. Event arrives.
@@ -254,6 +258,10 @@ Batches take 30-90 seconds. 400 messages arrive at once. 40 workers.
 ## DynamoDB in five sentences
 
 **What it is.** A database that finds items by key. You design the keys from the questions you will ask.
+
+### A worked example
+
+Question: "all results of run 8812". Partition key `run#8812`, sort key the test name. "All runs of test X" is a different question and needs an index.
 
 ### Step by step
 
@@ -317,6 +325,10 @@ Test results table: partition key `run_id`, sort key `test_id#attempt`. A second
 
 **What it is.** Separate accounts as walls between production, test and teams, so a mistake stays inside one.
 
+### Picture it
+
+Watertight compartments in a ship: a leak in one does not sink the others.
+
 ### Step by step
 
 1. Separate by environment.
@@ -341,6 +353,10 @@ Separate accounts for production, staging, tests and sandbox. The account is the
 ## When one zone fails
 
 **What it is.** Keeping the service running when a data centre is lost, by having capacity and data in another.
+
+### A worked example
+
+Three zones with 4 tasks each, peak needs 9. Lose a zone and 8 remain: not enough. Running 15 (5 per zone) leaves 10.
 
 ### Step by step
 

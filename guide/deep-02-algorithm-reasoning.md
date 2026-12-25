@@ -27,6 +27,10 @@ Use the same method for a more complex algorithm. Write its maintained rule, che
 
 **How it works.** Write it, find what is computed again and again, and keep that in a structure.
 
+### A worked example
+
+Sums of ranges, asked a thousand times over a list of a million: adding each time is 10⁹ steps. Running totals cost 10⁶ once, then one subtraction per question.
+
 ### Step by step
 
 1. Write brute force.
@@ -65,6 +69,15 @@ flowchart TD
 
 **How it works.** Show the invariant is true at the start, stays true in each round, and gives the answer at the end. Also show the loop ends.
 
+### A worked example
+
+```ts
+let best = a[0];
+for (let i = 1; i < a.length; i++) if (a[i] > best) best = a[i];
+```
+
+Invariant: `best` is the largest of `a[0..i-1]`. True at the start, kept each round, and at the end it covers the whole list.
+
 ### Step by step
 
 1. State the invariant.
@@ -97,6 +110,10 @@ Saying this for 20 seconds removes doubt about off-by-one errors.
 ## Prefix sums
 
 **What it is.** Running totals, so that any stretch is a subtraction: `sum(i..j) = total[j+1] - total[i]`.
+
+### A worked example
+
+`[4, 1, 3]` gives `[0, 4, 5, 8]`. Items 1 to 2 sum to `8 − 4 = 4`.
 
 ### Step by step
 
@@ -140,6 +157,10 @@ Why not a sliding window? A window needs "growing makes the sum larger". Negativ
 **What it is.** A stack that only ever holds values in rising (or falling) order.
 
 **How it works.** A new larger value pops the smaller ones, and for each popped one it is the "next greater".
+
+### A worked example
+
+`[5, 3, 4]`: push 5, push 3; 4 is larger than 3, so 3's next greater is 4; push 4. 5 and 4 never found one.
 
 ### Step by step
 
@@ -189,6 +210,10 @@ It is O(n) although there is a `while` inside a `for`: each day is pushed once a
 **What it is.** Searching the range of possible answers instead of the data.
 
 **How it works.** It works when "is `x` enough?" goes from no to yes exactly once.
+
+### A worked example
+
+"Smallest number of runners that finishes in 10 minutes?" 1 is too few, 100 is enough, and more never hurts, so search between them.
 
 ### Step by step
 
@@ -243,6 +268,10 @@ O(n log S), where S is the total time. Signal words: "minimize the maximum" or "
 
 **How it works.** **Exchange argument:** take any best solution and show you can swap in the greedy choice without making it worse.
 
+### A worked example
+
+Coins 1, 3, 4 and amount 6 break greedy (three coins instead of two). One such case is enough to reject a rule.
+
 ### Step by step
 
 1. State the choice.
@@ -273,6 +302,10 @@ A greedy algorithm takes the best local step and never goes back. Prove it with 
 **What it is.** Recursion with stored answers. Chapter *Dynamic programming* has a step-through of coin change.
 
 <!-- sim: coin-change -->
+
+### Picture it
+
+Filling a form top to bottom, where every box only needs boxes above it.
 
 ### Step by step
 
@@ -311,6 +344,10 @@ O(mn) time. Only the previous row is needed, so memory can be O(min(m, n)).
 **What it is.** The cheapest route when steps have different, non-negative costs.
 
 **How it works.** The unfinished node with the smallest cost can never get cheaper, so it is safe to finish it.
+
+### A worked example
+
+Start 0; neighbours B 5 and C 2. C is cheapest and final. From C, B costs 2 + 1 = 3, better than 5.
 
 ### Step by step
 
@@ -354,6 +391,10 @@ It needs non-negative costs: a finished node must never get cheaper later. O(E l
 
 **What it is.** Groups that can be merged, with fast "same group?" questions.
 
+### A worked example
+
+Join 1-2 and 3-4: two groups. Join 2-3: the roots are linked and all four answer "same group".
+
 ### Step by step
 
 1. Find roots.
@@ -393,6 +434,15 @@ With path compression plus union by size, operations are practically constant.
 ## Testing your own algorithm
 
 **What it is.** Finding your own bug before the interviewer does: edge cases, a hand trace, and comparison with brute force on random inputs.
+
+### A worked example
+
+```ts
+for (let run = 0; run < 1000; run++) {
+  const a = randomArray(8);
+  assert.deepEqual(fast(a), bruteForce(a), JSON.stringify(a));
+}
+```
 
 ### Step by step
 

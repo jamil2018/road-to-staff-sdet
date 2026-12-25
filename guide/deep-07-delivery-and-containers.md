@@ -51,6 +51,10 @@ That is why frequent releases can be *safer*, and it is the answer to "won't dai
 
 **What it is.** Each blocking check adds waiting time and may block good changes by mistake (a false alarm). Compare that with what it catches.
 
+### A worked example
+
+A 12-minute gate on 40 changes a day is 8 hours of waiting daily. If it wrongly fails 5%, that is two reruns a day. What did it catch last month? Put the three numbers side by side.
+
 ### Step by step
 
 1. Measure its time.
@@ -92,6 +96,10 @@ flowchart LR
 ## Canary analysis that is honest
 
 **What it is.** Comparing a small group on the new version with a group on the old, at the same time.
+
+### A worked example
+
+Old version: 100 errors in 100,000. Canary: 2 errors in 1,000. The rate is double, yet with so few requests it could easily be chance. Wait for more traffic or accept the uncertainty aloud.
 
 ### Step by step
 
@@ -161,6 +169,10 @@ Old and new code run at the same time. Renaming `name` to `full_name`:
 
 **How it works.** **Namespaces** limit what it sees (processes, network, files). **cgroups** limit what it uses (CPU, memory).
 
+### Picture it
+
+A flat in a building: its own door and rooms (namespaces), a metered supply of power (cgroups), the same foundations as the neighbours (kernel).
+
 ### Step by step
 
 1. The runtime creates namespaces.
@@ -200,6 +212,10 @@ Consequences:
 
 **How it works.** When the budget is used up, it is paused until the next period. Tests see random slowness although the machine looks idle.
 
+### A worked example
+
+A limit of 1 CPU gives 100 ms of work per 100 ms period. A browser needing 4 cores for 50 ms (200 ms of work) is stopped halfway and continues in the next period, so the step takes about twice as long.
+
 ### Step by step
 
 1. Read throttling counters.
@@ -227,6 +243,10 @@ The average looks fine and the test times out. Check `nr_throttled` in the cgrou
 **What it is.** Pods are created, become ready, receive traffic and are asked to stop.
 
 **How it works.** On shutdown, a pod gets SIGTERM and a grace period. It should stop taking new work and finish what it has.
+
+### Picture it
+
+A shop closing: lock the door to new customers, serve those inside, then turn off the lights.
 
 ### Step by step
 
@@ -284,6 +304,13 @@ Removing endpoints and SIGTERM happen in parallel. If the app stops at once, som
 
 **What it is.** A method: look at state, then events, then logs, then get inside.
 
+### A worked example
+
+```bash
+kubectl describe pod shop-7c9   # Last State: Terminated, Reason: OOMKilled
+kubectl logs shop-7c9 --previous
+```
+
 ### Step by step
 
 1. Describe.
@@ -323,6 +350,12 @@ Start diagnosis from the lifecycle step where things first diverge. A **previous
 ## Supply chain
 
 **What it is.** Everything your build takes from others: packages, images, actions.
+
+### A worked example
+
+```yaml
+uses: actions/checkout@<full commit hash>   # cannot be moved, unlike a tag
+```
 
 ### Step by step
 

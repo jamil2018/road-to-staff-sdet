@@ -98,6 +98,10 @@ This is the difference between reporting a number and engineering.
 
 **What it is.** Two runs never give identical numbers. Repeat both versions and see whether the gap is larger than the normal spread.
 
+### A worked example
+
+Old p95 over five runs: 210, 230, 205, 225, 215. New: 220, 235, 210, 228, 218. The ranges overlap, so there is no evidence of a change.
+
 ### Step by step
 
 1. Repeat runs.
@@ -201,6 +205,10 @@ The long window makes sure that it matters. The short one makes sure that it is 
 
 **What it is.** A hypothesis, one injected failure, a stop rule and a result.
 
+### Picture it
+
+A fire drill: planned, limited, watched, and it shows which door sticks.
+
 ### Step by step
 
 1. Hypothesis.
@@ -284,6 +292,10 @@ flowchart TD
 ## Where does an SDET add the most here?
 
 **What it is.** Making problems visible early and making recovery checkable.
+
+### A worked example
+
+An incident was caused by an expired certificate. The SDET's addition: a daily check that alerts 14 days before expiry.
 
 ### Step by step
 

@@ -286,6 +286,10 @@ You did not say "no", and you did not say "fine". You **traded coverage for a sm
 
 **The basics.** Before release you catch problems while no user is harmed. In production you see real data and traffic. You need both.
 
+### A worked example
+
+A wrong button colour can be found in production and fixed. A double charge cannot be taken back quietly, so it is checked before release and also monitored.
+
 ### Step by step
 
 1. Ask whether it can be reproduced before release.
