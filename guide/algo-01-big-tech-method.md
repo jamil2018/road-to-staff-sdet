@@ -5,6 +5,18 @@
 
 Read chapter 3 first. It has the pattern map. This track goes deeper, one family at a time.
 
+## Start with a 30-second trace
+
+| Step | What you say for “find a repeated test ID” |
+|---|---|
+| Clarify | “Should I return the first repeated ID I encounter, or every repeated ID?” |
+| Show a simple solution | “On each ID, scan the earlier IDs to see whether it appeared.” |
+| Identify repeated work | “Each scan rereads IDs I already examined.” |
+| Improve | “Keep seen IDs in a set and look up each new ID.” |
+| Test the rule | “With `[A, B, A, B]`, the second A is the first repeat.” |
+
+**Brute force** is the direct method you can explain before optimizing. An **invariant** is a statement that stays true at an agreed point in each step. Before reading the next ID, the set contains exactly the IDs already visited. That is why a lookup gives the right answer. Explain this rule before coding. Then test empty input, all distinct IDs, and a duplicate close to the end.
+
 ## What the round looks like
 
 Companies differ and change their format, so ask your recruiter. Typical: 45 to 60 minutes, one or two medium problems or one hard, often in a plain editor without running code. For SDET roles some rounds add "now test it" or a practical task.
@@ -91,6 +103,14 @@ Always try: empty, one element, two elements, all equal, sorted, reversed, negat
 
 ## In depth: deriving complexity, with the working shown
 
+| Input size | Doubling-loop visits | Pair checks |
+|---|---|---|
+| 4 | 1, 2 | 6 |
+| 8 | 1, 2, 4 | 28 |
+| 16 | 1, 2, 4, 8 | 120 |
+
+Doubling the input adds one visit to the first loop. It roughly quadruples the work for all pairs as input grows. **Complexity** describes that growth. State what one unit of work is, then count those units. A call inside a loop may itself scan a list, so include its cost.
+
 **Example 1: a loop that doubles.**
 
 ```ts
@@ -127,6 +147,14 @@ level 3:  1 1 1 1 1 1 1 1      8 work     log₂ 8 = 3 merging levels × 8
 **Example 5: two inputs.** For lists of length a and b, say O(a + b) or O(a × b), not O(n). Interviewers notice.
 
 ## In depth: from stuck to solved, as a transcript
+
+| New day | Days waiting after processing | Answers just found |
+|---|---|---|
+| Day 0, 70° | 0 | None |
+| Day 1, 68° | 0, 1 | None |
+| Day 2, 75° | 2 | Day 1 waits one day, day 0 waits two |
+
+The **stack** holds indexes for days that still need an answer. At 75°, both waiting days can leave because this is their first warmer day. The total work is linear because each index goes onto the stack once and comes off at most once. Use indices to compute distance and a strict comparison if equal temperature does not count.
 
 *Problem: for each day, how many days until a warmer temperature?*
 

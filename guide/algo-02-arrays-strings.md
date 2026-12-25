@@ -16,6 +16,19 @@ flowchart TD
   classDef key fill:#fff3bf,stroke:#e67700,color:#111
 ```
 
+## Start with a line of five values
+
+| What the question asks for | Example on `[2, 4, 1, 7, 3]` |
+|---|---|
+| A contiguous part | `[4, 1, 7]` uses adjacent positions |
+| A subsequence | `[2, 1, 3]` skips positions while preserving order |
+| A range sum | Indexes 1 through 3 sum to 12 |
+| A pair | `2` and `7` can be far apart |
+
+A **window** is a contiguous range whose ends move. A **prefix sum** records how much you have seen before each position. Here the running totals with a leading zero are `[0, 2, 6, 7, 14, 17]`. For indexes 1 through 3 inclusive, take the total before index 4 and subtract the total before index 1. That is 14 − 2 = 12.
+
+Before choosing a pattern, ask whether positions must touch and whether moving an end changes the answer predictably. Adding a positive value always increases a window sum. Adding a negative can decrease it, so the usual “too large, shrink” rule for positive values can miss answers.
+
 ## Two pointers: why may you skip pairs?
 
 **maxArea.** Walls at both ends. Water = width × lower wall. Why move the *lower* wall?
@@ -131,30 +144,48 @@ The comment is the *invariant*. If you can say it, you can prove the code.
 
 ## In depth: minWindow, complete
 
+| Change to the window for target `AAB` | Missing total |
+|---|---|
+| Add A | 2 |
+| Add B | 1 |
+| Add A | 0 |
+| Remove either of those two A's | 1 |
+
+A **frequency map** counts letters instead of just recording which letters appear. The window `AB` contains both kinds of letter but still needs a second A. Once the missing count is zero, record the window and move its left edge until removing one more character would make it invalid. The right edge then continues to search for the next candidate.
+
 *The shortest part of `text` that contains all letters of `need`, including repeats.*
 
 ```ts
 function minWindow(text: string, need: string): string {
   if (need === '') return '';
+  // Use the same unit for the target and the text: Unicode code points.
+  const letters = Array.from(text);
+  const target = Array.from(need);
   const missing = new Map<string, number>();       // > 0: still needed, < 0: more than needed
-  for (const c of need) missing.set(c, (missing.get(c) ?? 0) + 1);
-  let open = need.length;                          // how many letters are still missing in total
-  let best = '';
+  for (const c of target) missing.set(c, (missing.get(c) ?? 0) + 1);
+  let open = target.length;
+  let bestStart = 0;
+  let bestLength = Infinity;
   let left = 0;
-  for (let right = 0; right < text.length; right++) {
-    const c = text[right];
+  for (let right = 0; right < letters.length; right++) {
+    const c = letters[right];
     if ((missing.get(c) ?? 0) > 0) open--;         // this copy was really needed
     if (missing.has(c)) missing.set(c, missing.get(c)! - 1);
     while (open === 0) {                           // valid: record, then try to shrink
-      if (best === '' || right - left + 1 < best.length) best = text.slice(left, right + 1);
-      const out = text[left++];
+      const length = right - left + 1;
+      if (length < bestLength) {
+        bestStart = left;
+        bestLength = length;
+      }
+      const out = letters[left++];
       if (missing.has(out)) {
         missing.set(out, missing.get(out)! + 1);
         if (missing.get(out)! > 0) open++;         // we lost one that was needed
       }
     }
   }
-  return best;
+  if (bestLength === Infinity) return '';
+  return letters.slice(bestStart, bestStart + bestLength).join('');
 }
 ```
 
@@ -166,9 +197,17 @@ Traced for text `AAB`, need `AB`:
 | 1 | A | −1 | 1 | 1 | A second A is spare, so `open` stays |
 | 2 | B | −1 | 0 | 0 | Record `AAB`. Drop A: 0, still valid. Record `AB`. Drop A: 1, not valid |
 
-Result `AB`. **Hidden cost:** `slice` copies text at each improvement. For very long texts, store only the two positions and cut once at the end. Mention it before they ask.
+Result `AB`. The code records the best span and copies it only once. Arrays keep indexing consistent for code points such as `😀`. A user-perceived letter can still span multiple code points, such as a base letter plus a combining accent. Clarify the expected unit if the interview question cares about matching those as one.
 
 ## In depth: why "exactly k" becomes two windows
+
+| Number of distinct values | Counted by at most 2? | Counted by at most 1? | Survives subtraction? |
+|---|---|---|---|
+| 1 | Yes | Yes | No |
+| 2 | Yes | No | Yes |
+| 3 | No | No | No |
+
+For a fixed right edge, once a starting point produces a valid “at most” window, every later start is also valid because it removes values. If both ends are inclusive, the count of valid starts is `right - left + 1`. Count each subarray once by its right edge. Subtracting the two counts leaves exactly two distinct values.
 
 Count the parts of `[1, 2, 1]` with *exactly* 2 different numbers. A window needs a rule that flips once. "At most 2" does: growing can only make it worse. "Exactly 2" does not: 1 is too few, then 2 is right, then 3 too many.
 

@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { loadQuizzes } from '../tools/quiz.mjs';
+import { loadQuizzes, loadChapterTests, PASS_MARK } from '../tools/quiz.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = Number(process.env.PORT ?? 4180);
@@ -14,6 +14,7 @@ const FILES = {
   '/': ['viewer/index.html', 'text/html; charset=utf-8'],
   '/lib/marked.js': ['node_modules/marked/lib/marked.esm.js', 'text/javascript'],
   '/lib/mermaid.js': ['node_modules/mermaid/dist/mermaid.min.js', 'text/javascript'],
+  '/study.mjs': ['viewer/study.mjs', 'text/javascript'],
   '/plan': ['plan/plan.json', 'application/json'],
   '/cards': ['bank/cards.json', 'application/json'],
 };
@@ -35,11 +36,12 @@ async function handle(req, res) {
     let raw = '';
     for await (const chunk of req) raw += chunk;
     const { command, args } = JSON.parse(raw);
-    if (!['done', 'undo', 'grade', 'answer'].includes(command)) return send(400, 'text/plain', 'Unknown command');
+    if (!['done', 'undo', 'grade', 'answer', 'chapter-result', 'attempt', 'score'].includes(command)) return send(400, 'text/plain', 'Unknown command');
     return send(200, 'text/plain', await prep([command, ...args.map(String)]));
   }
   if (req.method !== 'GET') return send(405, 'text/plain', 'Method not allowed');
   if (pathname === '/quiz') return send(200, 'application/json', JSON.stringify(loadQuizzes(ROOT)));
+  if (pathname === '/chapter-tests') return send(200, 'application/json', JSON.stringify({ passMark: PASS_MARK, questions: loadChapterTests(ROOT) }));
   if (pathname === '/state') {
     const text = await readFile(STATE, 'utf8').catch((e) => {
       if (e.code === 'ENOENT') return '{"tasks":{},"cards":{},"scores":[]}';

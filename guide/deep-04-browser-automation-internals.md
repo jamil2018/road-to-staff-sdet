@@ -3,6 +3,19 @@
 > [!TIP]
 > **Remember:** a UI test is a distributed system with three clocks: your test, the browser and the server.
 
+## Start with a button that arrives before its behavior
+
+| Time | Browser state | What the test can observe |
+|---|---|---|
+| 0 ms | The server sends HTML for the page | Save text and button appear |
+| 80 ms | Client JavaScript is still loading | The button may be visible and enabled |
+| 200 ms | Client code attaches handlers | Clicking can now trigger a save |
+| 300 ms | Server confirms the action | A correct success indicator can appear |
+
+**Hydration** attaches client-side behavior to server-rendered HTML. In the gap, a button can look ready while its handler is missing. **Actionability** concerns whether Playwright can perform the input. **Readiness** is whether the application can handle it. These are separate conditions.
+
+In a controlled test, delay app startup, attempt the interaction, and observe whether any save request was sent. If users can interact too early, make the app disable the control until it can respond. Check the disabled state and the later successful action. [Playwright actionability](https://playwright.dev/docs/actionability)
+
 ## Inside a browser
 
 ```mermaid
@@ -68,6 +81,15 @@ Only do this for actions that are safe to repeat. For a toggle, the second click
 
 ## Races on the client
 
+| Clock time | Request or response | Correct screen state |
+|---|---|---|
+| 0 ms | Request search for `ca` | Waiting for `ca` |
+| 50 ms | Request search for `cat` | Waiting for `cat` |
+| 100 ms | Response for `cat` | Show results for `cat` |
+| 300 ms | Older response for `ca` | Keep results for `cat` |
+
+A **race** occurs when result correctness depends on unpredictable timing. Here the last response to arrive belongs to the earlier query. Control the two response delays and keep the same assertions across both arrival orders. A request ID or cancellation policy can protect the latest state.
+
 The lab's search bug is a classic: responses arrive in the wrong order.
 
 ```ts
@@ -98,6 +120,14 @@ releaseSlow.resolve();                 // now let the old one arrive
 After the release, you must give the late response the chance to do damage before checking again. If the app cancels it, nothing more arrives; if it does not, wait for that response, then assert. This is the difference between "passed" and "passed for the right reason". (`Promise.withResolvers` needs Node 22 or newer.)
 
 ## Controlling time
+
+| Waiting for | What to control |
+|---|---|
+| Debounce in page JavaScript | Advance the page clock or trigger the timer through a controllable dependency |
+| Expiration enforced by the API | Control the server's test clock |
+| Network delay | Control response timing in a test proxy or stub |
+
+A **debounce** waits until activity pauses before doing work, such as searching after typing ends. There is more than one clock in a distributed test. Freezing the page clock changes browser timers; it does not make the server's expiry clock or network advance. Decide which component owns the timer before writing the test.
 
 ```ts
 await page.clock.install({ time: new Date('2026-02-28T23:59:00Z') });
@@ -188,6 +218,14 @@ So "is in the DOM", "is visible", "can be clicked" and "works" are **four differ
 **What is the browser protocol?** A stream of JSON messages over one permanent connection. Your test sends, for example, `Input.dispatchMouseEvent`, and the browser reports events such as "request started" *by itself*. Classic WebDriver works by question and answer: the test asks, the browser answers. If you want to know whether something happened in between, you have to ask at the right moment. That difference is why network and console events are easy in one and difficult in the other.
 
 ## In depth: three flakes, three causes
+
+| Last visible event | First hypothesis | Separating observation |
+|---|---|---|
+| The target keeps changing size or position | Animation or layout changes | Compare bounding boxes over time |
+| A layer is above the control | Another element receives the pointer | Identify the hit target at the click point |
+| Interactions work but records disappear | Shared account or state | Compare independent data with reused data |
+
+The same symptom, “click timed out” or “value missing,” can happen for different reasons. Use the test trace to locate the failed layer first. If the evidence points to shared state, rerun in parallel with fresh data rather than slowing the UI. If it points to a covered control, check why a user can see the button while another element blocks it.
 
 **1. "Element is not stable."** A menu slides in for 300 ms. Playwright compares the position in two frames and waits. If the animation *never* ends, such as a pulsing button, it waits until the timeout. Solution: `reducedMotion: 'reduce'` in the test configuration, if the app respects it. Then you also test an accessibility function.
 

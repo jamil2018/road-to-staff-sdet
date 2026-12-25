@@ -5,6 +5,18 @@
 
 You already build agent graphs. This chapter is about *defending* them to a sceptical engineer.
 
+## Start by scoring one case at three levels
+
+| Level | Question | Example evidence |
+|---|---|---|
+| Tool | Does the trace fetcher return the requested trace? | A known run ID retrieves its exact fixture |
+| Workflow | Does missing evidence take the safe branch? | A missing trace leaves the label unknown |
+| Outcome | Can an engineer act on the proposed diagnosis? | Classification and cited evidence match the review rubric |
+
+An **eval dataset** is a collection of cases with known expected outcomes. A **rubric** is a checklist used to score answers. An **abstention** is a deliberate “I can’t tell” when evidence is insufficient.
+
+Suppose 100 cases enter a three-step workflow and each step succeeds in 9 of 10 cases that reach it. About 90 pass step 1, 81 pass step 2, and 73 pass all three. That multiplication uses success conditional on reaching each step. Measure the funnel so you can tell whether bad outcomes start at retrieval, branching, or final judgment.
+
 ## Why agents fail: multiply
 
 If each step succeeds 95% of the time and mistakes are neither noticed nor repaired:
@@ -59,6 +71,14 @@ Most "the model is stupid" problems are tool or context problems. Look at what t
 
 ## Evals with real statistics
 
+| Result | What to report with it |
+|---|---|
+| 8/10 correct | Ten examples and the types of errors |
+| 80/100 correct | A larger sample, its case mix, and what it represents |
+| 24/30 across three attempts for ten cases | Both the ten distinct cases and the 30 attempts |
+
+A **sample** is the collection you evaluate. Repeating the same case tells you about output variation. Adding a new case tells you about coverage. Compare versions on the same distinct cases and inspect category changes. Do not treat many repeated attempts from the same case as independent evidence about the wider population.
+
 ### How uncertain is a rate?
 
 Standard error = √(p(1−p)/n). For p = 0.9:
@@ -107,6 +127,14 @@ Say which one your product needs.
 Also measure how much two *people* agree. If they agree on 80%, no judge can be meaningfully better, and your rubric is not clear enough.
 
 ## The baseline question
+
+| Case | Rule | Agent | Decision |
+|---|---|---|---|
+| Known browser crash string | Correct | Correct | Rule is sufficient for this case |
+| Failure with confusing trace | Unknown | Correct with good evidence | Potential added value |
+| No useful evidence | Unknown | Confident wrong label | Agent creates review work |
+
+A **baseline** is an alternative that sets the bar for added complexity. Compare accuracy, severe errors, latency, and cost on the same inputs. A sensible deployment can keep rules for easy cases and measure agent usefulness on the harder remainder.
 
 "Is AI better than a simple rule here?" Always have the answer:
 
@@ -194,6 +222,14 @@ Simple experiment: put 20 known old bugs back into the code. How many do the gen
 **How do you get 100 labeled cases in a week?** Take 120 real failures, distributed over groups and not the most recent 120. Two people label independently of each other. Where they differ, they talk about it: usually the *definition* was unclear, not the case. Write the clarified definition into the prompt as well. Often this alone improves the result more than any trick.
 
 ## In depth: an agent tested on three levels
+
+| Test | Keep real | Replace or control |
+|---|---|---|
+| Permission check | The agent's tool gateway | Use a fake model and tool recorder |
+| Behavior eval | The model and its instructions | Replay labeled failures in a sandbox |
+| End-to-end workflow | Real app integration and stored outcome | Use seeded synthetic failures and a test ticket destination |
+
+Use the cheapest test that can establish each claim. A fake model can show invalid arguments never reach the tool. Real model evals can tell you how often the workflow reaches a good answer. End-to-end tests catch integration gaps such as a valid request that never appears in the ticket store.
 
 Agent: "creates a bug ticket from a failed test".
 

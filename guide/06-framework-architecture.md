@@ -26,6 +26,19 @@ mindmap
 > [!TIP]
 > **Remember:** A framework is a product, and engineers are its users.
 
+## Start with one maintainable checkout test
+
+| Part | Job | Example |
+|---|---|---|
+| Fixture | Set up and clean up what the test needs | Create a unique shopper and cart |
+| UI helper | Perform a reusable interaction | Submit checkout |
+| Test | State the business behavior | The shopper sees an order ID |
+| Reporter | Preserve the failure evidence | Attach the trace and request ID |
+
+A **framework** is shared test infrastructure: setup, interactions, execution, and reporting. A **fixture** gives a test the context it needs. New browser contexts can isolate cookies while tests still share a cart on the server.
+
+A **flake** is a failure that comes and goes under comparable conditions. To test whether carts cause the flake, compare the same revision with shared versus unique carts under similar load. Track first attempts as well as retries. The result can justify fixing the default fixture for every team that uses it.
+
 ## A framework is a product
 
 Its users are engineers. They want to write a correct test quickly, trust the result, and understand failures without asking you. Judge every feature by that.
@@ -213,6 +226,14 @@ A good failure answers: what behavior broke, what was expected, what happened, w
 
 ## In depth: the same test, badly and well built
 
+| Hidden assumption in the original | Replacement that makes it testable |
+|---|---|
+| The first row is my order | Create an order and use its ID |
+| Two seconds is enough | Wait until the expected status appears |
+| A shared user owns every run's data | Give the test its own data |
+
+Read the improved test as arrange, act, assert. **Arrange** creates the precise order. **Act** cancels it. **Assert** verifies only the intended order reached the expected state. Run one test twice in parallel against isolated data. This small check helps prove the refactor removed the original dependence on row ordering and shared state.
+
 ```ts
 // Before
 test('test order 3', async ({ page }) => {
@@ -253,6 +274,10 @@ test('a customer can cancel an order that has not shipped', async ({ customer, o
 The login, URL, cleanup and waiting did not disappear. They moved to **one place that is owned and tested**. That is the whole purpose of a framework.
 
 ## In depth: the core pieces, in code
+
+**Follow a new worker.** Read configuration → validate it before launching a browser → create a fixture → run the test → clean up and attach evidence.
+
+A **fixture** owns the lifetime of a resource. For an order fixture, remember the ID immediately after creation. Put cleanup on the failure path too. Also test a bad configuration such as a missing base URL. A clear setup error tells a colleague exactly where to fix the problem without opening a browser trace.
 
 **Typed configuration that fails fast**
 
@@ -300,6 +325,13 @@ The tag must make it impossible to delete real data: a fixed prefix, a separate 
 
 ## In depth: the wrapper question, with real costs
 
+| Repeated code | What the shared function would mean |
+|---|---|
+| `click(selector)` | Another name for a tool operation |
+| `checkoutWithCard(order)` | A product workflow many tests intend to use |
+
+A **wrapper** calls another interface on your behalf. Before adding one, sketch old and new call sites. A business-level helper centralizes a product decision or workflow. A tool-level wrapper creates a second API colleagues must learn. If you need logging, check whether the framework's reporter or trace already provides it, then compare the maintenance cost.
+
 Many teams write `BasePage.click(selector)` around the tool. The arguments are "one place for logging" and "we can change the tool later".
 
 | Cost | Example |
@@ -314,6 +346,14 @@ Logging does not need a wrapper: a reporter or `test.step` already receives ever
 A thin layer is right when it adds a *policy*: an API client that always sends a trace ID, or a `test` export that fails a test when the page logs an uncaught error.
 
 ## In depth: a results store
+
+| Run | Test | Attempt | Status |
+|---|---|---|---|
+| 42 | checkout | 1 | fail |
+| 42 | checkout | 2 | pass |
+| 43 | checkout | 1 | pass |
+
+A **result row** records one attempt. On these rows, a report might show one failure in three executions, one pass-on-retry run in two runs, or zero terminal failures in two runs. All three fractions answer different questions. Define your denominator, capture environment and runner details, and use a stable test ID to keep history when a display name changes.
 
 You cannot manage flakiness, speed or ownership without history. One table is enough to begin:
 

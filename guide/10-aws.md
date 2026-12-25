@@ -26,6 +26,22 @@ mindmap
 
 You said your AWS level is beginner. The goal is solid concepts and one small thing you have really built, not a list of 200 services. Prices, limits and features change; check them before quoting.
 
+## Start by moving one Playwright job to AWS
+
+| What the job needs | AWS building block | Example |
+|---|---|---|
+| A place to wait | SQS queue | Save a message with run 42, shard 1 |
+| A place to run | ECS task on Fargate | Start a container with Chromium and Playwright |
+| A place to keep files | S3 bucket | Store `42/1/trace.zip` |
+| Permission | IAM role | Allow the worker to receive jobs and upload traces |
+| Network access | VPC and subnet | Give the worker a network and a route to the app |
+
+**AWS** (Amazon Web Services) provides computing resources on demand. **Compute** means the CPU and memory that run your code. A **worker** is the program that takes a job and runs it. A **shard** is a slice of the suite. If four workers run four different shards, each does only its own share.
+
+Walk one run through the table. CI asks the queue to hold the work. A worker picks it up, runs the tests, uploads the trace and records the result. Then it deletes the message. If the worker stops early, another worker can process the job again. Keep the job ID stable so two attempts can be tied to one logical run.
+
+Start a diagnosis with the evidence you have. If S3 responds with `AccessDenied`, ask what identity made the request and what that identity is allowed to do. If connecting to the app times out, start with the network path.
+
 ## Foundations
 
 - **Region:** a geographic area. **Availability Zone (AZ):** one or more separate data centers in it. Use at least two AZs for high availability.
@@ -36,7 +52,7 @@ You said your AWS level is beginner. The goal is solid concepts and one small th
 
 **What problem does the cloud solve?** Before, you bought servers for your busiest day and they were idle for the rest of the year. In the cloud you rent by the second, and an API call creates a machine. For testing this is ideal: 200 machines for 10 minutes cost about as much as one machine for 33 hours.
 
-**Region and AZ, as a picture.** A region is a city area, such as Frankfurt. An AZ is a separate group of buildings there, with its own power and network. They are close enough for fast copies (about a millisecond) and far enough apart that one fire does not reach both. Two *regions* protect against more, but copying between them takes tens of milliseconds and costs money. Most products need two or three AZs and one region.
+**Region and AZ, as a picture.** Think of a region as a geographic area and an AZ as a separate failure boundary within it. Two AZs can help the service stay up when one zone fails, if both the application and its dependencies are set up for failover. Using a second region can cover a broader outage, at the cost of more data replication and operational work. The right choice depends on what the service must survive.
 
 **Shared responsibility, in cases:**
 
@@ -54,6 +70,16 @@ The pattern: the more managed the service, the less you patch. But **data and pe
 
 ## IAM: who may do what
 
+| Question | Rule that answers it | Example |
+|---|---|---|
+| Which CI job may assume the role? | Trust policy | The job in your repository on the main branch |
+| What may it do once it has the role? | Permissions policy | Upload objects under the reports prefix |
+| Where does it get credentials? | AWS Security Token Service (STS) | Exchange the job’s signed OpenID Connect (OIDC) token for temporary AWS credentials |
+
+An **identity** is who AWS sees making a request. A **role** is an identity with permissions that a trusted person or program can assume. To **assume** a role means to obtain temporary credentials for a session acting as that identity. An **ARN** is an Amazon Resource Name, a structured identifier for an AWS resource.
+
+Read a permission rule as action plus target. `s3:PutObject` means upload an object. `arn:aws:s3:::acme-test-reports/*` identifies objects in the reports bucket. If the job uploads successfully but cannot download the same file, check whether it has `s3:GetObject`. Successful sign-in and successful upload each establish a narrower fact than “this job has access to S3.” [AWS IAM roles](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles.html)
+
 ```mermaid
 sequenceDiagram
   participant J as CI job
@@ -69,7 +95,7 @@ sequenceDiagram
 ```
 
 - **User:** long-lived identity. Prefer single sign-on for people.
-- **Role:** temporary permissions that a person, service or CI job assumes.
+- **Role:** an identity with permissions. A person, service, or CI job can get temporary credentials by assuming it.
 - **Policy:** JSON that allows or denies actions on resources.
 
 ```json
@@ -88,6 +114,15 @@ Default is deny. An explicit deny always wins. Give the least privilege. Use rol
 **CI with OIDC:** GitHub issues a signed token for the job, AWS checks repository and branch in the role's trust policy, and returns short-lived credentials. No stored secret.
 
 ## Networking
+
+| Term | Question it answers |
+|---|---|
+| VPC, or Virtual Private Cloud | Which private network is this resource in? |
+| Subnet | Which set of network addresses and Availability Zone does it use? |
+| Route table | Where is traffic to a given destination sent? |
+| Security group | Which network traffic is allowed for this resource? |
+
+Suppose your browser worker has only a private IPv4 address and needs to download packages from the public internet. In a common setup, its subnet routes that traffic to a public NAT gateway, which sends it out through the internet gateway. **NAT**, network address translation, lets outside services reply to a connection that the private worker started. For direct public IPv4 access, a resource also needs a public IP and appropriate traffic rules. Subnet routing alone only tells you where traffic would go. [AWS VPC subnets](https://docs.aws.amazon.com/vpc/latest/userguide/configure-subnets.html) · [AWS internet gateways](https://docs.aws.amazon.com/vpc/latest/userguide/VPC_Internet_Gateway.html)
 
 ```mermaid
 flowchart TD
@@ -119,6 +154,14 @@ Typical layout: load balancer in public subnets, application and database in pri
 
 ## Compute
 
+| If you already have… | Ask who does the work of… |
+|---|---|
+| A script that responds to an event | Starting a process to run short application code |
+| A Playwright container image | Placing and running the container and supplying CPU and memory |
+| An emulator that needs machine-level setup | Managing the OS, networking and machine lifecycle |
+
+**EC2** is a virtual machine you can configure. **ECS** schedules and runs containers. **Fargate** supplies managed compute capacity for containers. In “ECS on Fargate,” ECS decides what task to launch and Fargate supplies the resources. A **task** is an instance of a defined workload, such as one Playwright container with 2 vCPUs and a memory limit. Compare options by the needs of the actual test image, startup time, and who will operate the runners.
+
 ```mermaid
 flowchart TD
   Q{"What do you run?"}:::key
@@ -142,7 +185,7 @@ flowchart TD
 | Lambda | Functions on events, up to 15 minutes | Short glue tasks, webhooks |
 | AWS Batch | Queued jobs | Large test or data runs |
 
-**Spot instances** are much cheaper, and can be taken back with a two-minute notice. Good for tests if shards can be retried.
+**Spot instances** offer discounted compute that AWS can interrupt. Design the worker to recover even if no notice arrives. [EC2 Spot interruption notices](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/spot-instance-termination-notices.html)
 
 **Lambda testing:** keep the handler thin and test logic as normal code, test integrations in a real account, cover duplicate events, timeouts, cold starts and concurrency limits.
 
@@ -200,9 +243,19 @@ const reports = new s3.Bucket(this, 'Reports', {
 
 ## Architecture: a test runner on AWS
 
+| Step | What makes it recoverable |
+|---|---|
+| Accept run 42 | Store that it exists before reporting success |
+| Schedule shard 7 | Give the job a stable ID and make scheduling retryable |
+| Finish attempt B | Store the artifacts where the next process can find them |
+| Publish the final result | Update the logical shard once using the active attempt and current state |
+| Delete the job message | Do it after the result is durable |
+
+**Durable** means the result survives the worker stopping. **Atomic** means a state change happens as a single operation from the perspective of concurrent workers. If a worker writes a passing result and crashes before deleting the message, a second attempt can retrieve the existing terminal state or be rejected by the final update. An attempt-specific key preserves debug history. The run and shard IDs identify the single status a dashboard will count.
+
 ```mermaid
 flowchart TD
-  GH["GitHub Actions"]:::sys -->|OIDC| API["API"]:::key
+  GH["GitHub Actions"]:::sys -->|"submit run"| API["API"]:::key
   API --> DB[("RDS: runs, results")]:::sys
   API --> Q["SQS: one message per shard"]:::key --> W["Workers: Fargate or EC2 Spot"]:::good
   W --> S3[("S3: traces, videos")]:::sys
@@ -215,7 +268,7 @@ flowchart TD
   classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
 ```
 
-Why: the queue absorbs bursts, workers scale on queue depth, a lost Spot worker lets its message reappear, results are idempotent by (run, shard, attempt), S3 keeps large files cheap.
+Why: the queue absorbs bursts, workers scale on queue depth, a lost Spot worker lets its message reappear, a separate record per attempt preserves history, and only the authorized attempt can publish the final shard result. S3 stores large files separately from the result record.
 
 Alternatives to mention: hosted runners (less work, less control), EKS (if the company already runs it).
 
@@ -234,7 +287,7 @@ Tag by team and environment, set budgets and alerts, stop idle environments at n
 1. Create an account with MFA. Do not use the root user. **Set a small budget alert first.**
 2. With CDK or Terraform, create a private S3 bucket that expires objects after 7 days.
 3. Create a role that only your GitHub repository's main branch may assume through OIDC, with permission only to put objects in that bucket.
-4. Upload the lab's Playwright report from a workflow, and print a presigned URL. The role needs read permission on the object for that URL to work.
+4. Upload the lab's Playwright report from a workflow. Verify the object with a separate authenticated reader. If you also want to try a presigned download link, create it with an identity that has read permission for that object. Treat the link as temporary access to the report. [S3 presigned URLs](https://docs.aws.amazon.com/AmazonS3/latest/userguide/using-presigned-url.html)
 5. Destroy everything.
 
 You can then say: "I've built keyless CI access to AWS with a least-privilege role." That is a real, specific claim.
@@ -246,6 +299,14 @@ You can then say: "I've built keyless CI access to AWS with a least-privilege ro
 Precise honesty scores well. Bluffing fails at the second "why?".
 
 ## In depth: IAM, the part everybody asks
+
+| Last successful step | First failure | Start checking |
+|---|---|---|
+| CI has a job token | Exchanging that token for AWS credentials fails | OIDC provider and role trust conditions |
+| STS returns credentials for the role | S3 returns `AccessDenied` for an upload | Requested S3 action and resource, policies and denies |
+| Upload succeeds | A download request is denied | Read permission for that object and any applicable key access |
+
+**Trust** answers who can become the role. **Permission** answers what the resulting session can do. First identify the exact request that was denied. Then check the named action and the bucket or object involved. Granting broad permissions can mask the distinction and make it harder to explain the correct minimal change. [AWS IAM roles](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles.html)
 
 **A role has two policies, and people mix them up:**
 
@@ -267,7 +328,7 @@ Precise honesty scores well. Bluffing fails at the second "why?".
 }
 ```
 
-The `sub` condition is the lock. A loose pattern such as `repo:acme/*` lets every repository of the company use the role. *No* condition on `sub` would let any repository on GitHub try. The exact `sub` format can be customized and may change, so check the current documentation.
+`sub` is the token's subject claim. Here it identifies the repository and branch. AWS checks that the GitHub trust policy includes a subject condition and that it has a meaningful value. A broad wildcard pattern can still grant access to more repositories or workflows than intended. Match the exact expected subject for the job. [AWS GitHub OIDC trust policy](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_create_for-idp_oidc.html)
 
 **"Access denied": a method instead of guessing**
 
@@ -278,6 +339,19 @@ The `sub` condition is the lock. A loose pattern such as `repo:acme/*` lets ever
 5. *Is the object encrypted with a KMS key?* Then you also need permission for the key.
 
 ## In depth: following a packet
+
+~~~mermaid
+flowchart LR
+  W["Worker in private subnet"]:::sys --> R{"Where does the route send it?"}:::key
+  R --> N["Public NAT gateway"]:::sys --> I["Internet gateway"]:::sys --> P["Public package registry"]:::good
+  R --> X["No usable route"]:::bad
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef bad fill:#ffe0e0,stroke:#c92a2a,color:#111
+~~~
+
+The picture follows outbound IPv4 traffic to a public registry. A **route** chooses a path and traffic rules determine whether the connection may pass. Start diagnostics from the worker: resolve the hostname, try the connection, then check whether HTTP replies. A database login error indicates the connection reached a listener, so it points you farther up the path than a connection timeout. [AWS VPC route examples](https://docs.aws.amazon.com/vpc/latest/userguide/route-table-options.html)
 
 **A worker in a private subnet downloads a package from npm:**
 
@@ -291,6 +365,14 @@ worker → route table says "everything outside: NAT" → NAT gateway in the pub
 
 ## In depth: choosing compute for 200 browser shards
 
+| Quantity | Calculation |
+|---|---|
+| Total test work | 200 × 8 minutes = 1,600 shard-minutes |
+| Ideal runtime with 50 slots | Four waves × 8 minutes = 32 minutes |
+| Ideal runtime with 200 slots | One wave × 8 minutes = 8 minutes |
+
+A **slot** is capacity for one shard at a time. The estimates assume equal shard durations, no queue wait, and instant startup. Name the actual time budget, measure image pulls and start times, and include retries. Then compare managed capacity with the staffing work to operate a pool yourself. A cheaper slot can still be an expensive choice if slow or interrupted runs block enough developers.
+
 Each shard needs 2 CPUs, 4 GB and 8 minutes, and arrives in bursts.
 
 | Option | For | Against | Verdict |
@@ -302,7 +384,7 @@ Each shard needs 2 CPUs, 4 GB and 8 minutes, and arrives in bursts.
 
 **Say it like this:** "I'd start with Fargate, because our problem is feedback time, not infrastructure. When the monthly bill is higher than about a week of an engineer's time, I'd move the workers to Spot. The queue between them stays the same, so the change is contained."
 
-**Spot interruption, handled:** AWS gives two minutes' notice. The worker stops taking new messages, and lets the current one return to the queue. Another worker takes it. The result table has a unique key (run, shard, attempt), so a double execution does no harm.
+**Spot interruption, handled:** if the worker gets a notice, it stops taking new work and prepares to exit. Treat other worker losses the same way. The unacknowledged job can reappear. Save each attempt under its own ID and use an atomic update so a stale attempt cannot overwrite the final shard status.
 
 ## Under fire: follow-ups with spoken answers
 

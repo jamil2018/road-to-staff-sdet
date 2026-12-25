@@ -3,6 +3,18 @@
 > [!TIP]
 > **Remember:** delivery is about making changes small, visible and easy to undo. Tools come second.
 
+## Start with two versions running side by side
+
+| Rollout step | Old app | New app | Database requirement |
+|---|---|---|---|
+| Before deploy | Reads old field | Absent | Old field exists |
+| During rollout | Still reads old field | Can work with both schemas during transition | Both fields exist |
+| After cutover and rollback window | Retired | Reads new field | Old field can be removed once usage stops |
+
+A **rolling update** replaces instances in batches. For part of the deployment, old and new code run together. A **schema** describes the database’s fields and rules. **Expand and contract** means add a compatible shape first, migrate data and readers, then remove the old shape when safe.
+
+Test a mixed-version environment. Read data written by the old app from the new app, and check the reverse if rollback needs it. During data migration, prove recent writes are accounted for. Use the result to decide when cleanup can proceed.
+
 ## Batch size: the idea behind CI/CD
 
 If each change has a 2% chance to cause trouble, a release with 50 changes is clean with 0.98⁵⁰ ≈ 36%. And when it fails, there are 50 suspects. With one change per release there is one suspect.
@@ -76,6 +88,15 @@ The average looks fine and the test times out. Check `nr_throttled` in the cgrou
 
 ## The life and death of a pod
 
+| Signal | Decision |
+|---|---|
+| Startup still in progress | Allow the process time to initialize |
+| Not ready | Keep the instance out of normal service traffic |
+| Process cannot recover | Restart according to the policy |
+| Pod terminating | Drain and finish shutdown within the allowed time |
+
+A **probe** is a periodic check. Readiness answers whether an instance can serve traffic; liveness helps decide whether to restart it. A database outage can leave an app unable to serve while the app process itself is healthy. Test these checks with a delayed startup and a failed dependency so you can see which policy fires.
+
 ```mermaid
 sequenceDiagram
   participant K as Kubernetes
@@ -100,6 +121,14 @@ Removing endpoints and SIGTERM happen in parallel. If the app stops at once, som
 **Test:** send constant traffic during a rollout and require zero errors. Few teams have this test. Suggest it.
 
 ## Debugging, worked
+
+| Observable symptom | Evidence to collect first |
+|---|---|
+| Container never launched | Recent scheduling and image-pull events |
+| Container starts then exits | Exit reason and logs from the previous instance |
+| Healthy container never gets requests | Readiness and service routing evidence |
+
+Start diagnosis from the lifecycle step where things first diverge. A **previous log** is output from the last container execution, which can explain why a replacement started. Record timestamps and compare with the deployment. Then reproduce the smallest responsible change rather than restarting all services at once.
 
 "Our service restarts every few minutes since yesterday."
 
@@ -166,6 +195,14 @@ A test pipeline is an attractive target: it runs new code, has credentials and i
 This constant comparison is called **reconciliation**. It explains why deleting a pod by hand does not help: it comes back. And why you change the *description*, not the running thing.
 
 ## In depth: the cost of slow feedback, calculated carefully
+
+| Step | Calculation |
+|---|---|
+| Weekly runs | 120 × 3 × 2 = 720 |
+| Pipeline time removed | 720 × 18 min = 216 run-hours |
+| Active waiting if one-third is spent blocked | 216 ÷ 3 = 72 person-hours |
+
+Run-hours are pipeline time summed over runs. Person-hours are time people could use. Two parallel runs can save overlapping wall time for one engineer. Derive a range from actual observations and compare it with the build and maintenance cost. Then decide whether slow feedback is the highest-value problem to fix.
 
 120 developers, 3 pull requests each per week, 2 pipeline runs each: 720 runs a week. The pipeline is shortened from 30 to 12 minutes, so 18 minutes less per run.
 

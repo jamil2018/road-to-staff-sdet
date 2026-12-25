@@ -5,7 +5,7 @@ import { createInterface } from 'node:readline/promises';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { loadQuizzes } from './quiz.mjs';
+import { loadQuizzes, loadChapterTests, PASS_MARK } from './quiz.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const STATE = process.env.PREP_STATE ?? path.join(ROOT, 'progress', 'state.json');
@@ -21,7 +21,13 @@ const state = existsSync(STATE)
   ? readJson(STATE)
   : { tasks: {}, cards: {}, scores: [] };
 state.quiz ??= {}; // state files from before the section quizzes do not have it
+state.attempts ??= [];
+state.tests ??= {}; // the same for the chapter tests
 const questions = loadQuizzes(ROOT);
+const testQuestions = loadChapterTests(ROOT);
+const testChapters = [...new Set(testQuestions.map((q) => q.chapter))];
+const passed = (t) => t.best >= PASS_MARK;
+const percent = (share) => `${Math.floor(share * 100)}%`;
 
 const pad = (n) => String(n).padStart(2, '0');
 const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -99,6 +105,17 @@ function dashboard() {
         ...quizStats().filter((s) => s.right + s.missed).map((s) => `| ${s.chapter} | ${s.right}/${s.total} | ${s.missed} | ${s.total - s.right - s.missed} |`)]
       : ['None answered yet.']),
     '',
+    '## Chapter tests',
+    '',
+    ...(Object.keys(state.tests).length
+      ? [`${Object.values(state.tests).filter(passed).length} of ${testChapters.length} passed. Pass mark: ${percent(PASS_MARK)}.`, '',
+        '| Chapter | Last | Best | Tries | Date | Passed |', '|---|---|---|---|---|---|',
+        ...testChapters.filter((c) => state.tests[c]).map((c) => {
+          const t = state.tests[c];
+          return `| ${c} | ${t.score}/${t.total} | ${percent(t.best)} | ${t.tries} | ${t.date} | ${passed(t) ? 'yes' : 'no'} |`;
+        })]
+      : ['None taken yet.']),
+    '',
     '## Exam and mock scores',
     '',
     ...(state.scores.length
@@ -170,10 +187,12 @@ const commands = {
   undo <taskId>                Unmark a task
   quiz [--topic t] [--n 10]    Interactive flash cards (reviews first, then new)
   cards [--topic t] [--n 10]   List cards to ask, without answers (for agents)
-  show <cardId>                Show one card with its answer
+  show <id>                    Show one card or question with its answer
   grade <cardId> good|hard|miss
   section <chapter> [--missed] List section quiz questions, without answers (for agents)
   answer <questionId> right|wrong   Record a section quiz answer
+  chapter <chapter> [--missed] List chapter test questions, without answers (for agents)
+  chapter-result <chapter> none|<questionId...>   Record a finished chapter test by its missed questions
   score <name> <score> <max> [note]   Record an exam or mock result
   test [name] [--solution]     Run coding exercises, optionally only one by name`);
   },
@@ -215,6 +234,32 @@ const commands = {
     if (!args[0] && !missed) fail('Usage: section <chapter> [--missed], or section --missed');
     console.log(JSON.stringify(own.map(({ id, section, q, options }) => ({ id, section, q, options: options.map((o) => o.text).sort() })), null, 2));
   },
+  chapter() {
+    const missed = flag('missed');
+    const own = testQuestions.filter((q) => q.chapter === args[0]);
+    if (!own.length) fail(`Unknown chapter: ${args[0]}. Use the file name without .md`);
+    const list = missed ? own.filter((q) => state.tests[args[0]]?.missed.includes(q.id)) : own;
+    // The section is left out, because it often gives the answer away. `show` prints it.
+    console.log(JSON.stringify(list.map(({ id, q, options }) => ({ id, q, options: options.map((o) => o.text).sort() })), null, 2));
+  },
+  'chapter-result'() {
+    const mode = option('mode') ?? 'unspecified';
+    if (!['learn','closed','unspecified'].includes(mode)) fail('Unknown chapter test mode');
+    const [chapter, ...rest] = args;
+    const own = testQuestions.filter((q) => q.chapter === chapter);
+    if (!own.length) fail(`Unknown chapter: ${chapter}. Use the file name without .md`);
+    if (!rest.length) fail('List the ids of the missed questions, or write none');
+    const missed = rest.length === 1 && rest[0] === 'none' ? [] : [...new Set(rest)];
+    const unknown = missed.find((id) => !own.some((q) => q.id === id));
+    if (unknown) fail(`Unknown question in this chapter test: ${unknown}`);
+    const score = own.length - missed.length;
+    const before = state.tests[chapter];
+    state.tests[chapter] = {
+      score, total: own.length, best: Math.max(before?.best ?? 0, score / own.length), tries: (before?.tries ?? 0) + 1, date: today(), missed, history: [...(before?.history ?? []), { date: today(), score, total: own.length, missed, mode }],
+    };
+    save();
+    console.log(`${chapter}: ${score}/${own.length}, ${score / own.length >= PASS_MARK ? 'passed' : 'not passed'}`);
+  },
   answer() {
     const [id, result] = args;
     if (!questions.some((q) => q.id === id)) fail(`Unknown question: ${id}`);
@@ -224,7 +269,7 @@ const commands = {
     console.log(`${id}: ${result}`);
   },
   show() {
-    const question = questions.find((q) => q.id === args[0]);
+    const question = [...questions, ...testQuestions].find((q) => q.id === args[0]);
     if (question) {
       const right = question.options.find((o) => o.right);
       return console.log(`${question.id} (${question.section})\nQ: ${question.q}${right ? `\nRight option: ${right.text}` : ''}\nA: ${question.why}`);
@@ -236,6 +281,17 @@ const commands = {
   grade() {
     const s = grade(args[0], args[1]);
     console.log(`${args[0]}: box ${s.box}, next review ${s.due}`);
+  },
+  attempt() {
+    const [resource, skill, method, scoreRaw, maxRaw, note = '', committedAnswer = ''] = args;
+    const score = Number(scoreRaw), max = Number(maxRaw);
+    if (!resource || !['Recall','Implementation','Debugging','Architecture','Influence'].includes(skill)
+      || !['Independent','With hints','Answer revealed'].includes(method)
+      || !Number.isFinite(score) || !Number.isFinite(max) || max <= 0 || score < 0 || score > max
+      || !note.trim() || note.length > 12000 || committedAnswer.length > 8000) fail('Invalid study evidence.');
+    state.attempts.push({ resource, skill, method, score, max, note, committedAnswer, date: today() });
+    save();
+    console.log('Attempt recorded; self-assessed evidence, not verified mastery.');
   },
   score() {
     const [id, score, max, ...note] = args;

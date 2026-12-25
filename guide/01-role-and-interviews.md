@@ -24,6 +24,18 @@ mindmap
 > [!TIP]
 > **Remember:** Senior solves the problem. Staff chooses it.
 
+## Start with a checkout suite nobody trusts
+
+| Scope | What you change | Evidence it helped |
+|---|---|---|
+| One test | Wait for the order confirmation | The test passes even when the service responds slowly |
+| One team | Give every test its own cart | Parallel tests stop clearing one another’s carts |
+| Several teams | Pilot a shared data-isolation tool and help teams adopt it | Compare false failures per 100 runs in the teams that adopted it |
+
+An **SDET** is a software development engineer in test. The job is to build ways for teams to tell whether software works. **Scope** means how far your work reaches. A staff-level answer explains why the problem mattered beyond one team, who needed to agree to the change, and how you know people kept using it.
+
+Pick a real incident you remember. Write down who was blocked, what you personally changed, and what happened afterward. If you have no measured result, use an observation you can defend, such as who changed their workflow and how you verified it.
+
 ## What an SDET is
 
 An SDET (software development engineer in test) builds software that helps a team release safely: test frameworks, pipelines, environments, tooling and quality signals. A tester asks "does this work?" An SDET also asks "how will we know, every day, cheaply, without me?"
@@ -125,6 +137,10 @@ Fill in the brackets with true figures. If you have none, start measuring now: s
 
 ## In depth: one problem at three levels
 
+**Read the example as three decisions.** Repair a failing assertion → remove the cause from one suite → remove it from several suites and give teams a way to keep it from coming back.
+
+The third step is a change in **leverage**, meaning one improvement helps multiple teams. Write down who owns the shared fixture and how a team adopts it. “I fixed bugs in nine repos” describes reach. “Nine teams could provision unique data themselves, and [owner] maintained the fixture” describes a change that can keep working after you move on.
+
 The same situation, "our end-to-end suite is flaky", shows the difference better than any definition.
 
 | | What they do | What they say afterwards |
@@ -138,6 +154,14 @@ The staff version contains less coding *per team* and more choosing, measuring a
 **A trap:** "staff" is not "senior who works more hours", and not "manager without reports". You are still expected to be technically strong. The difference is what you aim that strength at.
 
 ## In depth: what an interviewer writes down
+
+| Claim | Evidence the interviewer can record |
+|---|---|
+| “The new runner was faster” | Same tests, comparable workers, measured before and after |
+| “We chose the new runner” | Why the old one was still viable and what finally tipped the decision |
+| “Teams adopted it” | Who moved, when, and how you removed an adoption barrier |
+
+A **baseline** is the starting measurement you compare against. Answer “faster than what, for whom, and under what conditions?” before quoting an improvement. If you only measured the pilot, describe that scope. Use one real detail an interviewer could repeat accurately after the round.
 
 After each round, the interviewer fills in a form. Compare the notes for two candidates who built the *same* thing:
 

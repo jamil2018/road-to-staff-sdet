@@ -23,6 +23,19 @@ mindmap
 > [!TIP]
 > **Remember:** Ask of every write: what if it happens twice, or at the same time?
 
+## Start with one order through four boundaries
+
+| Boundary | What you inspect | Bug you can find |
+|---|---|---|
+| HTTP reply | Status and returned order ID | A successful response is missing its ID |
+| Database | Rows for the logical order | A retry creates two orders |
+| Event delivery | `OrderPlaced` received by the worker | The same event reappears after a crash |
+| User outcome | Recorded confirmation | The customer gets two messages |
+
+An **endpoint** is a method and path, such as `POST /orders`. A **contract** is what the caller and provider agree to send and accept. A **queue** holds work for a **consumer**, the program that reads it and acts.
+
+An API timeout leaves the outcome uncertain. The order might already be saved. An **idempotency key** gives repeat requests for the same action one identity. Simulate losing the response after saving an order, retry with the same key, and check that the same order ID returns and only one order exists. Test the worker's confirmation effect separately.
+
 ## HTTP
 
 A request has a method, path, headers and an optional body. A response has a status, headers and a body.
@@ -266,6 +279,14 @@ Alternatives: `SELECT ... FOR UPDATE` (pessimistic lock) or a version column (op
 
 ## Events and queues
 
+| Step | Durable order status | Queue message |
+|---|---|---|
+| Consumer receives the event | Pending | In progress |
+| Consumer writes the result | Confirmed | Still in progress |
+| Consumer acknowledges the event | Confirmed | Processing is complete |
+
+An **acknowledgment** tells the messaging system the consumer is done. If the process crashes between the second and third rows, it may get the event again. Check that repeating it keeps the durable outcome correct. For an email or any side effect outside the database, check whether a stable operation ID can connect repeated attempts to the same downstream action.
+
 ```mermaid
 flowchart LR
   P["Producer"]:::sys --> Q["Queue"]:::key --> C["Consumer"]:::sys
@@ -310,6 +331,14 @@ Testcontainers starts a real database or broker in Docker for a test run. It fin
 
 ## In depth: testing one endpoint completely
 
+| Evidence to collect | Question it answers |
+|---|---|
+| HTTP status and body | What did the caller learn? |
+| Order rows and amount | What did the service actually store? |
+| Events or downstream effects | What work did it start? |
+
+Use one normal order as a control. For each variation, change one input and keep the other inputs constant. For a failed validation, prove the rule rejected the request and that no order or event escaped. For two requests with the same idempotency key, count durable effects and inspect both responses.
+
 `POST /orders` with `{ "items": [{ "sku": "BOOK-1", "quantity": 2 }], "couponCode": "SAVE10" }` and the header `Idempotency-Key`.
 
 | Area | Input | Expected | The bug it catches |
@@ -339,6 +368,10 @@ expect(await stockOf('BOOK-1')).toBe(before - 2);
 ```
 
 ## In depth: a contract test from start to end
+
+**Follow one agreement.** Checkout client requests user 42 → the mock checks the request → the consumer publishes the interaction → the real provider verifies it.
+
+A **consumer** calls an API. A **provider** serves it. A **provider state** such as “user 42 exists” gives verification known data. The consumer test proves its real client can send and read the agreed interaction. Provider verification proves the provider can fulfill it. If the provider renames the email field, verification should fail even if both applications' isolated unit tests pass.
 
 The checkout service (consumer) needs a user's email from the user service (provider).
 
@@ -374,6 +407,14 @@ Three details that are asked:
 
 ## In depth: how a query really runs
 
+| Index entries in order | Action |
+|---|---|
+| User 6, newest to oldest | Skip this range |
+| User 7, newest to oldest | Find the start of this range and take 20 eligible rows |
+| User 8, newest to oldest | Never needed for this result |
+
+A **composite index** orders entries by multiple columns. Think of a phone book arranged by surname, then first name. With `(user_id, created_at)`, the engine can find a user's entries and then traverse dates. Check the actual plan and rows examined with representative data. The optimizer, index visibility, lookups for non-indexed columns, and tied timestamps can affect what happens.
+
 `orders` has 10 million rows. "The last 20 orders of user 7":
 
 ```sql
@@ -386,7 +427,7 @@ SELECT id, total_cents FROM orders WHERE user_id = 7 ORDER BY created_at DESC LI
 | `(user_id)` | Finds the user's 5,000 orders, sorts them | 5,000 |
 | `(user_id, created_at)` | Jumps to the user, reads the last 20 in order | 20 |
 
-The third is not just faster, it is *independent of growth*. The user can have a million orders and it still reads 20.
+With a suitable plan, the third index lets the database stop the ordered scan after it finds 20 matching, visible rows. It pays for finding the start of the range and may do extra index or row reads. The saving is avoiding a scan and sort of all the user's matching orders. [PostgreSQL indexes and ORDER BY](https://www.postgresql.org/docs/current/indexes-ordering.html)
 
 **Why is `OFFSET 100000 LIMIT 20` slow?** The database must produce and throw away 100,000 rows. It is also *wrong* while data changes: if a new row arrives between page 1 and page 2, one item appears twice. Keyset paging solves both: `WHERE (created_at, id) < (:last_date, :last_id) ORDER BY created_at DESC, id DESC LIMIT 20`. The `id` is needed because two rows can have the same time.
 
@@ -405,6 +446,14 @@ SELECT u.name, o.id FROM users u LEFT JOIN orders o
 For Bob the join produces NULL. `NULL >= '2026-01-01'` is *unknown*, WHERE keeps only *true*, so Bob disappears.
 
 ## In depth: a webhook that arrives twice, late and out of order
+
+| Input | State to record | What the next step can decide |
+|---|---|---|
+| Refund first | Refund event pending for payment 42 | It needs the matching payment |
+| Payment arrives | Record payment and apply pending refund | Final state is refunded |
+| Same payment event again | Event ID already recorded | No second money movement |
+
+A **webhook** is an HTTP notification sent by another service. Keep the event ID, which identifies a delivery's logical event, separate from the payment ID, which groups related events. In a test, assert the final record and each durable effect after every step. Treat the state transition and its deduplication record as one consistent operation if they share the same database.
 
 ```mermaid
 sequenceDiagram

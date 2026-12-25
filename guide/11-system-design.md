@@ -25,6 +25,19 @@ mindmap
 > [!TIP]
 > **Remember:** I choose A over B because of X. It costs C. I would switch if D.
 
+## Start by designing for two engineers
+
+| Requirement | First decision | How you check it |
+|---|---|---|
+| Engineers can request runs | Return a run ID from an API | Each submission gets its own ID |
+| Tests can take several minutes | Use a worker to run them in the background | Submit returns quickly |
+| Engineers can see results later | Store status and the report by run ID | Reloading shows the result |
+| A worker can crash | Keep recoverable jobs and define retry rules | Stop a worker mid-run and observe recovery |
+
+**System design** means deciding how parts of a system work together. A **requirement** is something the system must do or a condition it must meet. A **trade-off** is what you gain and what it costs.
+
+Trace one request from submit to report. Then remove one box. If a worker disappears, who knows what remains unfinished? A queue can let another worker take over, but two attempts may overlap. Decide which attempt can publish the final result before talking about adding workers.
+
 ## The structure
 
 ```mermaid
@@ -51,6 +64,15 @@ You lead. After each step say: "I'll go deeper on X because it's the riskiest, u
 Trade-off formula: **"I choose A over B because of [requirement]. The cost is C. I would switch if D."**
 
 ## Building blocks
+
+| Need | Start with | What you must explain |
+|---|---|---|
+| Remember run status | Database | Which record is authoritative and what transitions are valid? |
+| Run tests later | Queue and workers | What happens to a job when a worker disappears? |
+| Keep a large trace | Object storage | Which path identifies it and who can read it? |
+| Serve popular reads faster | Cache, a faster temporary copy | When can readers see old data? |
+
+A **stateless** API instance does not need its own memory of an earlier request. Another instance can serve the next request by reading the same shared state. A **load balancer** routes requests among instances. Imagine losing one API instance while a developer refreshes the results page. If status lived only in that instance’s memory, the next instance cannot answer. With authoritative status in the database, any instance can.
 
 ```mermaid
 flowchart TD
@@ -131,6 +153,14 @@ The answer: partition by run ID, and keep a second table by test ID for the hist
 
 ## Design 1: distributed test execution platform
 
+| Failure point | What the next worker sees | Check |
+|---|---|---|
+| Worker crashes before saving | A job with no finished result | Retry can do the work |
+| Worker crashes after saving | A job whose result may already exist | Report still counts each logical test once |
+| Worker A resumes after worker B finishes | A late result from an expired attempt | The authoritative result stays correct |
+
+A **lease** is permission to work on a job for a limited time. A **heartbeat** is a periodic “still working” update that can renew it. A stale worker may continue after the lease expires. Create an explicit policy for accepting or rejecting each attempt’s final update. Test the timeline with a delayed worker so you know the policy holds under overlap.
+
 **Clarify.** 100 teams, 2,000 pull requests per day, 5,000 browser tests in the full suite, 10 seconds on average. Goal: pull request results in 10 minutes at p95. Web only.
 
 **Estimate.**
@@ -166,7 +196,7 @@ flowchart TD
 
 **Deep dive: fairness.** One team can fill the queue. Give each team a quota, share spare capacity, and order merge queue > pull request > nightly.
 
-**Deep dive: worker failure.** Workers send heartbeats and hold a lease. A lost lease returns the batch. Results are unique by (run, test, attempt), so duplicates are harmless. *Infrastructure* failures retry without marking the test flaky; keep the two categories apart.
+**Deep dive: worker failure.** Workers send heartbeats and hold a lease. A lost lease returns the batch. Store results per (run, test, attempt) for history. Apply an explicit rule to choose the authoritative result for (run, test), so overlapping attempts cannot inflate counts or override an accepted result. *Infrastructure* failures retry without marking the test flaky; keep the two categories apart.
 
 **Failures.** Queue down: CI gets a clear infrastructure error, not a test failure. Results DB down: buffer events. Bad browser image: canary images on 5% of workers.
 
@@ -177,6 +207,14 @@ flowchart TD
 **Build or buy?** First compare hosted grids and CI-native sharding. Build only if scale, cost, security or integration justifies a permanent team. Saying this is a staff signal.
 
 ## Design 2: flaky test management
+
+| Observation | Next decision |
+|---|---|
+| Same commit, same environment, one fail then one pass | Mark suspected and group the evidence |
+| Five unrelated tests fail on one runner in the same minute | Inspect runner health |
+| Repeated noisy failure with a known owner and workaround | Time-box quarantine and continue recording results |
+
+**Quarantine** means a test can run but its result temporarily does not block merges. A quarantined checkout test leaves a gap in your release evidence until repaired or replaced. Ask who owns that gap and when to revisit it. Repeated passes under comparable conditions are evidence of improvement. Decide how many matter using the old failure rate and the scope of the fix.
 
 ```mermaid
 stateDiagram-v2
@@ -198,6 +236,14 @@ stateDiagram-v2
 - **Risk to name:** a real race in the product may be hidden. Report quarantined failures and require a cause when closing.
 
 ## Design 3: test data service
+
+| Time | Lease state | Safe behavior |
+|---|---|---|
+| 10:00 | Test A leases user 42 | Only A may mutate it through this allocation |
+| 10:30 | A's lease expires | Close or fence off A's access before reuse |
+| 10:35 | Test B leases clean data | B starts with a defined state |
+
+A **lease** is a time-limited reservation. The data service needs an atomic way to claim a user and a way to avoid stale access after expiration. Prove isolation with two concurrent lease requests and a delayed test that wakes after its lease expires. If you cannot revoke stale application access, use fresh identities or delay reuse until you can establish safety.
 
 ```mermaid
 sequenceDiagram
@@ -221,6 +267,14 @@ Needs: valid users, orders and tenants on demand, in seconds, isolated, safe.
 - Templates are versioned and owned by product teams.
 
 ## Design 4: an ordinary product, notifications
+
+| Message | If delayed | Scheduling consequence |
+|---|---|---|
+| Sign-in code | May arrive after the user retries or the code expires | Reserve capacity for timely delivery |
+| Order confirmation | May confuse a shopper who sees the order in the app | Retry within a defined window |
+| Marketing update | Usually lower immediate user impact | Allow batching and slower delivery |
+
+A **provider** sends messages through a channel such as email. **Failover** means switching to an alternative. If provider A receives a send but you lose the reply, provider B could send a duplicate. Explain which signals establish a confirmed failure, when the outcome stays unknown, and what the product prefers in that case. Test with a provider stub that records sends before delaying replies.
 
 ```mermaid
 flowchart LR
@@ -247,6 +301,10 @@ As an SDET, finish with **testability**: fake providers with failure injection, 
 
 ## In depth: the first ten minutes, as a transcript
 
+**Turn an answer into a design decision.** 5,000 tests × 10 seconds gives 50,000 browser-seconds. Divide by 3,600 for about 14 browser-hours of work per full suite.
+
+**Browser-hours** measure total work. **Wall time** measures how long the developer waits. Roughly 100 parallel slots can finish that work in about eight and a third minutes in an ideal model. Start with these assumptions, then ask about busy-hour requests, setup time, and selection safety. Estimate to choose which design question to solve first.
+
 **Interviewer:** Design a system to run our tests.
 
 **You:** "Before I draw: who uses it, and what hurts today? Is it slow, unreliable or expensive?"
@@ -260,6 +318,14 @@ As an SDET, finish with **testability**: fake providers with failure injection, 
 What this shows: you found the real problem, used a number to change the direction, got a decision on a trade-off, and set limits. Nothing has been drawn yet, and you are already ahead of most candidates.
 
 ## In depth: one deep dive, fully argued
+
+| Two workers and four jobs | Slowest worker can affect |
+|---|---|
+| Fixed pair of jobs per worker | Both jobs assigned to that worker |
+| Pull next job when idle | Only the jobs that worker manages to claim |
+| Very tiny batches | Many more claims and possibly repeated setup |
+
+A **batch** is a group of tests claimed together. Make batches small enough that a failed worker wastes little work and large enough to amortize setup and scheduling. Estimate overhead per batch, then compare the resulting p95 completion time under uneven job durations. State when a fixed assignment would be cheaper and sufficient.
 
 **Problem: how does a worker get its next tests?**
 

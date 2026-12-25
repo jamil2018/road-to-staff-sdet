@@ -3,6 +3,19 @@
 > [!TIP]
 > **Remember:** dynamic programming is brute force that takes notes.
 
+## Start with four ways-to-reach values
+
+| Target step | Last jump came from | Ways |
+|---|---|---|
+| 0 | Already there | 1 |
+| 1 | 0 | 1 |
+| 2 | 1 or 0 | 1 + 1 = 2 |
+| 3 | 2 or 1 | 2 + 1 = 3 |
+
+Suppose each jump is 1 or 2 stairs. Every route to step 3 ends with one of those jumps. The route before that jump goes to step 2 or step 1. The sets of routes are disjoint because their last jumps differ. You can add their counts.
+
+**Dynamic programming** stores answers to smaller repeated questions. A **state** is the specific question an entry answers. Here `ways[i]` counts routes to step `i`. A **transition** combines smaller answers. A **base case** needs no smaller answer. There is one route to step 0 because taking no jumps is a valid route. Explain these meanings before writing the loop.
+
 ## From recursion to a table
 
 *Robber: no two neighboring houses.* At each house: take it (and skip the next), or skip it.
@@ -29,6 +42,16 @@ flowchart TD
 In an interview, stopping at step 2 is acceptable if you name steps 3 and 4. Correct first, then small.
 
 ## The five questions
+
+| Question | Stair example |
+|---|---|
+| What does an entry mean? | `ways[i]` is the number of routes to step `i` |
+| Which entries can I combine? | `ways[i - 1]` and `ways[i - 2]` |
+| What can I fill directly? | `ways[0] = 1` and `ways[1] = 1` |
+| In what order can I fill the rest? | From low to high so both previous values exist |
+| Which entry do I return? | `ways[n]` |
+
+If you cannot say what one entry means, pause before coding a table. Different states, such as “ways to reach step i” and “ways to finish starting at step i,” lead to different base cases and traversal orders. Write the meaning in one sentence, then use it to check your recurrence on a tiny input.
 
 ```mermaid
 flowchart TD
@@ -159,6 +182,14 @@ In the interview: find it top-down, and *offer* bottom-up.
 
 ## In depth: the entire way, on coin change
 
+| Last coin for amount 6 | Remaining amount | Total coins in the best case |
+|---|---|---|
+| 1 | 5 | 1 + 2 = 3 |
+| 3 | 3 | 1 + 1 = 2 |
+| 4 | 2 | 1 + 2 = 3 |
+
+A **subproblem** here is the fewest coins for a smaller amount. If the final coin is 3, you only need the best answer for the remaining 3. Reusing these answers avoids recalculating the same remainder. Start with `best[0] = 0`; use infinity for unreachable amounts. Try coins 3 and 4 for amount 2 to check that impossible cases stay unreachable.
+
 *Coins 1, 3, 4. Fewest coins for 6?*
 
 **1. Try it out.** The last coin is 1, 3 or 4. Then 5, 3 or 2 remain. If I knew the best for those, I would be finished: `best(6) = 1 + min(best(5), best(3), best(2))`.
@@ -198,6 +229,14 @@ function fewest(coins: number[], amount: number): number {
 **6. Why `Infinity`?** It means "not possible", and 1 + Infinity is still impossible. With −1 or 0 as a marker, the minimum would be wrong.
 
 ## In depth: edit distance with the way back
+
+| From target cell for `cat → cut` | Meaning |
+|---|---|
+| Move diagonally past `t / t` | Keep t |
+| Move diagonally past `a / u` | Replace a with u |
+| Move diagonally past `c / c` | Keep c |
+
+**Edit distance** counts the fewest insertions, deletions, and replacements. A value in the table answers for two prefixes. To reconstruct one solution, choose a predecessor whose cost plus the stated operation cost equals the current value. The path is discovered backward, so reverse the collected edits. Ties can lead to several equally short scripts.
 
 "cat" → "cut", see the table in `deep-02`. Each cell asks: what happened to the last letters?
 

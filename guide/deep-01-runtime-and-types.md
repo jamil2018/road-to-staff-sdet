@@ -3,6 +3,16 @@
 > [!TIP]
 > **Remember:** the engine runs your code, the host schedules it, and types vanish before either one starts.
 
+## Start with a test runner that gets slower
+
+| Evidence | What it suggests | Check next |
+|---|---|---|
+| CPU is busy and timers fire late | Synchronous work occupies the JavaScript thread | Profile the slow test or reporter |
+| Old test objects keep accumulating | Something still references them | Compare heap snapshots after repeated runs |
+| Each request is slow while CPU is quiet | Time may be spent waiting on I/O | Compare network and service timings |
+
+A **runtime** is the program that executes your JavaScript. The **call stack** tracks functions currently running. The **heap** holds objects. A **reference** is a link to an object. If a reporter stores every test result forever, those results stay reachable as long as the reporter lives. Clear or bound that collection and measure again. Look for a stable baseline after batches of work rather than expecting memory to fall after every test.
+
 ## How code becomes fast, and slow again
 
 ```mermaid
@@ -179,9 +189,17 @@ declare function getUser(id: UserId): Promise<unknown>;
 
 ## In depth: finding a leak, with numbers
 
+| Measure | If it rises each batch | Next evidence |
+|---|---|---|
+| Peak memory | Could be temporary allocations | Compare post-collection baselines |
+| Post-collection heap | Objects stay reachable over comparable batches | Compare heap snapshots and retaining paths |
+| Process memory while heap stays flat | Could be buffers, browser processes, or native memory | Break down memory by process and category |
+
+A **retaining path** connects an object to a live root such as a global variable. Before calling growth a leak, ask whether those objects are still needed and whether the baseline stabilizes. Run repeated equal-sized batches with and without the suspected retained references. A flatter post-collection baseline strengthens the diagnosis.
+
 A runner uses 300 MB after 100 tests, 520 MB after 200 and 740 MB after 300.
 
-1. **Leak or normal?** After forced collection (`node --expose-gc`, then `global.gc()`), the values are 280, 495, 710. They still rise, so it is a leak: about 2.2 MB per test.
+1. **Leak or normal?** After forced collection (`node --expose-gc`, then `global.gc()`), the values are 280, 495, 710. The post-collection baseline rises by about 2.2 MB per test. That suggests retained memory. Use the snapshots to find what is still reachable and whether the process needs it.
 2. **What remains?** Take a heap snapshot after test 100 and after test 200, and compare. 100 more objects of the type `Response`, each with a large body.
 3. **Who holds them?** The retainer path reads: `Response ← Array ← closure ← EventEmitter listeners ← context`. So: a listener in a worker-scoped fixture collects all responses.
 4. **Repair:** store only status and URL, or remove the listener after each test.

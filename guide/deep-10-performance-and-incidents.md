@@ -3,6 +3,19 @@
 > [!TIP]
 > **Remember:** systems do not get slow gradually. They are fine, and then a queue forms.
 
+## Start with a service that can finish ten requests each second
+
+| Second | Arrivals | Finishes | Waiting at end of second |
+|---|---|---|---|
+| 1 | 8 | 8 | 0 |
+| 2 | 12 | 10 | 2 |
+| 3 | 12 | 10 | 4 |
+| 4 | 12 | 10 | 6 |
+
+This simplified model separates **arrival rate**, how fast requests come in, from **service capacity**, how fast they can finish. Even with steady throughput at ten, waiting grows by two per second. Users experience that queue as added latency.
+
+An **open** load model schedules arrivals independently of responses. A **closed** model uses a fixed set of simulated clients that wait for replies before doing more work. During a slowdown, those clients may send fewer requests. **Coordinated omission** can occur when the generator skips arrivals that would have happened while it was blocked, making measured latency look better. Record intended load, started requests, and completed requests so you can see the gap.
+
 ## Why latency explodes
 
 For a simple queue: time in system = service time ÷ (1 − utilization). With 10 ms of work:
@@ -45,6 +58,15 @@ In CI, a gate at 10% with noise of 8% will cry wolf. Reduce the noise first (ded
 
 ## Coordinated omission, in numbers
 
+| Second | Planned arrivals | Generator waits for the previous response |
+|---|---|---|
+| 0 | Request A | A starts and stalls for 3 seconds |
+| 1 | Request B | No new request starts |
+| 2 | Request C | No new request starts |
+| 3 | Request D | Generator resumes |
+
+**Coordinated omission** can hide waiting that real arrivals would have experienced when the load tool waits for a slow response before generating the next request. Record the intended schedule and the actual starts. A generator overloaded on its own CPU can also underdeliver; check generator health alongside service metrics.
+
 A closed test sends one request, waits, sends the next: 100 per second at 10 ms. The server freezes for 10 seconds.
 
 - **Tool reports:** 1 slow request among thousands. p99 = 10 ms. Great!
@@ -68,6 +90,13 @@ The long window makes sure that it matters. The short one makes sure that it is 
 **Choosing the SLI:** measure as near to the user as possible. A load balancer that counts HTTP 200 thinks "200 with an error page" is a success. Better: the share of checkouts completed.
 
 ## A chaos experiment, worked
+
+| Before the test | During the test | After the test |
+|---|---|---|
+| Define normal success rate and scope | Introduce one controlled dependency delay or loss | Remove the change and verify recovery |
+| Agree when to stop | Observe the customer-facing signal and retries | Compare observed behavior with the hypothesis |
+
+A **steady-state hypothesis** says what customer behavior should remain acceptable during the experiment. A **stop condition** defines when to end it and recover. Start with one approved staging failure and a small load. Test that stopping the experiment returns the system to its expected state before making a broader claim about resilience.
 
 **Hypothesis:** "If recommendations take 5 seconds, checkout still works, and its p95 rises by less than 100 ms."
 
@@ -160,6 +189,14 @@ GET /checkout                    |----------------------------------------| 820 
 Two findings within ten seconds: the pool is too busy, and twelve calls run one after another. Loading the 12 prices in one call shortens the request *and* relieves the pool, so it probably helps with both.
 
 ## In depth: how much load do I need?
+
+| Quantity | Calculation |
+|---|---|
+| Total pages | 2 million visits × 6 = 12 million |
+| Pages in peak two hours | 12 million × 0.30 = 3.6 million |
+| Average per second in that window | 3.6 million ÷ 7,200 = 500 |
+
+A **peak multiplier** models a spike above the window average. A page view can issue many API calls, and some are cached. To estimate checkout load specifically, use endpoint traffic and conversion or journey mixes. State the assumptions and exercise the ramp, spike, and steady interval separately.
 
 Expected: 2 million visits on the sale day, 6 pages each, 30% of it in the busiest two hours.
 

@@ -3,6 +3,24 @@
 > [!TIP]
 > **Remember:** in a network, "no answer" does not mean "it did not happen".
 
+## Start with a reply that never arrives
+
+~~~mermaid
+flowchart LR
+  A["Submit order with key K"]:::sys --> B["Store order 42"]:::sys
+  B --> C["Client times out waiting for reply"]:::bad
+  C --> D["Retry with key K"]:::key
+  D --> E["Return order 42 again"]:::good
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+  classDef bad fill:#ffe0e0,stroke:#c92a2a,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+~~~
+
+A **distributed system** runs work in more than one process or machine. The client and the order service see different parts of the story. A client timeout says it stopped waiting. The server may already have committed the order. **Idempotency** here means one logical submit produces one effect even when requests repeat.
+
+The test should create the difficult order of events. Save the order, delay or lose the response, and retry with the same key. Assert one durable effect and a consistent response. Add two concurrent requests with the same key, because a check followed by a separate write can let both requests believe they are first.
+
 ## The one problem behind most others
 
 ```mermaid
@@ -46,6 +64,14 @@ flowchart TD
 
 ## Isolation levels through their failures
 
+| Transaction A | Transaction B | What to observe |
+|---|---|---|
+| Read available stock as 1 | Read available stock as 1 | Both may initially see one item |
+| Try to reserve it | Try to reserve it | At most one reservation should succeed |
+| Report final status | Report final status | Stock and successful reservations agree |
+
+**Isolation** controls what concurrent transactions can see and what combinations can commit. A transaction groups work, while the isolation level, constraints, and update logic determine whether two concurrent choices can conflict. Use a barrier in the test to force the reads to overlap before asserting results. Identify the database and isolation configuration you are relying on.
+
 **Lost update.** Both read 100. A writes 110, B writes 120. A's change is gone.
 Fix: `UPDATE accounts SET balance = balance + 10`, a lock, or a version check.
 
@@ -82,6 +108,14 @@ It is not used, or not helpful, when: a function wraps the column (`LOWER(email)
 
 ## Consistency models
 
+| After a profile update commits | What the read can show |
+|---|---|
+| Read on a replica before it catches up | An older value |
+| Read through a route that guarantees read-your-writes | At least the change that caller just made |
+| Read after replicas catch up | The replicated value |
+
+**Consistency** here means what values readers are allowed to observe and when. A pause might hide lag in a browser test while users still see old data. Define the product promise, then test that promise. If the service explicitly says “changes show up within two seconds,” check the deadline instead of treating any immediate stale read as a bug.
+
 | Model | Promise | Test |
 |---|---|---|
 | Linearizable | Behaves like one copy | After a write is confirmed, each read sees it |
@@ -111,6 +145,19 @@ expect(await stateOf(orderId)).toBe('paid');
 
 ## Distributed locks and fencing
 
+~~~mermaid
+flowchart TD
+  A["A gets token 41, then pauses"]:::sys --> B["Lease expires, B gets token 42"]:::key
+  B --> C["Storage accepts B's write with 42"]:::good
+  C --> D["A resumes, storage rejects stale 41"]:::bad
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef bad fill:#ffe0e0,stroke:#c92a2a,color:#111
+~~~
+
+A **fencing token** is an increasing number attached to a lease. The state owner compares it with the newest token already accepted. The old worker can still run after expiry; its write has to be refused by the system that stores the result. Test the pause, the takeover, and the stale write in that precise order.
+
 A worker takes a 30-second lease and then pauses for 40 (garbage collection, a frozen machine). Another gets the lease. The first wakes up and writes: two owners.
 
 ```mermaid
@@ -129,6 +176,14 @@ sequenceDiagram
 The number is a **fencing token**. The *storage* must check it; the lock alone cannot protect you.
 
 ## Retry storms
+
+| Time | What 100 clients can do |
+|---|---|
+| Service slows | All 100 operations time out |
+| Same fixed delay expires | All 100 retry together |
+| With backoff and jitter | Retry attempts are delayed and spread across time |
+
+**Backoff** increases delay after failures. **Jitter** varies the delay so callers avoid retrying as a crowd. Add a retry budget and stop after the overall deadline. If three layers each retry a call independently, traffic can multiply fast; assign one layer ownership of retries and test total attempts during a sustained failure.
 
 A service slows down. Each of 3 layers tries 3 times: 27 calls for one user action. The overload gets worse, and it stays down even after the cause is gone (a *metastable* failure).
 
@@ -177,6 +232,14 @@ Retry at **one** layer, with backoff, jitter and a budget (for example at most 1
 **Deadlock:** A holds row 1 and wants row 2. B holds row 2 and wants row 1. Both wait forever. The database notices and stops one. Avoid it by always locking in the same order, for example by ascending ID. A test: transfer 1→2 and 2→1 at the same time, 100 times. The sum must be right, and each stopped transaction must be repeated.
 
 ## In depth: proving exactly one effect
+
+| Request phase | What could break | Assertion |
+|---|---|---|
+| Many requests race on the same logical payment | Both see “not paid” | One durable payment |
+| A reply is lost after the write | Retrying pays again | Same logical payment outcome |
+| A different payment arrives afterward | Lock or key is scoped too broadly | The legitimate new action can proceed |
+
+**Exactly one effect** is about what the user or ledger experiences. Multiple requests and retries can still be visible in logs. Count the payment or provider mock's events as well as database rows. A unique local record alone cannot establish how many effects an independent provider produced.
 
 *Endpoint "pay an order". The same key, 20 requests at the same time.*
 

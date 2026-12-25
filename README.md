@@ -18,7 +18,7 @@ npm install                      # once
 npm run study                    # visual study viewer at http://127.0.0.1:4180
 ```
 
-The viewer shows the guide with its diagrams (click one to enlarge), flip cards and your progress.
+The viewer shows next-session recommendations, interactive traces, assessment cases and an evidence journal. Guide, flip cards and mastery gates are preserved. Attempts are self-rated; completion is not mastery.
 The same tracker works in the terminal:
 
 ```powershell
@@ -26,6 +26,8 @@ node tools/prep.mjs next         # what to do now
 ```
 
 Diagram colors: **green** goal or good choice, **yellow** decision or key point, **red** risk or failure, **blue** normal step or system.
+
+Start with the worked example near the top of each chapter. Follow one row or arrow at a time, then explain the example aloud in your own words. Read the detailed section that answers your next question. If a term is still fuzzy, try naming a concrete input, the decision it causes, and the outcome you would check.
 
 Then open an agent chat in this folder and ask: **"What's next?"**
 
@@ -42,6 +44,7 @@ flowchart TD
 
 - **Reading feels like knowing, but is not.** Close the page and explain it. What you cannot say, you do not know yet.
 - **Answer the "Quick check" at the end of each section** in the viewer before you go on. Some questions are multiple choice. For the others, say your answer aloud, then compare it with the model answer and grade yourself honestly. Questions you miss are collected under "Missed questions". The check tests what the section taught; the ladders and mocks test whether you can defend it.
+- **Take the "Chapter test" at the end of each chapter.** 15 to 19 multiple choice questions that mix all sections: cases, code to read, small calculations and decisions. Choose learning mode (feedback after each answer) or closed-book mode (feedback after the complete test). 80% passes. Then you get the list of sections to read again, and each new try has a new order. A pass shows that you *recognize* the right answer; the ladders and mocks test whether you can say it yourself.
 - **A ladder** goes from the definition (L1) to why (L2), edge cases (L3) and staff judgment (L4). Aim to reach L4 on your strongest topics and L3 on every other.
 - **Do flash cards on most days**, even when you read nothing new.
 - After each task, tick it in the viewer, or run `node tools/prep.mjs done <taskId>`.
@@ -78,6 +81,7 @@ Practice: [78 coding exercises](practice/exercises), [buggy shop lab](lab/README
 - "Quiz me on api, 5 questions, strict."
 - "Check me on the sections of chapter 7."
 - "Go through my missed questions."
+- "Give me the chapter test for chapter 7."
 - "Explain visibility timeout as if I'm new, then test me."
 - "Give me a hint for mapLimit, not the solution."
 - "Run mock C as a strict interviewer."

@@ -3,6 +3,17 @@
 > [!TIP]
 > **Remember:** binary search does not need a sorted array. It needs a question whose answer flips once.
 
+## Start with one search and one ranking question
+
+| Need | Structure | What stays true |
+|---|---|---|
+| Find 7 in sorted `[2, 4, 7, 9, 12]` | Binary search | If 7 exists, it stays inside the remaining range |
+| Keep the two largest durations seen so far | Min-heap of size two | The root is the smaller of the two kept durations |
+
+**Binary search** compares against the middle and discards a region that cannot contain the answer. A **heap** can cheaply expose the smallest or largest item according to its rule. It does not keep all items in sorted order.
+
+Trace the heap with `4, 9, 2, 8`. Keep 4 and 9. Discard 2 because it is smaller than the current minimum 4. When 8 arrives, replace 4 with 8. The two kept durations are 8 and 9, and the root is 8. You only need to compare new arrivals with that root.
+
 ## One template for all
 
 ```mermaid
@@ -120,6 +131,14 @@ Array `[1, 3, 2, 7, 5, 4]`. Parent `(i−1)>>1`, children `2i+1`, `2i+2`. A pare
 
 ## In depth: binary search on the answer, from the start
 
+| Guess, cases per hour | Sum of rounded-up hours | Feasible in 8 hours? |
+|---|---|---|
+| 3 | 1 + 2 + 3 + 4 = 10 | No |
+| 4 | 1 + 2 + 2 + 3 = 8 | Yes |
+| 5 | 1 + 2 + 2 + 3 = 8 | Yes |
+
+**Feasible** means a candidate meets the stated rule. Rounding up models a new file starting at a full hour. Bigger speeds cannot increase any file's required hours, so the answers switch once from no to yes. Binary search finds the first yes. Include an input where all candidates up to your guessed upper bound fail so you verify the bound or handle an impossible case.
+
 *Files with 3, 6, 7 and 11 test cases. A machine processes one file at a time, at v cases per hour, and starts each file at a full hour. All must be done in 8 hours. What is the smallest v?*
 
 **Step 1: can I check a guess?** For v = 4: ⌈3/4⌉ + ⌈6/4⌉ + ⌈7/4⌉ + ⌈11/4⌉ = 1 + 2 + 2 + 3 = 8 hours. Yes.
@@ -140,6 +159,15 @@ Array `[1, 3, 2, 7, 5, 4]`. Parent `(i−1)>>1`, children `2i+1`, `2i+2`. A pare
 **Why does the template never run forever?** `mid` is rounded down, so it is always *smaller than* `high`. `high = mid` therefore really shrinks the range, and `low = mid + 1` does too. If you write `low = mid`, it hangs with two elements: low = 4, high = 5, mid = 4, low = 4, … That is the most common endless loop.
 
 ## In depth: a heap, written by hand
+
+| Operation | Array view of a min-heap |
+|---|---|
+| Start | `[2, 6, 4]` |
+| Append 1 | `[2, 6, 4, 1]` |
+| Swap with its parent 6 | `[2, 1, 4, 6]` |
+| Swap with its parent 2 | `[1, 2, 4, 6]` |
+
+In a **min-heap**, every parent is at most as large as each child. Only the path from a new leaf to the root can violate the rule after an append. Moving the last item to the root on removal causes the opposite problem. Move it down by comparing with the smaller child so the other child still obeys the rule.
 
 ```ts
 class MinHeap<T> {
@@ -187,6 +215,13 @@ index 2 has no children: finished
 **Why is building O(n), not O(n log n)?** Half of the nodes are leaves and do not sink at all. A quarter sinks at most one level, an eighth two. The sum n/4 × 1 + n/8 × 2 + … stays below n. Practice writing this class until you can do it in about eight minutes.
 
 ## In depth: quicksort's worst case
+
+| Pivot selection on `[1, 2, 3, 4, 5]` | Sizes after first split |
+|---|---|
+| First item, 1 | 0 and 4 |
+| Middle value, 3 | 2 and 2 |
+
+A **pivot** partitions items into groups. With repeated one-sided splits, a run takes about 5 + 4 + 3 + 2 visits here, and the recursion can get as deep as the list. Balanced splits produce fewer levels of work. Trace an all-equal list too. A three-way partition can take the whole equal block out of the remaining work.
 
 If the pivot is always the first element, and the input is *already sorted*, each step separates only one element: n + (n−1) + … = O(n²). Sorted input is not rare, it is the normal case in practice. A **random pivot** makes it unlikely for every input. **Many equal values** are the second trap: use three areas (smaller, equal, larger).
 

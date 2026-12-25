@@ -3,6 +3,18 @@
 > [!TIP]
 > **Remember:** a stack holds promises. Something is waiting there until its answer arrives.
 
+## Start with the order of three test jobs
+
+| Operation | Queue, oldest first | Stack, newest first |
+|---|---|---|
+| Add A, then B, then C | A, B, C | A, B, C |
+| Remove one | A | C |
+| Remove another | B | B |
+
+A **queue** is first in, first out. A **stack** is last in, first out, like a pile of plates. A **linked list** stores items in nodes. Each node holds a value and a reference to the next node. To choose a structure, write down the order the problem requires before using a name.
+
+For list changes, draw the arrows first. In `A → B → C`, removing B means making A point to C. In a reversal, save the link from B to C before pointing B backward. Otherwise you can lose the only path to C.
+
 ## Linked lists: draw before you code
 
 ```mermaid
@@ -140,6 +152,14 @@ function reverse(head: ListNode | null): ListNode | null {
 **What is a stack for, really?** For things that must be finished in reverse order. When function A calls B, and B calls C, then C must finish first. That is why recursion uses a stack, and why you can turn each recursion into a loop with your own stack.
 
 ## In depth: LRU cache, fully explained
+
+| Operation with capacity 2 | Newest → oldest |
+|---|---|
+| Put A, then B | B → A |
+| Get A | A → B |
+| Put C | C → A, B evicted |
+
+**LRU** means least recently used. Reading an entry changes its recency just like putting it. The map finds the existing node and the list moves it in constant time by changing neighboring links. When you evict B, remove it from both structures. Test updating an existing key at capacity so you can catch a duplicate node or an unnecessary eviction.
 
 *`get` and `put` in O(1). When it is full, remove the one that was not used for longest.*
 

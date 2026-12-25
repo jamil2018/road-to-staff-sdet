@@ -15,6 +15,21 @@ flowchart TD
   classDef key fill:#fff3bf,stroke:#e67700,color:#111
 ```
 
+## Start with a tiny tree
+
+~~~mermaid
+flowchart TD
+  A["8 · root"]:::sys --> B["4 · left child"]:::sys
+  A --> C["11 · right child"]:::sys
+  B --> D["6 · leaf"]:::key
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+~~~
+
+A **tree** is a branching structure. The **root** is the starting node, a **child** is one step below a parent, and a **leaf** has no children. A **binary search tree** adds an ordering rule: left descendants are smaller and right descendants are larger, assuming no duplicates.
+
+At node 6, the local parent rule says 6 is allowed to the right of 4. Root 8 still sets an upper bound for the entire left branch. So 6 must be greater than 4 and less than 8. This is why a validator carries lower and upper bounds down the tree instead of checking only each node’s parent.
+
 ## Orders
 
 ```mermaid
@@ -164,6 +179,13 @@ If step 1 is a clear sentence, the rest is nearly automatic. If you cannot say i
 
 ## In depth: maxPathSum, from idea to code
 
+| Tree with root 5 and children 4 and 3 | Value |
+|---|---|
+| Best path that ends at root and can continue through a parent | 5 + 4 = 9 |
+| Best complete path through root | 4 + 5 + 3 = 12 |
+
+A simple tree path cannot branch into three arms. The recursive call sends up one usable branch, while the global best can record two branches joined at the current node. If all nodes are negative, the best complete path is the largest single node. Initialize the recorded best so zero cannot silently win when no path has sum zero.
+
 *The largest sum along any path. It may begin and end anywhere.*
 
 **The conflict:** a parent can continue my path only if it goes down on *one* side. But the best path may use *both*. So one number is not enough: **return** one thing, **record** another.
@@ -188,6 +210,14 @@ Three typical mistakes: returning `left + value + right` (that would be a fork, 
 The same pattern solves *diameter* (lengths instead of sums), *longest path with equal values*, and *is it balanced* (return the height, record whether a violation was found).
 
 ## In depth: iterative, when the recursion is too deep
+
+| Current level | Emit | Build next |
+|---|---|---|
+| `[A]` | `[A]` | `[B, C]` |
+| `[B, C]` | `[B, C]` | `[D]` if only C has a child |
+| `[D]` | `[D]` | Empty, then stop |
+
+**Iterative** means a loop manages the remaining work. Breadth-first traversal keeps an entire level in memory. Depth-first traversal with an explicit stack usually holds a path plus pending siblings in a binary tree. Choose based on the output and tree shape. A broad shallow tree stresses the breadth-first queue, while a long chain stresses recursive calls.
 
 ```ts
 function levelOrder(root?: TreeNode): number[][] {

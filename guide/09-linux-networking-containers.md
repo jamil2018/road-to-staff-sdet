@@ -24,6 +24,19 @@ mindmap
 > [!TIP]
 > **Remember:** Readiness controls traffic. Liveness restarts.
 
+## Start with a runner that cannot reach the app
+
+| Check from the runner | What success tells you | What to inspect on failure |
+|---|---|---|
+| Resolve the app hostname | You got a network address | DNS configuration |
+| Open a connection to the app port | Something accepts the connection | Routing, firewall, listener, container port |
+| Complete TLS for HTTPS | You established a secured connection | Hostname, certificate, trust setup |
+| Send the HTTP request | The app or proxy replied | Authentication, handler, application logs |
+
+A **process** is a running program. A **container image** packages the program and its files. A **container** runs processes from that image in isolation. A **port** is a numbered connection point. **DNS** maps a hostname to records such as IP addresses.
+
+A 401 response means something replied in HTTP. A connection timeout leaves the path uncertain. When explaining an outage, name the earliest step you can show failed. A connection from your laptop establishes a different path from the runner’s connection.
+
 ## Linux essentials
 
 | Need | Command |
@@ -208,6 +221,15 @@ Plain `depends_on` waits for *started*, not *ready*. That is a classic source of
 
 ## Kubernetes
 
+| Term | Plain-language meaning | Test runner example |
+|---|---|---|
+| Pod | A unit of execution containing one or more containers | A runner container, possibly with a helper |
+| Deployment | Keeps a desired number of Pods running and manages rollouts | Three long-lived API Pods |
+| Job | Runs work to completion | One database migration or browser test batch |
+| Service | Gives clients a stable network entry point in front of Pods | The test app remains reachable as its Pods change |
+
+A **readiness probe** is a check used to decide whether a Pod should receive service traffic. During rollout, a process can exist while the app is still starting, opening connections, or loading data. Test that a replacement Pod receives no traffic until ready, then watch whether active requests finish when the old Pod goes away.
+
 ```mermaid
 flowchart LR
   U["User"]:::sys --> I["Ingress"]:::sys --> S["Service"]:::key
@@ -289,6 +311,14 @@ Terraform keeps *state* that maps code to real resources. `plan` shows the chang
 
 ## In depth: what a container really is
 
+| Same machine | Runner A sees | Runner B sees |
+|---|---|---|
+| Process listing | A's processes | B's processes |
+| File at `/tmp/trace.zip` | A's temporary file | B's temporary file unless storage is shared |
+| CPU and memory | Capacity as constrained for A | Capacity as constrained for B |
+
+A **namespace** controls which view of a resource a process sees. A **control group** tracks and limits resource use. A container can have a private filesystem view while sharing the host kernel. If a bind mount gives both containers the same directory, add distinct output paths or they can overwrite the same trace.
+
 There is no "container" object in the Linux kernel. It is an ordinary process with two restrictions:
 
 | Kernel feature | Question it answers | Example |
@@ -316,6 +346,14 @@ A layer is reused only if its command, its input files *and every layer before i
 
 ## In depth: CPU limits and the mysterious flake
 
+| Time in a simplified 100 ms accounting period | What four busy threads do on four available cores |
+|---|---|
+| First 25 ms | Spend a combined 100 ms of CPU time |
+| Remaining 75 ms | Wait if the group has spent its full quota |
+| Next period | Work resumes when the budget renews |
+
+**Throttling** pauses work when the CPU-time quota is spent. Wall-clock delay and CPU time are different. A browser can have long pauses despite moderate average use across an entire run. Compare throttling and test timings on the same workload before and after reducing workers per container. The example assumes four threads actually execute concurrently.
+
 A limit of 1 CPU means: 100 ms of CPU time in each period of 100 ms. A browser has several busy threads. With 4 of them active, the budget is used up after 25 ms, and then **everything stops for 75 ms**. On average, CPU use looks fine at 60%, while clicks and timers have gaps.
 
 - **Sign:** random timeouts, only in the cluster, with "normal" CPU graphs.
@@ -325,6 +363,10 @@ A limit of 1 CPU means: 100 ms of CPU time in each period of 100 ms. A browser h
 Memory behaves differently: there is no slowing down. Over the limit, the process is killed (137).
 
 ## In depth: a deployment without lost requests
+
+**Follow two requests.** One reaches the old instance before removal and needs time to finish. Another arrives while routing is still updating and may still go to the old instance.
+
+**Draining** means allowing in-flight requests to finish while traffic moves away from an instance. Keep the instance capable of serving while routing converges, then close it gracefully within the shutdown budget. Use a rollout test with slow and normal requests, measuring dropped connections, errors, and the longest in-flight request when a replica terminates.
 
 When a pod is removed, two things happen *at the same time*: it gets SIGTERM, and it is taken out of the Service's list. The second needs a moment to reach every node. If the app stops immediately, requests still arrive at a closed door.
 

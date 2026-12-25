@@ -5,7 +5,28 @@
 
 Attempt each case aloud before reading. Compare *reasoning*, not wording.
 
+## Start by choosing the first two tests
+
+| Possible failure during a resumable upload | Customer impact | Evidence |
+|---|---|---|
+| Connection drops halfway | User has to upload a large file again | A restart sends only the missing parts |
+| A retry saves a part twice | Final file is corrupt | Downloaded bytes exactly match the fixture |
+| Status text is unclear | User may not know the upload resumed | The browser shows progress and completion |
+
+**Resumable** means unfinished work can continue after a pause or interruption. A **part** is a piece of the file sent separately. A **test oracle** is how you decide the result is correct, such as byte-for-byte equality for a small deterministic fixture.
+
+Run the upload to the second part, interrupt it, then resume and verify the final data. That covers the claim central to the feature. Use a separate representative-size run for throughput, timeout, and memory concerns. State the risks the small regression test and large run each cover.
+
 ## Case 1: resumable upload of files up to 5 GB
+
+| Event | What to verify |
+|---|---|
+| Part 1 succeeds | The upload session records completion |
+| Connection drops partway through part 2 | The session survives with part 2 unfinished |
+| Client returns | It sends only missing work |
+| Finish requested | The service assembles the exact file once |
+
+A **multipart upload** sends a file in separately tracked pieces. Use a deterministic small file and deliberately interrupt one part, then compare the returned bytes to the original. Use a separate realistic-size run for bandwidth and memory. Include a test where finishing is attempted before all parts have arrived.
 
 **Questions that change the plan:** Who uploads, on which networks? What happens after upload (scan, convert)? Can others see the file? Is the browser sending directly to object storage?
 
@@ -37,6 +58,14 @@ That sentence, "I'd make the size configurable for testability", is what separat
 
 ## Case 2: search
 
+| Query change | Relationship to check |
+|---|---|
+| `blue shoes` → `BLUE SHOES` | Results remain equivalent if matching is case-insensitive |
+| Add an “in stock” filter | Every returned item meets the filter |
+| Use an account lacking access to private items | Results omit those items even for exact titles |
+
+A **metamorphic test** checks a relationship between two executions when writing a whole expected result list is difficult. Confirm the product's matching rules first. For subjective ordering, grade a set of representative queries and compare old versus new rankings separately from hard constraints such as permission filtering.
+
 Harder, because there is no single right answer.
 
 | Layer of truth | Example |
@@ -51,6 +80,14 @@ Harder, because there is no single right answer.
 **Follow-up: "Ranking got better on average, but one customer is angry."** Averages hide groups. Report by segment, add this query to the judged set, and decide whether it is a rule ("exact product code must be first") or a preference.
 
 ## Case 3: one-time login codes
+
+| State | Action on a seeded account | Expected outcome |
+|---|---|---|
+| Valid and unused | Submit the code within the allowed window | One session is created |
+| Already used | Submit the same code again | No additional session |
+| Expired | Advance the test clock to the documented cutoff | Apply the exact inclusive or exclusive expiration rule |
+
+A **state transition** is a move from one known state to another. With a one-time code, consumption and creation of the authorized effect must stay consistent when two valid submissions arrive close together. Use a controllable clock for expiration boundaries and synthetic accounts for tests. Check both the reply and the durable session records.
 
 ```mermaid
 stateDiagram-v2
@@ -77,6 +114,14 @@ Every arrow is a test, and so is every *missing* arrow: using a used code, an ex
 
 ## Case 4: "Migrate the billing database with no downtime"
 
+| Compare | Why count and value differ |
+|---|---|
+| Number of invoices before and after | Finds missing or extra records |
+| Each invoice's total, currency, and version | Finds changed values even if the count matches |
+| New writes while old rows are being copied | Finds data the backfill misses or overwrites |
+
+A **shadow read** compares new and old storage while still serving the current authoritative result. Record mismatches by type and resolve acceptable formatting differences separately from money differences. Test a write during copying, verify what rollback would read, and define a measured threshold before increasing traffic.
+
 1. **Expand:** add the new storage. Nobody reads it yet.
 2. **Write to both.** The old one is the truth.
 3. **Backfill** the history in small, repeatable batches.
@@ -94,6 +139,14 @@ Every arrow is a test, and so is every *missing* arrow: using a used code, an ex
 **The key insight:** the comparison in step 4 is the best test you can have, because it uses all production data. Pre-release tests only have to make it safe enough to *start*.
 
 ## Case 5: you have two days
+
+| Risk in an example checkout release | First check | Release evidence |
+|---|---|---|
+| Double charge | Concurrent repeat submissions in integration | One durable charge |
+| Wrong total | Price boundary checks | Correct amount across the changed rules |
+| Shopper cannot complete checkout | One browser journey and exploratory session | Checkout works on priority paths |
+
+A **time box** caps the time you spend. Use the remaining time for the highest-impact uncertainty rather than spreading an hour over every possible feature. Agree who can accept leftover risk and put a monitoring or rollout checkpoint in the release plan. In a staff answer, name what decision the evidence informs at the end of day two.
 
 A manager says: "The feature is late. You have two days for testing."
 
@@ -146,6 +199,14 @@ quadrantChart
 - **L4. A director wants 80% everywhere.** Agree with the goal (fewer escapes), then propose: coverage on *changed* lines as information, mutation testing on critical modules, and escapes per area as the result measure. Offer to compare both approaches on two teams.
 
 ## Case 6, fully spoken: price estimate for a ride
+
+| Customer action | Test clock | Price rule to verify |
+|---|---|---|
+| Accept an estimate shortly before expiry | 4 min 59 s | Original quoted price still applies |
+| Accept exactly at expiry | 5 min | Clarify and apply the product's cutoff rule |
+| Accept after expiry | 5 min 1 s | User sees the correct refresh or expiry behavior |
+
+A **binding estimate** is a quote the product promises to honor under defined conditions. Ask which system's clock determines validity. Check what happens if the user clicks before expiry but the server receives the request after it. Test the agreed rule using an injected server clock instead of waiting through a five-minute sleep.
 
 *This is how 12 minutes can sound. Read it aloud once.*
 

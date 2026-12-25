@@ -60,8 +60,27 @@
   .option.wrong { border-color: var(--red); background: #ffe0e0; }
   .question .why { background: var(--bg); border-radius: 8px; padding: .6rem .9rem; margin-top: .6rem; }
   .question .actions { display: flex; gap: .6rem; flex-wrap: wrap; }
+  .test { background: #fff; border: 3px solid var(--area, var(--blue)); border-radius: 12px; padding: 1rem 1.4rem 1.4rem; margin: 1rem 0; }
+  .test .q { font-weight: 600; font-size: 1.1rem; }
+  .test .q:focus { outline: none; }
+  .test .result { font-size: 1.3rem; font-weight: 600; margin: .4rem 0; }
   .error { color: var(--red); }
   @media (max-width: 800px) { body { display: block; } nav { position: static; height: auto; } main { padding: 1rem; } }
+  .study-panel {background:#fff;border:1px solid var(--line);border-radius:14px;padding:1.2rem 1.4rem;margin:1rem 0;box-shadow:0 2px 12px #172c5010}
+  .study-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.8rem}
+  .study-tile {display:flex;flex-direction:column;gap:.3rem;padding:1rem;border:1px solid var(--line);border-radius:10px;background:#f8fafc}
+  .study-tile p {margin:0;font-size:.9rem;color:var(--soft)}
+  .study-link {color:var(--blue);font-weight:600;text-decoration:none;border-bottom:1px solid transparent}
+  .study-link:hover {border-color:currentColor}
+  .primary {background:var(--blue);border-color:var(--blue);color:white;text-decoration:none;display:inline-block;padding:.55rem .9rem;border-radius:8px;width:fit-content}
+  .trace {overflow:auto}.trace td {min-width:100px}.trace tr.active {background:#dbeafe}
+  .actions {display:flex;gap:.6rem;flex-wrap:wrap;align-items:center}
+  .evidence label {display:block;margin:.5rem 0}.evidence input,.evidence textarea,.evidence select {font:inherit;padding:.5rem;border:1px solid var(--line);border-radius:8px;max-width:100%}
+  .evidence textarea {display:block;width:100%;min-height:110px;resize:vertical}.evidence input[type=number]{width:6rem}
+  .study-panel h2 {margin:0 0 .75rem;padding:0;border:0;background:none}
+  .task a {color:var(--blue)}
+  .study-muted {font-size:.9rem;color:var(--soft)}
+  @media (max-width: 800px) { .study-grid {grid-template-columns:1fr} .row {grid-template-columns:5rem 1fr 7rem;gap:.4rem} }
 </style>
 </head>
 <body>
@@ -71,6 +90,7 @@
 <script src="/lib/mermaid.js"></script>
 <script type="module">
 import { marked } from '/lib/marked.js';
+import { SKILLS, METHODS, taskRoute, nextSession, TRACES, DRILLS } from '/study.mjs';
 
 const CHAPTERS = [
   ['01-role-and-interviews', 'Role and interviews', 'people'], ['02-javascript-typescript', 'JavaScript and TypeScript', 'code'],
@@ -108,8 +128,8 @@ const el = (tag, props = {}, ...children) => {
   return node;
 };
 const json = async (url) => (await fetch(url)).json();
-const [plan, cards, questions] = await Promise.all([json('/plan'), json('/cards'), json('/quiz')]);
-const loadState = async () => ({ quiz: {}, ...await json('/state') });
+const [plan, cards, questions, { passMark, questions: testQuestions }] = await Promise.all([json('/plan'), json('/cards'), json('/quiz'), json('/chapter-tests')]);
+const loadState = async () => ({ quiz: {}, tests: {}, attempts: [], ...await json('/state') });
 let state = await loadState();
 
 async function prep(command, ...args) {
@@ -119,6 +139,7 @@ async function prep(command, ...args) {
   drawNav();
 }
 const rightCount = (list) => list.filter((q) => state.quiz[q.id]?.right).length;
+const percent = (share) => `${Math.floor(share * 100)}%`;
 const missedQuestions = () => questions.filter((q) => state.quiz[q.id]?.right === false);
 const localDate = () => {
   const d = new Date();
@@ -141,11 +162,13 @@ function drawNav() {
     if (isRead(file)) a.classList.add('read');
     const own = questions.filter((q) => q.chapter === file);
     const right = rightCount(own);
-    if (right) a.append(` (${right}/${own.length})`);
+    const best = state.tests[file]?.best;
+    const notes = [right && `${right}/${own.length}`, best !== undefined && `test ${percent(best)}${best >= passMark ? ' passed' : ''}`].filter(Boolean);
+    if (notes.length) a.append(` (${notes.join(', ')})`);
     return a;
   };
   nav.replaceChildren(
-    link('progress', 'My progress'), link('cards', `Flash cards (${cards.filter((c) => state.cards[c.id] && isDue(c)).length} due)`),
+    link('progress', 'My progress'), link('assessment', 'Assessment studio'), link('cards', `Flash cards (${cards.filter((c) => state.cards[c.id] && isDue(c)).length} due, ${cards.filter(c => !state.cards[c.id]).length} new)`),
     link('missed', `Missed questions (${missedQuestions().length})`),
     el('h2', { textContent: 'Guide' }),
     ...CHAPTERS.map(chapterLink),
@@ -236,6 +259,92 @@ function addQuizzes(chapter) {
 }
 const plain = (markdown) => el('div', { innerHTML: marked.parseInline(markdown) }).textContent.trim();
 
+// The boxes are kept, so looking something up on another page does not lose a test in progress.
+const testBoxes = new Map();
+function addTest(chapter) {
+  const own = testQuestions.filter((q) => q.chapter === chapter);
+  if (!own.length) return;
+  if (!testBoxes.has(chapter)) testBoxes.set(chapter, testBox(chapter, own));
+  main.append(el('h2', { textContent: 'Chapter test' }), testBoxes.get(chapter));
+}
+
+function testBox(chapter, own) {
+  const box = el('div', { className: 'test' });
+  const needed = Math.ceil(own.length * passMark);
+  const bar = (share) => {
+    const i = el('i');
+    i.style.cssText = `width:${share * 100}%;background:var(--green)`;
+    return el('div', { className: 'bar' }, i);
+  };
+  const mode = el('select',{},el('option',{value:'learn',textContent:'Learning mode · feedback per question'}),el('option',{value:'closed',textContent:'Closed-book · feedback at the end'}));
+  let closed = false;
+  const intro = () => {
+    const last = state.tests[chapter];
+    box.replaceChildren(
+      el('p', { textContent: `${own.length} multiple choice questions about the whole chapter. Choose learning or closed-book mode. To pass, get ${needed} right.` }),
+      ...(last ? [el('p', { textContent: `Last time: ${last.score} of ${last.total}. Best: ${percent(last.best)}${last.best >= passMark ? ', passed' : ''}. Tries: ${last.tries}.` })] : []),
+      el('label',{},'Mode ',mode),el('button', { textContent: last ? 'Take the test again' : 'Start the test', onclick: start }),
+    );
+  };
+  const start = () => { closed=mode.value==='closed'; ask(shuffle(own),0,[]); };
+  const ask = (order, at, missed) => {
+    const question = order[at];
+    const title = inline('p', 'q', question.q);
+    title.tabIndex = -1;
+    const buttons = shuffle(question.options).map((option) => {
+      const b = inline('button', 'option', option.text);
+      b.onclick = () => {
+        for (const other of buttons) { other.disabled = true; if (!closed && other.isRight) other.classList.add('right'); }
+        if (!option.right) { if(!closed)b.classList.add('wrong'); missed.push({ question, chosen: option.text }); }
+        const isLast = at + 1 === order.length;
+        const next = el('button', { textContent: isLast ? 'See the result' : 'Next question', onclick: () => (isLast ? finish(missed) : ask(order, at + 1, missed)) });
+        if(closed) box.append(el('p',{role:'status',textContent:'Answer recorded. Feedback is available at the end.'}),next);
+        else box.append(el('div', { className: 'question' }, el('p', { role: 'status', textContent: option.right ? 'Right.' : 'Not quite.' }), inline('div', 'why', question.why)), next);
+        next.focus(); // also scrolls the explanation into view
+      };
+      b.isRight = option.right;
+      return b;
+    });
+    box.replaceChildren(el('p', { textContent: `Question ${at + 1} of ${order.length}${closed?'':`, ${at - missed.length} right so far`}` }), bar(at / order.length), title, ...buttons);
+    title.focus({ preventScroll: true });
+    box.scrollIntoView({ block: 'nearest' });
+  };
+  const finish = async (missed) => {
+    const score = own.length - missed.length;
+    const saved = el('p', { role: 'status', textContent: 'Saving...' });
+    const heading = el('p', { className: 'result', tabIndex: -1, textContent: `${score} of ${own.length} right. ${score >= needed ? 'Passed.' : `Not passed yet, you need ${needed}.`}` });
+    box.replaceChildren(heading, bar(score / own.length), saved);
+    if (missed.length) {
+      box.append(el('p', { textContent: 'Read these sections again, then take the test again:' }));
+      const list = el('ul');
+      for (const section of new Set(missed.map((m) => m.question.section))) {
+        const jump = el('button', { textContent: plain(section) });
+        jump.onclick = () => [...main.querySelectorAll('h2')].find((h) => h.textContent.trim() === plain(section))?.scrollIntoView();
+        list.append(el('li', {}, jump));
+      }
+      box.append(list);
+      const review = el('details', {}, el('summary', { textContent: `Look at the ${missed.length} missed question${missed.length > 1 ? 's' : ''}` }));
+      for (const { question, chosen } of missed) {
+        review.append(el('div', { className: 'question' }, inline('p', 'q', question.q), inline('p', '', `You chose: ${chosen}`),
+          inline('p', '', `Right: ${question.options.find((o) => o.right).text}`), inline('div', 'why', question.why)));
+      }
+      box.append(review);
+    }
+    box.append(el('p', {}, el('button', { textContent: 'Take the test again', onclick: intro })));
+    heading.focus({ preventScroll: true });
+    box.scrollIntoView({ block: 'nearest' });
+    try {
+      await prep('chapter-result', '--mode', closed?'closed':'learn', chapter, ...(missed.length ? missed.map((m) => m.question.id) : ['none']));
+      saved.textContent = 'Result saved.';
+    } catch (e) {
+      saved.className = 'error';
+      saved.textContent = `The result was not saved: ${e.message}`;
+    }
+  };
+  intro();
+  return box;
+}
+
 function showMissed() {
   const list = missedQuestions();
   main.replaceChildren(el('h1', { textContent: 'Missed questions' }),
@@ -263,7 +372,14 @@ async function showDocument(file) {
     code.parentElement.replaceWith(div);
     return div;
   });
-  if (chapter) addQuizzes(chapter[0]);
+  if (chapter) { addQuizzes(chapter[0]); addTest(chapter[0]); addTrace(chapter[0]); }
+  if (file==='exams/mock-interviews') {
+    const intro=main.querySelector('h1'); intro?.after(panel(aLink('assessment','Start a spoiler-free drill',true),el('p',{textContent:'Interviewer reference below. Open only when preparing or marking a mock.'})));
+    for (const item of main.querySelectorAll('li')) { const em=item.querySelector('em'); if(em){const hidden=el('details',{},el('summary',{textContent:'Interviewer-only hint / model answer'}));em.replaceWith(hidden);hidden.append(em);} }
+    for(const table of main.querySelectorAll('table')) {const folded=el('details',{},el('summary',{textContent:'Open rubric / interviewer reference'}));table.replaceWith(folded);folded.append(table);}
+  }
+  if(file.startsWith('exams/') || file==='lab/README') main.append(evidenceForm(file,file==='lab/README'?'Implementation':'Architecture'));
+  localStorage.setItem('sdet-study-resume',file);
   await mermaid.run({ nodes: diagrams });
   for (const d of diagrams) {
     d.tabIndex = 0;
@@ -300,7 +416,125 @@ function showCards(topic = '') {
     face.textContent = back ? card.a : card.q;
     if (back) { grades.hidden = false; grades.style.display = ''; }
   };
-  main.append(el('p', { textContent: `${card.topic}: ${pool.length} left. Say the answer aloud, then click the card.` }), face, grades);
+  const due=pool.filter(c=>state.cards[c.id]).length;
+  main.append(el('p',{textContent:`${card.topic}: ${due} review(s), ${pool.length-due} new. Say the answer aloud, then click the card.`}),face,grades);
+}
+
+const aLink = (route, label, primary = false) => el('a',{href:'#'+route,textContent:label,className:primary?'primary':'study-link'});
+const panel = (...children)=>el('section',{className:'study-panel'},...children);
+const title = (text)=>el('h2',{textContent:text});
+function renderSession(){
+  const session=nextSession(plan,state,cards,localDate());
+  const next=session.next;
+  const last=localStorage.getItem('sdet-study-resume');
+  const linkTask=(t,label)=>t?aLink(taskRoute(t),label):el('span',{textContent:'No remaining task in this stage'});
+  const tile=(heading,copy,action)=>el('div',{className:'study-tile'},el('strong',{textContent:heading}),el('p',{textContent:copy}),action);
+  const grid=el('div',{className:'study-grid'},
+    tile('01 · Review',session.due+' scheduled reviews · '+session.fresh+' new cards',aLink('cards',session.due?'Review due cards':'Learn a new card')),
+    tile('02 · Continue',next?.text??'All planned tasks complete',linkTask(next,'Open next task')),
+    tile('03 · Apply',session.exercise?.text??'Practice an unseen case without notes',session.exercise?linkTask(session.exercise,'Open exercise'):aLink('assessment','Start a drill')));
+  return panel(title('Your next study session'),el('p',{className:'study-muted',textContent:'Review due cards first, work at your own pace, then produce evidence. Completion ≠ mastery.'}),grid,
+    ...(last?[el('p',{},aLink(last,'Resume last material',true))]:[]));
+}
+function renderReadiness(){
+  const grid=el('div',{className:'study-grid'});
+  for(const skill of SKILLS){
+    const own=state.attempts.filter(a=>a.skill===skill);
+    const independent=own.filter(a=>a.method==='Independent');
+    const newest=own.at(-1);
+    const last=independent.at(-1);
+    const dates=new Set(independent.map(a=>a.date));
+    grid.append(el('div',{className:'study-tile'},el('strong',{textContent:skill}),
+      el('p',{textContent:last?'Last independent self-rating: '+last.score+'/'+last.max+' · '+last.date:'No independent evidence yet'}),
+      el('p',{textContent:own.length+' recorded · '+independent.length+' independent · '+dates.size+' distinct days'}),
+      ...(newest?[el('p',{textContent:'Latest: '+newest.method})]:[]),aLink('assessment','Practice '+skill.toLowerCase())));
+  }
+  const recent=el('details',{},el('summary',{textContent:'View recent attempt evidence ('+state.attempts.length+')'}));
+  for(const a of state.attempts.slice(-20).reverse())recent.append(el('div',{className:'study-tile'},el('strong',{textContent:a.resource+' · '+a.skill+' · '+a.date}),el('p',{textContent:a.method+' · '+a.score+'/'+a.max}),...(a.committedAnswer?[el('pre',{textContent:a.committedAnswer})]:[]),el('p',{textContent:a.note,style:'white-space:pre-wrap'})));
+  return panel(title('Readiness evidence'),el('p',{className:'study-muted',textContent:'Self-assessment only. Inspect the answer and supporting evidence; revisit a different case later. A completed checklist or a high quiz score is not a Staff verdict.'}),grid,recent);
+}
+function evidenceForm(resource, defaultSkill='Implementation', options={}){
+  const box=el('section',{className:'study-panel evidence'},title('Record your attempt'));
+  const text=el('textarea',{placeholder:'What did you try? What evidence supports your result? What remains uncertain?',required:true,maxLength:12000});
+  const skill=el('select',{},...SKILLS.map(s=>el('option',{value:s,textContent:s})));skill.value=defaultSkill;
+  const method=el('select',{},...METHODS.map(m=>el('option',{value:m,textContent:m})));
+  if(options.method){method.value=options.method;method.disabled=true;}
+  const score=el('input',{type:'number',min:'0',max:'4',step:'1',value:'',required:true});
+  const status=el('p',{role:'status',className:'study-muted'});
+  const submit=el('button',{textContent:'Save evidence',className:'primary'});
+  const form=el('form',{},el('label',{},'Competency ',skill),el('label',{},'How you solved it ',method),el('label',{},'Self-rating (0–4) ',score),
+    el('p',{className:'study-muted',textContent:'0 no meaningful attempt · 1 missing · 2 needed help · 3 solid senior · 4 Staff-level reasoning. Be strict.'}),
+    el('label',{},'Evidence / answer / artifact path',text),submit,status);
+  if(options.committedAnswer) box.append(el('p',{textContent:'Committed answer:'}),el('pre',{textContent:options.committedAnswer}));
+  form.onsubmit=guard(async e=>{
+    e.preventDefault(); if(!text.value.trim()||score.value==='')return;
+    submit.disabled=true;
+    try {await prep('attempt',resource,skill.value,method.value,score.value,'4',text.value,options.committedAnswer??'');status.textContent='Saved. Return to progress to see the evidence.';submit.textContent='Saved';}
+    catch(err){submit.disabled=false;throw err;}
+  });
+  box.append(el('p',{className:'study-muted',textContent:'Only save after an actual attempt; no score or task is marked automatically.'}),form);
+  return box;
+}
+function addTrace(chapter){
+  const data=TRACES[chapter]; if(!data)return;
+  let at=-1;
+  const message=el('p',{role:'status',textContent:data.prompt}), slot=el('div',{className:'trace'});
+  const prev=el('button',{textContent:'Previous',disabled:true}), next=el('button',{textContent:'Reveal first step'}), reset=el('button',{textContent:'Reset'});
+  const draw=()=>{
+    slot.replaceChildren();prev.disabled=at<0;next.disabled=at===data.steps.length-1;
+    next.textContent=at<0?'Reveal first step':'Next step';
+    message.textContent=at<0?data.prompt:'Step '+(at+1)+' of '+data.steps.length;
+    if(at<0)return;
+    const table=el('table',{},el('thead',{},el('tr',{},...data.columns.map(c=>el('th',{textContent:c})))));
+    table.append(el('tbody',{},...data.steps.slice(0,at+1).map((r,i)=>el('tr',{className:i===at?'active':''},...r.map(v=>el('td',{textContent:v}))))));
+    slot.append(table);
+  };
+  prev.onclick=()=>{at--;draw();};next.onclick=()=>{at++;draw();};reset.onclick=()=>{at=-1;draw();};
+  const section=panel(title(data.title),...(data.code?[el('pre',{textContent:data.code})]:[]),message,slot,el('div',{className:'actions'},prev,next,reset));
+  main.querySelector('.legend')?.after(section);
+}
+function showPractice(id){
+  const task=plan.stages.flatMap(s=>s.tasks).find(t=>t.id===id);
+  if(!task){main.replaceChildren(title('Exercise not found'),aLink('progress','Back to progress'));return;}
+  main.replaceChildren(el('h1',{textContent:'Coding practice'}),panel(title(task.text),
+    el('p',{textContent:'Work in practice/exercises. Start from the prompt, define inputs and expected behavior, then implement and run the relevant test.'}),
+    el('pre',{textContent:'node tools/prep.mjs test <exercise>'}),
+    el('p',{className:'study-muted',textContent:'Do not open solutions before attempting. Record the actual command, observed result and remaining gaps.'})),
+    evidenceForm(id,'Implementation'));
+}
+function showAssessment(){
+  const grid=el('div',{className:'study-grid'});
+  main.replaceChildren(el('h1',{textContent:'Assessment studio'}),
+    el('p',{textContent:'Commit an answer first. Uncover facts only when needed, then compare with the model and record how you solved it.'}));
+  // Order unseen variants first; previously attempted cases remain available.
+  const date=localDate();
+  const cutoff=new Date(date+'T12:00:00');cutoff.setDate(cutoff.getDate()-10);
+  const cutoffDay=[cutoff.getFullYear(),cutoff.getMonth()+1,cutoff.getDate()].map(n=>String(n).padStart(2,'0')).join('-');
+  const retest=DRILLS.filter(d=>!state.attempts.some(x=>x.resource===d.id) && state.attempts.some(x=>x.skill===d.skill && x.method==='Independent' && x.date<=cutoffDay));
+  if(retest.length)main.append(panel(title('Delayed transfer check'),el('p',{textContent:'Try a different case at least ten days after the earlier independent effort.'}),...retest.map(d=>el('p',{},aLink('assessment/'+d.id,d.title)))));
+  const order=[...DRILLS].sort((a,b)=>Number(state.attempts.some(x=>x.resource===a.id))-Number(state.attempts.some(x=>x.resource===b.id)));
+  for(const d of order){
+    const prev=state.attempts.filter(x=>x.resource===d.id).at(-1);
+    grid.append(el('div',{className:'study-tile'},el('strong',{textContent:d.title}),el('p',{textContent:d.skill+' · '+(prev?'Last attempt '+prev.date:'Unattempted')}),
+      aLink('assessment/'+d.id,prev?'Retry case':'Start case')));
+  }
+  main.append(grid,panel(title('Full interview sessions'),aLink('exams/mock-interviews','Mocks A–F'),el('p',{},aLink('exams/exam-1','Exam 1'), ' · ',aLink('exams/exam-2','Exam 2'), ' · ',aLink('lab/README','Buggy shop lab'))));
+}
+function showDrill(id){
+  const d=DRILLS.find(x=>x.id===id);if(!d){showAssessment();return;}
+  const answer=el('textarea',{placeholder:'Write your hypothesis or solution before seeing feedback.',required:true,maxLength:8000});
+  const hint=el('button',{textContent:'Ask for a fact',disabled:true});
+  const commit=el('button',{textContent:'Commit my answer',disabled:true,className:'primary'});
+  const reveal=el('button',{textContent:'Compare with model answer',disabled:true});
+  const facts=el('ul'), feedback=el('div'), draftStatus=el('p',{role:'status',className:'study-muted'});
+  let count=0, committed='';
+  answer.oninput=()=>{commit.disabled=!answer.value.trim();hint.disabled=!answer.value.trim()||count===d.facts.length;};
+  hint.onclick=()=>{if(count<d.facts.length)facts.append(el('li',{textContent:d.facts[count++]}));hint.disabled=count>=d.facts.length;};
+  commit.onclick=()=>{committed=answer.value.trim();answer.readOnly=true;commit.disabled=true;hint.disabled=true;reveal.disabled=false;draftStatus.textContent='Initial answer committed. Now compare; your original response will be retained.';};
+  reveal.onclick=()=>{reveal.disabled=true;feedback.replaceChildren(panel(title('Compare with the model'),el('p',{textContent:d.reveal})),
+    evidenceForm(id,d.skill,{method:count?'With hints':'Independent',committedAnswer:committed}));};
+  main.replaceChildren(el('h1',{textContent:d.title}),panel(el('p',{textContent:d.prompt}),el('div',{className:'evidence'},el('label',{},'Your answer',answer)),
+    el('div',{className:'actions'},hint,commit,reveal),facts,draftStatus),feedback,aLink('assessment','Back to cases'));
 }
 
 function showProgress() {
@@ -316,7 +550,11 @@ function showProgress() {
   const row = (name, b, note) => el('div', { className: 'row' }, el('span', { textContent: name }), b, el('span', { textContent: note }));
   main.replaceChildren(el('h1', { textContent: 'My progress' }));
   main.append(el('p', { textContent: current ? `Now: ${current.track ? '' : `stage ${current.stage} of ${plan.stages.filter((s) => !s.track).length}, `}${current.title}` : 'Every stage is complete.' }));
-  main.append(row('Plan', bar([done / tasks.length, 'var(--green)']), `${done}/${tasks.length} tasks`), el('h2', { textContent: 'Card strength' }),
+  const chapters = new Set(testQuestions.map((q) => q.chapter)).size;
+  const passed = Object.values(state.tests).filter((t) => t.best >= passMark).length;
+  main.append(renderSession(), renderReadiness());
+  main.append(row('Plan', bar([done / tasks.length, 'var(--green)']), `${done}/${tasks.length} tasks`),
+    row('Chapter tests', bar([passed / chapters, 'var(--green)']), `${passed}/${chapters} passed`), el('h2', { textContent: 'Card strength' }),
     el('p', { textContent: 'Green: strong. Yellow: learning. Gray: not seen.' }));
   for (const topic of new Set(cards.map((c) => c.topic))) {
     const own = cards.filter((c) => c.topic === topic);
@@ -335,7 +573,8 @@ function showProgress() {
     for (const t of s.tasks) {
       const check = el('input', { type: 'checkbox', checked: Boolean(state.tasks[t.id]) });
       check.onchange = guard(async () => { await prep(check.checked ? 'done' : 'undo', t.id); const y = scrollY; showProgress(); scrollTo(0, y); });
-      box.append(el('label', { className: check.checked ? 'task done' : 'task' }, check, el('span', { textContent: t.text })));
+      const label=el('label',{className:check.checked?'task done':'task'},check,el('span',{textContent:t.text}));
+      box.append(el('div',{className:'actions'},label,aLink(taskRoute(t),'Open')));
     }
     main.append(box);
   }
@@ -354,6 +593,9 @@ const route = guard(async () => {
   if (page === 'progress') showProgress();
   else if (page === 'cards') showCards();
   else if (page === 'missed') showMissed();
+  else if (page === 'assessment') showAssessment();
+  else if (page.startsWith('assessment/')) showDrill(page.split('/')[1]);
+  else if (page.startsWith('practice/')) showPractice(page.split('/')[1]);
   else await showDocument(page);
 });
 addEventListener('hashchange', route);

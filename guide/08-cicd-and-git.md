@@ -23,6 +23,19 @@ mindmap
 > [!TIP]
 > **Remember:** Build once. Promote the same thing. Be ready to go back.
 
+## Start with one change moving toward customers
+
+| Stage | Input | Result |
+|---|---|---|
+| Build | Source at a known Git commit | Versioned build artifact |
+| Check | That artifact and an isolated test environment | Evidence that the change can proceed |
+| Deploy | The checked artifact | The new version runs in an environment |
+| Release | The deployed version | Selected users get the behavior |
+
+An **artifact** is output from a build, such as a container image. A **pipeline** automates the steps. **Continuous integration** means frequently integrating small changes and automatically checking them. **Continuous delivery** keeps checked changes ready to deploy. **Continuous deployment** automatically deploys changes that pass the required checks.
+
+Imagine that the browser suite passed on a test environment built from commit A, but production deployed a separately built image. Compare the image digests, which identify their contents. Promoting the same artifact gives you a direct link between what passed and what shipped.
+
 ## Terms
 
 - **Continuous integration:** everyone merges small changes often; each one is built and tested.
@@ -134,6 +147,14 @@ Key the cache by what defines the content: OS plus the lock file hash. Cache dow
 
 ## Test selection
 
+| Change | First tests to run | Why |
+|---|---|---|
+| One checkout helper | Its tests and the journeys that call it | The changed behavior has known consumers |
+| A shared login fixture | A broader smoke suite across teams | It changes setup for many suites |
+| Ownership or dependency is uncertain | A broad suite plus investigation | The selection rule has incomplete evidence |
+
+**Test selection** runs a subset based on the change. The difficult case is a test the rule skips even though that test would catch a real regression. Compare a sample of selected runs with full runs on the same revisions. For any missed regression, trace which dependency the rule failed to see. Measure time saved alongside misses.
+
 Use the dependency graph (Nx, Turborepo, Bazel) to run what a change can affect. Risk: hidden dependencies such as configuration. Safety net: run everything on main and record what selection missed.
 
 **Merge queue:** two pull requests can each be green and break together. A queue tests each change on top of those ahead of it before merging.
@@ -230,6 +251,14 @@ git bisect reset
 
 ## In depth: a 35-minute pipeline, measured and repaired
 
+| Two jobs start together | Duration |
+|---|---|
+| Build | 5 min |
+| Unit checks | 4 min |
+| Time until both finish | 5 min |
+
+The **critical path** is the longest chain of dependent work between the start and finish, including queue waits when they delay a required job. Saving a minute from the unit job above does not shorten the combined wait. Measure the run's timestamps, shorten or move work on the longest chain, then recompute it. Another chain can become the slowest after a fix.
+
 | Step | Now | Finding | After |
 |---|---|---|---|
 | Wait for a runner | 6 min | Too few at 10 a.m. | 1 min, autoscaling |
@@ -242,6 +271,14 @@ Only the **critical path** counts: the longest chain of steps that wait for each
 
 ## In depth: does the canary see enough?
 
+| Checkouts served by the canary | Expected failures at 0.5% | Expected failures at 1% |
+|---|---|---|
+| 100 | 0.5 | 1 |
+| 500 | 2.5 | 5 |
+| 5,000 | 25 | 50 |
+
+A **canary** is a new version serving a small group. The counts in the table are averages across repetitions, so 2.5 means some samples have two, some three, and some more or less. Decide what size regression matters before selecting traffic and time. At small sample sizes, quiet metrics give weak evidence. Compare with a concurrent group on the old version under similar traffic.
+
 You send 5% of the traffic to the new version. The site has 10,000 checkouts per hour, with 0.5% normal failures.
 
 - The canary gets 500 checkouts per hour, so about 2.5 failures are normal.
@@ -252,6 +289,15 @@ What to do: run it longer, give it more traffic, or use a measure that moves fas
 This is why "we use canaries" is not an answer. "At our traffic, a 10-minute canary detects crashes but not a small rise in failures" is one.
 
 ## In depth: a database change without downtime
+
+| Compatibility check | What must still work |
+|---|---|
+| Old app after the new column appears | Read and update records through `name` |
+| New app before migration finishes | Handle records where only the old field is populated |
+| Switching reads to the new field | Data written or edited during migration is present |
+| Rolling back app code | An old app can still read required data during the rollback window |
+
+A **backfill** populates a new field for existing records. A **dual write** keeps two representations up to date during the transition. A late copy can overwrite a newer edit if it blindly writes the old value. Exercise a concurrent update during migration and check the latest value after switching readers. Decide when old writes and reads can safely end.
 
 Rename `name` to `full_name` while old and new versions run together:
 

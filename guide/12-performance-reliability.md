@@ -24,6 +24,20 @@ mindmap
 > [!TIP]
 > **Remember:** Metrics say that. Traces say where. Logs say why.
 
+## Start with 100 checkout requests
+
+| Requests | Time each |
+|---|---|
+| 90 | 100 ms |
+| 5 | 800 ms |
+| 5 | 2,000 ms |
+
+**Latency** is time per request. **Throughput** is how many requests finish in a unit of time. A **percentile** names a point in a sorted list. With the nearest-rank definition, the 95th value out of 100 is 800 ms, so p95 is 800 ms. The average is 230 ms even though five users waited two seconds.
+
+Define “good” as a correct response within 500 ms. If every request succeeds, 90 of 100 count as good. That measured ratio is a **service level indicator** (SLI). An **SLO** is its target over a window, such as 99% over 30 days. The 1% allowed to be bad is the **error budget**.
+
+In a load test, check offered load, finished requests, slow requests, and errors together. Finished requests per second can level off while the waiting line grows.
+
 ## Performance terms
 
 - **Latency:** time for one request. **Throughput:** requests per second. **Concurrency:** requests in progress. **Saturation:** how full a resource is.
@@ -146,6 +160,17 @@ For tests: send a trace id with each test request, and link it in the failure re
 
 ## SLI, SLO, SLA, error budget
 
+| Item | Worked example |
+|---|---|
+| Good event | Checkout completes successfully in at most 500 ms |
+| Eligible event | A checkout request included in the measurement |
+| SLI | 9,975 good / 10,000 eligible = 99.75% |
+| SLO | At least 99.9% good for the chosen window |
+| Budget | 0.1% × 10,000 = 10 allowed bad requests |
+| Actual | 25 bad requests, or 2.5 times the allowed budget |
+
+An **SLA** is an agreement that can define obligations or remedies. In an interview, say exactly which events are counted and where they are observed. If client timeouts disappear from the denominator because the server never saw those requests, the metric may look better than the experience. Use the measurement point that best represents the promise.
+
 ```mermaid
 pie title 30 days at an SLO of 99% (exaggerated for visibility)
   "Good requests: 99%" : 99
@@ -209,6 +234,14 @@ Ask "what made this seem reasonable at the time?" rather than "who did it?" An S
 
 ## In depth: reading a load test
 
+| Order to read the table | Evidence |
+|---|---|
+| Compare offered load and completions | 400 offered, only 310 completed per second |
+| Check latency before that point | p95 already exceeds its target at 300 |
+| Find a resource that looks saturated | All 20 database connections are in use |
+
+A **bottleneck** is the resource or limit that constrains the system at that load. A full connection pool is a clue. Measure time waiting to acquire a connection and time holding it. If many calls wait, profile the long queries or transactions before assuming a larger pool will help. Repeat at the same offered load after changing one factor.
+
 Target: 300 requests per second, p95 below 300 ms.
 
 | Load (req/s) | Throughput | p50 | p95 | Errors | App CPU | DB CPU | DB pool in use |
@@ -230,6 +263,10 @@ The target failed: at 300, p95 is 420 ms. Report it exactly like this: result, b
 
 ## In depth: alerts from an error budget
 
+**Compute one burn rate.** At 0.6% bad requests with 0.1% allowed, divide 0.6 by 0.1. The rate is 6×.
+
+A **burn rate** expresses how fast you're using the allowed failures, relative to a rate that would use the entire budget over the period. For a fresh 30-day budget and steady traffic, 30 ÷ 6 is about five days. If most traffic arrives during the day, reason directly from eligible request counts and budget remaining. Use a short and a long alerting window to distinguish a sustained problem from a brief spike.
+
 SLO: 99.9% in 30 days, so 0.1% may fail. **Burn rate** = current error rate ÷ allowed error rate.
 
 | Error rate now | Burn rate | Budget lasts | Reaction |
@@ -242,6 +279,14 @@ SLO: 99.9% in 30 days, so 0.1% may fail. **Burn rate** = current error rate ÷ a
 Why is this better than "alert at 1% errors"? A fixed limit knows nothing about duration or promise. One bad minute at night wakes someone for nothing, and 0.5% for a week never triggers, although it uses up the budget. In practice, combine a long window (is it serious?) with a short one (is it *still* happening?).
 
 ## In depth: an incident, minute by minute
+
+| Time in the example | What changed in your understanding |
+|---|---|
+| 14:06 | A recent deployment is a plausible cause and rollback is available |
+| 14:11 | Rollback did not reduce failures, so the next hypothesis needs new evidence |
+| 14:13 | Region-specific traces narrow the likely failing dependency |
+
+**Mitigation** reduces current harm. **Diagnosis** explains the cause. After every action, compare the same customer-facing measure from before and after. Give one person ownership of coordination while others investigate, so nobody mistakes a plausible explanation for a recovery signal.
 
 | Time | What happens | Good move |
 |---|---|---|

@@ -26,6 +26,18 @@ mindmap
 > [!TIP]
 > **Remember:** The cheapest layer that can catch the bug.
 
+## Start with a rule you can test three ways
+
+| What you want to know | Where to check | Evidence |
+|---|---|---|
+| Is the price rule correct? | Pricing function | Delivery becomes free at exactly 5,000 cents |
+| Does the service apply the rule? | Checkout API | The returned order summary uses the expected fee |
+| Does the shopper see the result? | Browser | The amount shown at checkout matches the rule |
+
+A **boundary** is where expected behavior changes. Try 4,999, 5,000, and 5,001 cents. The middle case catches a developer using `>` where the rule requires `>=`. An **assertion** compares what happened with what should happen. A **test layer** is the part of the system you exercise to get that evidence.
+
+When asked for a test strategy, name the harm first. Here it is an unexpected fee. Explain why many small price checks and a small number of end-to-end journeys cover more failure modes than making every check drive a browser.
+
 ## Vocabulary
 
 - **Error, defect, failure:** a person makes an error, which leaves a defect in code, which causes a failure when run.
@@ -191,6 +203,14 @@ Over-mocking gives tests that pass while production fails. Mock at boundaries yo
 
 ## Risk-based testing
 
+| Defect | Likely harm | First evidence to get |
+|---|---|---|
+| One order charges twice | Money lost and support work | Two concurrent retries create one charge effect |
+| Promo text wraps awkwardly | Poor readability | Check at the supported widths most likely to break |
+| Receipt email is delayed | Customer may retry checkout | Order completes and the delay is visible to operations |
+
+**Risk** combines how bad a failure would be and how likely it is. Rank risks with reasons. Recent changes and known failure history can inform likelihood. Revenue loss, accessibility barriers, and inability to recover can inform impact. Say what you would defer if you have two hours and how the team would detect trouble in the deferred area. The prioritization is part of your answer.
+
 ```mermaid
 quadrantChart
   title Where to spend test effort
@@ -301,6 +321,10 @@ Title with effect and condition, environment, minimal steps, expected, actual, e
 
 ## In depth: test design on one real rule
 
+**Separate the decisions.** Eligibility starts at $50 → calculate 10% → apply the $20 ceiling → apply shipping and coupon-use rules.
+
+A **derived boundary** comes from a calculation. Solve `0.10 × order = 20` to get $200. Check just below, on, and above both $50 and $200 using the product's rounding rule. Then use a decision table for combinations such as member status, expired coupon, and prior use. Each test should say which rule it would catch if that rule were wrong.
+
 Definitions of techniques are easy. Interviewers give you a rule and watch. Take this one:
 
 > A coupon gives 10% off orders of $50 or more. Maximum discount $20. Members can combine it with free shipping. A coupon works once per customer and expires at the end of its last day.
@@ -327,6 +351,14 @@ Notice that $200.00 alone proves nothing about the cap: with or without the cap,
 **Step 5. Layers.** Steps 1 and 2 are pure calculation: unit tests, milliseconds. Step 3 needs a database. Step 4 needs a real database, because a mock has no locks. One UI test shows that the discount appears and that the charged amount equals the shown amount.
 
 ## In depth: why coverage lies, shown in code
+
+| Evidence | Question it answers |
+|---|---|
+| Line or branch coverage | Did the test execute this code or take this path? |
+| Expected value at $50 | Would the test notice the wrong threshold? |
+| Expected value for a large order | Would the test notice the missing cap? |
+
+A **mutant** is a small deliberate edit to production logic used to challenge the assertions. A mutant **survives** when tests still pass. For `>= 50` changed to `> 50`, a call at exactly $50 exposes the difference. A discount call whose return value is ignored can add coverage while catching neither wrong value.
 
 ```ts
 function discount(total: number): number {
@@ -356,6 +388,14 @@ Three of four mutants survive with 100% coverage. Mutation score = killed ÷ all
 
 ## In depth: when mocks give false confidence
 
+| Moment | Registration A | Registration B |
+|---|---|---|
+| Read | Email absent | Email absent |
+| Insert | Writes the email | Attempts to write the same email |
+| Desired result | One succeeds | One gets a defined conflict |
+
+A **mock** is a stand-in whose behavior the test controls. It can prove that the service calls insert after a lookup returns empty. Check the concurrency claim with the real database constraint and two requests overlapping at the same point. Verify both the responses and that the stored email appears once under the product's normalization rule.
+
 ```ts
 // Production code
 const user = await repo.findByEmail(email);
@@ -375,6 +415,10 @@ The rule: a mock repeats *your belief* about the other side. It can test your lo
 **When mocks are right:** a failure that is hard to cause (timeout, disk full), something with a cost (SMS, payment), or a pure question of logic ("do we retry three times?").
 
 ## In depth: making a risk ranking defensible
+
+**Work one row.** A 10% quarterly chance of a $200,000 incident gives `0.10 × $200,000 = $20,000` in expected cost.
+
+**Expected cost** is an average across repeated quarters under the assumptions, even if a single quarter has no incident. Show where the chance estimate came from. Then ask whether the ranking changes if the estimate is wrong by a factor of two. Irreversible harm, required controls, and slow detection can still justify earlier work than the arithmetic alone suggests.
 
 "High, medium, low" invites the question "says who?". Use rough numbers and show your reasoning:
 

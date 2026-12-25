@@ -17,6 +17,22 @@ flowchart LR
   classDef key fill:#fff3bf,stroke:#e67700,color:#111
 ```
 
+## Start by drawing one build’s dependencies
+
+~~~mermaid
+flowchart LR
+  A["Build the app"]:::sys --> B["Run API tests"]:::sys
+  A --> C["Run UI tests"]:::sys
+  B --> D["Publish combined report"]:::good
+  C --> D
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+~~~
+
+A **graph** has nodes and edges. Here each node is a job and an arrow `A → B` means A must finish before B. This is a **directed** graph because reversing an arrow changes the relationship. A **cycle** would be a path that returns to its start. If publishing were also a prerequisite for building, no job on that cycle could go first.
+
+An **in-degree** counts arrows pointing into a node. Start with Build at zero. Removing it makes API and UI available. Report starts at two and becomes available only after both test jobs finish. This produces a **topological order**, an execution order that respects every dependency.
+
 ## Finding the graph
 
 | Problem | Node | Edge |
@@ -160,6 +176,14 @@ function buildGraph(n: number, edges: [number, number][], directed: boolean): nu
 
 ## In depth: course order, complete
 
+| State | Ready tasks |
+|---|---|
+| `1` requires `0`; `2` requires `0` | 0 |
+| Finish 0; both dependent counts become zero | 1 and 2 |
+| Finish both | Empty, and all three tasks were emitted |
+
+A **prerequisite count** is how many dependencies are still unfinished. Decrement each dependent count once when a prerequisite finishes. If the ready queue empties while some tasks remain, at least one cycle prevents a complete order. Include a disconnected task in your test because a valid ordering must include tasks with no edges too.
+
 *Tasks 0 to n−1. `[a, b]` means: a needs b. Give a valid order, or say that there is none.*
 
 ```ts
@@ -191,9 +215,16 @@ This is what a CI system does with `needs:`. What is in `ready` at the same time
 
 ## In depth: a state with more than a position
 
+| At cell (1, 2) | Future options |
+|---|---|
+| Reached in 3 steps with 0 breaks left | Can only use open cells |
+| Reached in 4 steps with 1 break left | Can cross one more wall and might still reach the goal sooner |
+
+A **state** must contain enough information to decide the next legal moves. Position alone merges histories that have different options. Use a visited key that includes the remaining budget, then apply ordinary breadth-first layering over those states. If you optimize with dominance, prove why an already seen state was reached no later with at least as many breaks left.
+
 *Fewest steps through a grid with walls (1), if you may break through at most k walls.*
 
-A normal BFS marks cells as visited. That is wrong here: reaching a cell *with a remaining break* is better than reaching it without, even if it was later. The state is `(row, column, breaks left)`.
+A normal BFS marks cells as visited. That is wrong here: reaching a cell with a remaining break gives you more possible next moves, even if you got there later. Keep both states if the earlier one has fewer breaks available. The state is `(row, column, breaks left)`.
 
 ```ts
 function shortestWithBreaks(grid: number[][], k: number): number {

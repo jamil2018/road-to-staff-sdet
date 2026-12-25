@@ -24,6 +24,20 @@ mindmap
 
 This round often decides the *level*. A strong technical result with senior-size stories usually ends in a senior offer.
 
+## Start with one story you can defend
+
+| Part | Write one sentence from your own experience |
+|---|---|
+| Situation | “[Teams] had trouble with [problem] under [conditions].” |
+| Task | “I owned [decision or outcome] across [scope].” |
+| Action | “I collected [evidence], got agreement on [choice], and changed [specific part].” |
+| Result | “After [time window], [observable outcome] changed from [baseline] to [result].” |
+| Reflection | “I used what I learned when [later decision].” |
+
+**STAR** stands for Situation, Task, Action, Result. Give the listener the context, your responsibility, and what happened. **Influence** is getting people to commit to a change. Explain who had a competing priority and what evidence changed the conversation.
+
+If nobody collected a metric, describe an observation you can defend. Then ask what happened after you handed the work over. Explain who owned it, which teams used it, or where adoption stopped.
+
 ## What is being tested
 
 | Signal | Weak | Strong |
@@ -72,6 +86,14 @@ Use the shape with *your* facts. **Never invent experience.** Follow-ups go thre
 
 ## In depth: one story, before and after
 
+| Vague claim | How to make it checkable |
+|---|---|
+| “We improved CI” | Say what delayed a developer and how you could observe it |
+| “We fixed it” | Name your decision and one rejected option from the real project |
+| “Everyone was happy” | Say who adopted the change and what they could now do |
+
+A **staff-level story** makes the thread between decision and outcome visible. Tell it once in 90 seconds. Then mark which sentences establish the situation, your contribution, and the result. If a sentence could apply to any project, rewrite it with a concrete observation you can defend.
+
 **First version, as most people tell it:**
 
 > "Our tests were very flaky, so we decided to improve them. We introduced quarantine and better test data. It took some time, but in the end the pipeline was much more stable and everybody was happy."
@@ -91,6 +113,10 @@ Do this with each of your stories: write it down, let an agent ask after every s
 
 ## In depth: how deep the follow-ups go
 
+**Practice a chain.** What changed? → How did you measure it? → Which competing explanation did you check? → What would you do differently?
+
+An interview **follow-up** tests whether the initial account survives detail. Bring the population you measured, the time window, and one limitation. For a claim about false failures, distinguish “red then green” as a screening signal from the manual check used to identify product defects.
+
 A real chain for the example story. If you did the work yourself, all of these are easy. If you decorated the story, you fail at the third.
 
 1. *How did you measure false failures?* "Same commit, red and then green, over four weeks."
@@ -102,6 +128,14 @@ A real chain for the example story. If you did the work yourself, all of these a
 Notice the last answer: not everything ended perfectly. **Small imperfections make a story believable.**
 
 ## In depth: three difficult stories
+
+| Story | Concrete moment to include |
+|---|---|
+| Failure | The choice you made and what you changed on a later project |
+| Conflict | The other person's constraint and the decision that resolved it |
+| Influence | The commitment a team made and what helped them follow through |
+
+Keep the outcome and the lesson separate in your preparation. A failed rollout can make a strong learning story if you show when you changed course and how the next rollout went. Use placeholders when a fact is missing and look it up before using the story.
 
 **Failure.** Bad: "I was too ambitious" (a disguised compliment), or "the team did not deliver" (blame). A good shape: *a decision that was mine → why it seemed right → the damage, with a number → what I did immediately → what I do differently since, with an example where that helped.* The last part is what counts: a lesson without a second case is only an intention.
 

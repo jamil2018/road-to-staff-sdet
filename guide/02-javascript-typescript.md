@@ -26,6 +26,19 @@ mindmap
 
 Cover each answer and predict it first. Being fluent is different from being able to explain.
 
+## Start with a test that moves too quickly
+
+| Step | Code or event | What it means |
+|---|---|---|
+| 1 | `const pending = seedAccount()` | Setup has started and returns a promise |
+| 2 | `await pending` | The surrounding async function pauses |
+| 3 | The account is created | The promise fulfills with the account, or rejects if setup fails |
+| 4 | The test opens the account page | The test can use the account ID setup returned |
+
+A **promise** represents a future result. Think of a tracking number and the delivered package. TypeScript can tell you that `seedAccount()` returns `Promise<Account>`, so using the promise itself as an account is a type error. If an HTTP response claims to be an `Account`, check its contents at runtime. The server can send a different shape.
+
+Without the dependency between setup and navigation, a browser can report “account missing” before setup finishes. A failed assertion on the page then points away from the real problem. In your explanation, name which work stops at `await` and which work can keep going.
+
 ## Values and references
 
 ```mermaid
@@ -163,6 +176,14 @@ click();   // `this` is lost. Fix with an arrow property, bind, or button.click(
 Objects look up missing properties on their **prototype** chain. `class` is syntax over that mechanism.
 
 ## The event loop
+
+| Event | Where it waits | Tiny example |
+|---|---|---|
+| A function call | Current call stack | `console.log('start')` runs now |
+| A settled promise handler | Microtask queue | `Promise.resolve().then(...)` runs after current synchronous code |
+| A timer callback | Timer scheduling | `setTimeout(..., 0)` asks to run later |
+
+The **call stack** tracks synchronous functions that are still running. A **callback** is a function handed to another piece of code to run later. Try scheduling a promise handler and a zero-delay timer, then logging “end” synchronously in the same turn. “End” comes before both callbacks, and the promise handler comes before that timer. A zero-delay timer is still a request to run later. Long synchronous work in the test process can delay timers, including timeouts you rely on for diagnosis.
 
 ```mermaid
 flowchart TD
@@ -331,6 +352,14 @@ envs.dev;   // still known to have exactly dev and prod
 
 ## In depth: an async bug from start to end
 
+| Event | What the cleanup code knows |
+|---|---|
+| A finishes | Its ID is in the list |
+| B rejects | The combined promise rejects and cleanup starts |
+| C finishes later | Its ID arrives after cleanup chose what to delete |
+
+**Fail fast** here means the outer promise rejects on the first failure. The other operations can continue. Wait for every creation attempt to settle before taking the inventory for cleanup. A lost HTTP reply adds another problem: creation may have succeeded without returning an ID. Tag created records with a run ID so a later cleanup can find them.
+
 A test helper creates users and cleans up. It "sometimes" leaves users behind:
 
 ```ts
@@ -350,7 +379,7 @@ finally { await Promise.all(created.map((id) => api.remove(id))); }
 | 0 ms | starts | starts | starts | empty |
 | 50 ms | done | | **fails** | `[a]` |
 | 50 ms | `Promise.all` rejects, `finally` deletes a | still running | | `[a]` |
-| 90 ms | | done, pushed too late | | b stays forever |
+| 90 ms | | | done, pushed too late | c stays forever |
 
 `Promise.all` rejects at the first failure but **does not stop the others**. The fix is to wait for all of them before cleaning up:
 
@@ -364,16 +393,30 @@ The lesson for the interview: "`Promise.all` tells me early, it doesn't clean up
 
 ## In depth: types at the edge of the system
 
-```ts
-const user = (await res.json()) as User;     // a claim. Nothing is checked
-user.address.city;                           // crashes here, far from the cause
+| Raw JSON | Check only `id` | Can safely read `address.city`? |
+|---|---|---|
+| `{"id":"7"}` | Passes | No, address is missing |
+| `{"id":"7","address":{"city":42}}` | Passes | No, city has the wrong type if you need a string |
+| `{"id":"7","address":{"city":"Lima"}}` | Passes | Yes, for these required fields |
 
-function isUser(x: unknown): x is User {     // a check that the compiler understands
-  return typeof x === 'object' && x !== null
-    && 'id' in x && typeof x.id === 'string';
+A **type assertion** tells TypeScript to trust a claim. A **type guard** should inspect the value and establish that claim. The table shows why a guard that checks only the ID cannot establish the full type. The corrected guard below starts with `unknown`, inspects the object and its nested fields, and fails at the response boundary. Avoid printing sensitive response data in test logs.
+
+```ts
+type ApiUser = { id: string; address: { city: string } };
+
+// An assertion alone would let malformed data reach user.address.city.
+function isApiUser(value: unknown): value is ApiUser {
+  if (typeof value !== 'object' || value === null) return false;
+  if (!('id' in value) || typeof value.id !== 'string') return false;
+  if (!('address' in value)) return false;
+  const address = value.address;
+  return typeof address === 'object' && address !== null
+    && 'city' in address && typeof address.city === 'string';
 }
+
 const data: unknown = await res.json();
-if (!isUser(data)) throw new Error(`Unexpected user: ${JSON.stringify(data)}`);
+if (!isApiUser(data)) throw new Error('Expected a user ID and address.city strings');
+const city = data.address.city;
 ```
 
 The compiler believes a type guard without proof, so a wrong guard is as dangerous as `as`. That is why teams use a schema library: the check and the type come from one source. The rule: **validate at the edge, trust inside.** Without it, a changed API shows up as "cannot read properties of undefined" 40 lines later.

@@ -21,7 +21,27 @@ mindmap
 
 Only test the security of systems you own or have written permission to test.
 
+## Start with three ways checkout can fail
+
+| Risk | Check | Expected result |
+|---|---|---|
+| Authorization | With two synthetic test accounts, ask the test API for each owner's order using each account | Each account can read only the order it is permitted to read |
+| Accessibility | Complete checkout with Tab and Enter and check field names with a screen reader | A keyboard user can find and operate the controls |
+| Mobile lifecycle | Background the app immediately after checkout and reopen it | Order status recovers without a second submission |
+
+**Authentication** establishes identity. **Authorization** decides what that identity may do. **Accessibility** concerns whether people with different abilities can use the product. **App lifecycle** covers transitions such as foreground, background, and restart.
+
+The checks need different evidence. Inspect focus and accessible names for the keyboard journey. For mobile recovery, verify both what the shopper sees and how many orders the server stored.
+
 ## Security
+
+| Identity in a test environment | Request | Expected decision |
+|---|---|---|
+| Signed-in shopper A | Read A's order | Allow |
+| Signed-in shopper B | Read A's order | Refuse |
+| Unauthenticated caller | Read A's order | Require authentication or refuse |
+
+An **access control matrix** lists who can perform each action on each kind of resource. Seed synthetic orders and check the application’s own policy. Verify what the service returns and that it records no unauthorized change. Keep examples scoped to the test environment and accounts you provisioned.
 
 ```mermaid
 flowchart LR
@@ -89,6 +109,14 @@ The last test is the staff part: a new endpoint *cannot* be added without someon
 **Hashing passwords: why slow?** A normal hash such as SHA-256 is fast: a graphics card tries billions per second. Argon2 and bcrypt are slow on purpose, so an attacker manages perhaps thousands. The *salt*, a random value per user, makes equal passwords look different, so that one prepared table does not break all.
 
 ## Accessibility
+
+| Action | Observe |
+|---|---|
+| Tab to a checkout field | The focus indicator is visible and focus order is logical |
+| Hear the field in a screen reader | Its name describes the purpose |
+| Submit an incomplete form | The error is perceivable and the user can fix it |
+
+**Focus** is the element currently receiving keyboard input. An **accessible name** is the label assistive tools can expose. A scan can find some missing properties. To test checkout use, try a full keyboard journey and compare the order, labels, and error recovery to what a shopper needs.
 
 ```mermaid
 mindmap
@@ -161,6 +189,14 @@ await expect(page.getByRole('button', { name: 'Delete' })).toBeFocused();
 **What does axe find?** Missing labels, contrast, invalid ARIA. Not: whether "image123" is a useful description, whether the order makes sense, or whether the process can be completed. Studies give different shares, often between a third and a half of the problems. So say "part of them", not a precise number.
 
 ## Mobile
+
+| Change during checkout | State you should verify afterward |
+|---|---|
+| Rotate the device | Current form data and focus where appropriate |
+| Background then reopen the app | Reliable order status |
+| Lose connectivity during submit | Recoverable status and one durable order |
+
+A **lifecycle transition** changes whether the app is active, backgrounded, or restarted. Capture the known state before the transition and the expected state after it. For a test interrupted during checkout, the UI alone may report a retry even though the server completed the first request. Count the durable order and verify the recovery message.
 
 ```mermaid
 stateDiagram-v2

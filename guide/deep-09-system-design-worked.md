@@ -5,7 +5,26 @@
 
 Draw each one yourself first. Then compare decisions.
 
+## Start with five devices and six jobs
+
+| Time | Running | Waiting |
+|---|---|---|
+| 09:00 | Five devices each run one job | One job is queued |
+| 09:04 | One job finishes and releases a device | The waiting job takes that device |
+| 09:05 | The device disconnects | The job needs a new device or a clear failure |
+
+A **device farm** is a shared pool of phones or emulators. A **scheduler** decides which job gets which resource. A **lease** is a time-limited reservation, such as reserving a phone for five minutes and renewing while it works. A stale worker might still think it owns a device after the lease expires. The system that grants access needs a way to reject that stale owner.
+
+If a job needs a specific phone model, six available devices can still be insufficient. Ask about demand and capacity per model, then explain how you would help teams see that distinction in their queue times.
+
 ## Design A: device farm for 50 mobile teams
+
+| Device type | Jobs waiting | What an aggregate count would miss |
+|---|---|---|
+| iOS model X | 10 | Needs capacity of this device type |
+| Android model Y | 0 | Idle capacity cannot satisfy iOS jobs |
+
+**Capacity by pool** means count demand and usable slots separately for compatible devices. Convert device-minutes into concurrent demand, then account for offline devices, reset time, and peak arrivals. Test a disconnect after job assignment and confirm the result, device state, and later owner's access are all consistent.
 
 **Clarify.** Real devices or emulators? Which platforms? Who may use it, by hand or only in CI? Existing vendor?
 
@@ -56,6 +75,15 @@ stateDiagram-v2
 
 ## Design B: feature flag service
 
+| Action | Where it happens |
+|---|---|
+| Editor publishes rule version 17 | Control side saves the change and audits it |
+| Application receives it | SDK saves validated rules locally |
+| One request needs a flag decision | Application uses the local rules |
+| Control side becomes unreachable | SDK follows the last-known-good or startup-default policy |
+
+A **feature flag** changes behavior without a new deploy. **Local evaluation** means user requests do not need a live control-service call. Define how quickly versions should arrive, what happens on first startup with no copy, and which defaults are safe. Test both a stale-version outage and recovery to a newer version.
+
 **Requirements.** 500 services, 10,000 flags, 200,000 evaluations per second, changes live within 10 seconds, and **a failure of this service must never take the products down.**
 
 The last sentence decides the design: evaluation must be **local**.
@@ -91,6 +119,14 @@ flowchart TD
 
 ## Design C: preview environments per pull request
 
+| Request in preview PR 42 | Route |
+|---|---|
+| Frontend with no change | Shared frontend |
+| Checkout code modified by the PR | PR 42 checkout service |
+| Checkout's downstream state | Test data scoped to the preview |
+
+A **preview environment** runs branch changes for review. Sharing unchanged services saves resources but introduces isolation requirements. Trace one request through the router and downstream calls. Verify preview identity is preserved and controlled, the shared system does not read preview-only data without authorization, and expired preview resources are cleaned up.
+
 **Requirements.** 300 pull requests a day, 40 services, ready in 5 minutes, automatic cleanup, cost limit.
 
 **Naive cost:** 300 × 40 = 12,000 service instances. Alive for 8 hours each: impossible. So the central decision is **share what did not change**.
@@ -119,6 +155,14 @@ flowchart TD
 **Rollout:** measure how many bugs are found late today; start with the 5 services that change most; expand if it pays.
 
 ## Design D: load testing platform
+
+| Metric | What it tells you |
+|---|---|
+| Planned requests per second | The configured experiment |
+| Actual arrivals sent | Whether generators kept up |
+| Errors by generator and target | Whether the test tooling or the service failed |
+
+A **generator** sends the requests. A **histogram** counts measurements in buckets. Merge compatible buckets across workers before deriving percentiles. Averaging their p95 values does not give the p95 for all requests. Allow termination when the approved target or load limits fail, and test that stop behavior with a small safe run.
 
 **Requirements.** 60 teams, up to 100,000 requests per second, targets in staging and, with approval, production.
 
@@ -183,6 +227,14 @@ The calculation took a minute, and it told you where *not* to spend design time.
 **Useful sizes:** a UUID as text 36 bytes, a small JSON record 0.5-1 KB, a screenshot 100-500 KB, a trace 1-20 MB, a minute of video 5-20 MB.
 
 ## In depth: walking through a failure
+
+| Event | Durable outcome you need |
+|---|---|
+| A device is reserved immediately before scheduler crash | Reservation survives or expires |
+| Host is already running a valid job | It can continue under the defined lease rules |
+| Scheduler returns and sees an expired reservation | It reconciles ownership before giving the device away |
+
+**Reconciliation** compares intended state with what actually exists and repairs gaps. State what's durable before the crash, what keeps running, and what a new scheduler reads first. Then inject the crash at more than one point, especially between writing a lease and notifying a worker.
 
 Interviewers like: "The scheduler crashes. What happens?" Answer with a fixed scheme: **what stops, what continues, what do users see, how does it recover, can something be done twice?**
 

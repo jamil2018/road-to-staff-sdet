@@ -5,6 +5,20 @@
 
 This is your weakest area, so this chapter favors *reasoning you can reuse* over lists. Check limits and prices in the AWS documentation before quoting them.
 
+## Start with one job that is picked up twice
+
+| Time | Queue and worker state |
+|---|---|
+| 12:00 | Worker A receives run 42, shard 7. The message becomes temporarily hidden |
+| 12:05 | The five-minute visibility timeout expires while A still runs |
+| 12:06 | Worker B receives the same job |
+| 12:08 | A writes a result |
+| 12:09 | B tries to write another result for the same shard |
+
+**SQS** is Amazon Simple Queue Service. **Visibility timeout** is the time a received message is hidden from normal pickup. **At-least-once delivery** means a message can be delivered more than once. Extending the timeout reduces overlap from long runs. Your result store still needs a rule for concurrent and repeated deliveries.
+
+One possible design keeps artifacts per attempt and final status per logical shard. Give each attempt a trace path such as `42/7/a/trace.zip`. Publish the final status using an atomic update that checks the current state and which attempt is allowed to finish. Simulate A returning late after B has become the active attempt. Expect one authoritative outcome and separate debugging evidence. [SQS visibility timeout](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout.html)
+
 ## How AWS decides: allowed or not?
 
 ```mermaid
@@ -85,10 +99,18 @@ Good practice: a security group can name *another group* as its source ("allow f
 
 ## SQS, worked with numbers
 
+| Estimate | Calculation |
+|---|---|
+| Work waiting | 400 messages × 60 s = 24,000 worker-seconds |
+| Ideal drainage with 40 workers | 24,000 ÷ 40 = 600 s |
+| Ideal drainage with 80 workers | 24,000 ÷ 80 = 300 s |
+
+**Drain time** is the time to finish the current backlog. This estimate assumes no new work, equal average worker speed, and negligible startup. Check oldest job age and unfinished work while a short job and a long job run together. A **heartbeat** can renew visibility for a living worker and let unfinished work return after a worker stops.
+
 Batches take 30-90 seconds. 400 messages arrive at once. 40 workers.
 
 - **Visibility timeout:** longer than the slowest job. Choose 180 s, or 60 s extended by a heartbeat. The heartbeat finds dead workers sooner.
-- **Maximum receives:** 3, then the dead-letter queue. With 1, each Spot interruption would lose work.
+- **Maximum receives:** 3, then the dead-letter queue. With a limit of 1, a first interruption can send a recoverable job to the dead-letter queue before a normal retry.
 - **Drain time:** 400 × 60 s ÷ 40 = 600 s = 10 min. Goal 5 min? Then 80 workers.
 - **Scaling signal:** backlog *per worker*, not CPU. Browser workers can wait on the network with low CPU while the queue grows.
 - **Alarm:** age of the oldest message. The length alone does not tell you whether people are waiting.
@@ -102,6 +124,14 @@ Batches take 30-90 seconds. 400 messages arrive at once. 40 workers.
 - **Global variables survive** between calls in the same environment: good for connections, bad for user data. A real security bug, and a good test: two users in sequence in one warm environment.
 
 ## DynamoDB in five sentences
+
+| Question you need to ask | Example key layout |
+|---|---|
+| Show the results for run 42 | Use run ID to find results grouped for that run |
+| Find all attempts for test A within that run | Order that run's entries by test ID and attempt |
+| Show test A over many runs | Build an index that starts with test ID |
+
+An **access pattern** is a lookup your application must answer repeatedly. A **partition key** identifies a group to look up, and a **sort key** orders items with the same partition key. Write actual queries before choosing keys. A key that concentrates nearly all requests on a small number of values can become a hot spot even if the rest of the system has headroom. [DynamoDB partition key design](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/bp-partition-key-design.html)
 
 Data is spread by the **partition key**; the **sort key** orders items inside a partition. You design the table from the *questions* you will ask, not from the entities. A key with few values, such as `status`, sends all traffic to one partition: a hot key. A `Query` reads one partition; a `Scan` reads everything and is nearly always a mistake in a request path. A **conditional write** (`attribute_not_exists(id)`) is your tool for idempotency and locks.
 
@@ -119,6 +149,13 @@ Test results table: partition key `run_id`, sort key `test_id#attempt`. A second
 Separate accounts for production, staging, tests and sandbox. The account is the strongest simple wall: a wrong permission in the test account cannot reach production. It also makes cost visible and cleanup easy. Organization policies set limits that not even administrators in the account can cross.
 
 ## When one zone fails
+
+| Layout | Normal utilization | Utilization after losing one equal-sized zone |
+|---|---|---|
+| Two zones | 60% of total capacity | 60% ÷ 0.5 = 120% |
+| Three zones | 60% of total capacity | 60% ÷ (2/3) = 90% |
+
+**Headroom** is unused capacity that absorbs extra work. The arithmetic assumes load can redistribute and surviving zones are equivalent. Spell out what happens to pending jobs, in-progress work, and database sessions. Test the failure in staging under a representative load and measure recovery time and lost work.
 
 1. The load balancer stops sending to the zone. Pods or instances there are gone.
 2. Do the other zones have enough capacity? With 2 zones at 60% each, one cannot take 120%. With 3 zones, stay below about 66%.
@@ -167,6 +204,14 @@ If you can tell this story freely, you understand how the services fit together.
 **The terms in this table:** *ECR* is a store for container images. *STS* gives out temporary credentials. *KMS* manages encryption keys. *Auto Scaling* changes the number of machines or tasks on the basis of a measured value.
 
 ## In depth: a bill, taken apart
+
+| Cost driver | Unit to find | Question to answer |
+|---|---|---|
+| Compute | Task-hours or instance-hours | How much time do workers sit idle? |
+| Networking | Data transferred and gateway hours | Which destination and traffic path drive this charge? |
+| Storage | Retained bytes and request counts | Which artifacts are accessed after their first week? |
+
+A **cost driver** is the resource consumption that explains a charge. Compare cost per completed run across equivalent workloads, with capacity and reliability also measured. If artifact cleanup changes the bill, check whether engineers still have enough failure evidence to diagnose incidents.
 
 An invented bill of $9,000 a month for testing. What do you see?
 

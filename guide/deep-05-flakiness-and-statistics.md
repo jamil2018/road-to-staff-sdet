@@ -5,6 +5,19 @@
 
 Few candidates can do these calculations. Ten minutes of practice make you stand out.
 
+## Start with two tests and multiply
+
+| Outcome | Probability if the tests fail independently |
+|---|---|
+| A passes | 0.99 |
+| B passes | 0.99 |
+| Both pass | 0.99 × 0.99 = 0.9801 |
+| At least one fails | 1 − 0.9801 = 0.0199, or 1.99% |
+
+A **false failure** is a red result while the product behavior being checked is correct. **Independent** here means A’s result does not change the chance of B’s result. Each test has a 1% false failure chance. For 100 independent tests, multiply 0.99 one hundred times. About 37% of full runs stay clean.
+
+Now imagine the browser never starts on one runner. Many tests can fail together. Group failures by runner and time before applying the formula. The model helps you understand how small rates combine, and comparing it to the observed suite rate can tell you where to investigate next.
+
 ## Small rates become big problems
 
 P(clean run) = (1 − p)ⁿ for n independent tests with false failure rate p.
@@ -23,7 +36,7 @@ A test failed 2% of the time. After your fix, 100 repeats pass. Proven?
 
 If nothing was fixed: 0.98¹⁰⁰ ≈ 13%. So there is a 13% chance to see this by luck. Not convincing.
 
-Rule of three: for 95% confidence you need about **3 / p** clean runs.
+To choose a run count, pick the old failure rate you want to rule out and a threshold such as 5%. Find the number of clean runs that would occur at most 5% of the time under that old rate. The exact calculation uses `(1 − p)ⁿ ≤ 0.05`. For small `p`, the rule of three approximates `n` as `3 / p`.
 
 | Old failure rate | Clean runs needed |
 |---|---|
@@ -32,9 +45,17 @@ Rule of three: for 95% confidence you need about **3 / p** clean runs.
 | 2% | about 149 |
 | 0.5% | about 598 |
 
-Faster: **make the failure more frequent first**. If slowing the CPU raises it from 2% to 40%, then 6 clean runs under the same stress are enough. Better evidence, less time.
+To get evidence faster, find a repeatable condition that makes the same failure more frequent. If slowing the CPU raises the old rate to 40%, six independent clean runs under the same stress have probability 0.6⁶ ≈ 4.7% if the old rate still holds. This is evidence for that condition. Follow it with a check under normal conditions.
 
 ## What retries hide
+
+| First result | Retry result | What you should retain |
+|---|---|---|
+| Pass | No retry | A first-pass result |
+| Fail | Pass | A signal that the first attempt failed |
+| Fail | Fail | Two failure records and a final failed run |
+
+A retry gives a second observation. The final run status and the first-attempt rate answer different questions. The multiplication below assumes comparable independent failure chances; a shared outage may persist and a warmed retry may behave differently. Use the data to label retests, then investigate what the first attempt exposed.
 
 Let a real product bug appear in 5% of the runs.
 
@@ -88,6 +109,13 @@ flowchart LR
 Tell a story like this in interviews. It shows method, statistics, user focus and scale.
 
 ## Sharding theory
+
+| Batch of four tests | Worker 1 | Worker 2 | Finish time |
+|---|---|---|---|
+| Split in original order | 9 + 5 min | 2 + 2 min | 14 min |
+| Assign longest remaining to earliest available worker | 9 min | 5 + 2 + 2 min | 9 min |
+
+A **shard** is a subset assigned to one worker. The wall-clock duration is governed by the last shard to finish. The best possible duration is at least the longest test and at least total work divided by workers. Add per-worker setup before predicting speedups. Those lower bounds explain why adding workers eventually stops helping.
 
 - Total time ≥ the longest single test, and ≥ total work ÷ machines.
 - Longest-first is within about 4/3 of the best result.
@@ -143,21 +171,33 @@ You need only three rules of probability. With examples:
 
 ## In depth: which flake first?
 
+**Calculate B's cost.** `900 × 0.005 = 4.5` false failures per day on average. `4.5 × 25 = 112.5` blocked minutes per day.
+
+The **denominator** is what you divide by to get the reported rate. Count comparable executions and estimate real minutes lost per incident. Separate expected productivity cost from coverage risk. A quarantined test may block nobody while hiding a defect that matters far more than the minutes saved.
+
 | Test | Fails | Runs a day | People blocked each time | Minutes lost each | Minutes a day |
 |---|---|---|---|---|---|
 | A | 8% | 10 (nightly) | 1 | 15 | 12 |
-| B | 0.5% | 900 (every PR) | 1 | 25 | **112** |
+| B | 0.5% | 900 (every PR) | 1 | 25 | **112.5** |
 | C | 2% | 900, but not blocking | 0 | 0 | 0 |
 
 A has the worst rate, and yet B costs nine times as much. A list sorted by failure rate would send you to the wrong test. C costs nothing directly, but asks another question: if nobody is blocked and nobody looks, why does it run?
 
 ## In depth: a rare failure and a rule against false accusations
 
+| Question | Calculation |
+|---|---|
+| Chance of zero failures in 5 runs at an old rate of 0.4% | `0.996⁵`, about 98% |
+| Chance of at least one | `1 − 0.996⁵`, about 2% |
+| What would strengthen the claim? | Fresh repeated runs in a comparable environment and a mechanism you can reproduce |
+
+This calculation asks how unusual the observation would be **if** the old rate still applied, assuming independent comparable runs. It does not give the chance that the pull request caused it. When hundreds of tests are checked at once, some look unusual by chance. Confirm independently and use a threshold that accounts for the number of checks and the cost of a false accusation.
+
 A test fails once in 5 runs on a pull request. Is the change to blame? On main, it failed 4 times in 1,000 runs (0.4%).
 
-If the change were innocent, at least one failure in 5 runs has the probability 1 − 0.996⁵ ≈ 2%. So the suspicion is justified, but not certain. Run it 20 more times. If two or more fail: with the old rate this has a probability of only about 0.3%. Now you may say: "This change made it flaky."
+If the old rate still applies, the chance of at least one failure in five independent runs is about 2%. In a fresh set of 20 runs, the chance of two or more failures at the old rate is about 0.3%. That would support a higher failure rate in the observed conditions. Compare with the unchanged revision under the same runner conditions before attributing it to the pull request.
 
-But note: if you check 500 tests per pull request in this way, about ten will look suspicious at the 2% level *by chance*. **Whoever tests many hypotheses must be stricter.** That is why the second step with new runs is not optional.
+But note: if you check 500 tests per pull request in this way, about ten will look suspicious at the 2% level *by chance*. **Whoever tests many hypotheses must be stricter.** Use an independent confirmation step or an appropriate multiple-testing rule before acting on an unusual result.
 
 ## Under fire: follow-ups with spoken answers
 

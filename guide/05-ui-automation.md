@@ -25,6 +25,19 @@ mindmap
 
 You use these daily, so interviewers will push on *why*. Tool versions move; confirm details marked "check" in the current docs.
 
+## Start with one click and follow the evidence
+
+| Moment | What you can conclude |
+|---|---|
+| The Save button is visible | The browser can display the control |
+| Playwright clicks it | The action reached a target |
+| The save receives a successful response | The server confirmed the write according to its API contract |
+| The new value appears after reload | A user can retrieve the saved value |
+
+A **locator** tells Playwright how to find an element. An **assertion** states what the test must observe. `getByRole('button', { name: 'Save' })` locates the button by its role and accessible name. A retrying assertion such as `await expect(status).toHaveText('Saved')` waits for a later UI state.
+
+**Actionability** means the conditions the element must meet to receive the action. For a click, Playwright checks conditions such as visibility and whether the element receives events. In a failed trace, find the last successful step and the first unexpected observation. An overlay intercepting a click, a slow server response, and a misleading “Saved” banner each point to a different cause. [Playwright actionability](https://playwright.dev/docs/actionability)
+
 ## How browser tools talk to the browser
 
 ```mermaid
@@ -302,6 +315,14 @@ Criteria: browsers and platforms needed, team language, CI cost, parallelism, de
 
 ## In depth: one click, three tools
 
+| Symptom | First clue to inspect |
+|---|---|
+| The page replaces a button after a render | Did the test keep an old element handle or find the element again? |
+| A loading overlay covers the button | Which readiness or action check failed? |
+| The click succeeds and the cart still has no item | Did the request fire, and did the app apply its result? |
+
+**DOM** means the browser's live tree of page elements. Two buttons can look identical while representing different nodes before and after a render. Trace the sequence “find → check → deliver → observe.” The last step is the business assertion. Each tool can complete a click while the application still fails to save the shopper's change.
+
 The same line of intent does very different work. Knowing this lets you explain almost every UI flake.
 
 | Step | Selenium | Cypress | Playwright |
@@ -318,6 +339,14 @@ The same line of intent does very different work. Knowing this lets you explain 
 
 ## In depth: the four timeouts in Playwright
 
+| Clock in this example | Time remaining |
+|---|---|
+| Overall 30-second test at second 28 | 2 seconds |
+| A new 5-second retrying assertion | Up to 5 seconds by its own setting |
+| Time assertion can actually use in this test | At most about 2 seconds |
+
+A **timeout** sets a time budget. More than one budget can apply and the first one to expire stops the work. Read the error to find which clock expired, then look at how earlier steps used the overall budget. If an assertion first saw its element at second 28, raising its own timeout leaves the overall deadline in place. [Playwright timeouts](https://playwright.dev/docs/test-timeouts)
+
 Confusing these is a very common reason for "I raised the timeout and it still fails".
 
 | Timeout | Default | What it limits |
@@ -333,6 +362,10 @@ Raising the test timeout does not help an assertion that stops after 5 seconds. 
 
 ## In depth: diagnosing a flake from a trace
 
+**Build a timeline.** Clicks sent → requests overlap → responses return → counter remains at 2. Put the same events from a passing run on a second line.
+
+A **hypothesis** is a candidate cause that predicts new evidence. A lost update predicts that when you deliberately overlap the two supported cart calls with controlled test data, both can succeed but one item is missing from the durable cart. If the API shows three items while the page shows two, investigate the UI state instead.
+
 **Failure:** `expect(locator).toHaveText('3 items')`, received `'2 items'`. It fails in about 4% of CI runs.
 
 1. **Open the trace at the failing assertion.** The counter shows 2 for the full 5 seconds. So it is not *slow*, it is *wrong*. That already removes "raise the timeout" from the options.
@@ -345,6 +378,13 @@ Raising the test timeout does not help an assertion that stops after 5 seconds. 
 The shape to remember: **slow or wrong? → where do pass and fail first differ? → prove it one layer lower.**
 
 ## In depth: authentication without shared-state flakes
+
+| Boundary | What a fresh browser context isolates | What may still be shared |
+|---|---|---|
+| Browser | Cookies and local session state | Saved login reused by several worker contexts |
+| Server | Only data scoped to a distinct test identity | The cart for the same account |
+
+**Storage state** can contain credentials that let a new browser context act as an already logged-in user. Distinct browser contexts with the same account can still update the same cart. Give workers separate accounts when their tests mutate account state, then give sequential tests fresh records or cleanup if they reuse an account. Keep saved authentication state out of source control. [Playwright authentication](https://playwright.dev/docs/auth)
 
 ```mermaid
 flowchart TD

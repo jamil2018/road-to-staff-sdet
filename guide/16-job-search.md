@@ -21,6 +21,18 @@ mindmap
 > [!TIP]
 > **Remember:** Negotiate the level before the money.
 
+## Start by matching one project to one role
+
+| Posting asks for | Evidence from your work |
+|---|---|
+| Cross-team quality leadership | Who adopted the approach and which decision you led |
+| Faster feedback | Which delay you measured and how much it changed |
+| Infrastructure ownership | What you operated and which failures you handled |
+
+A **resume bullet** is a short evidence statement. Start with a change you personally made and name its reach and result. “Reduced [stage] from [before] to [after] for [teams or repos] by [specific change]” gives you facts to check before applying.
+
+A **recruiter screen** is an early conversation about fit and logistics. Ask what the role owns on a normal week and pick stories that match. When comparing offers, write recurring salary, any one-time bonus, and equity separately so you can compare the same parts.
+
 ## Titles to search
 
 The same job has many names: Staff SDET, Staff Software Engineer in Test, Staff QA Engineer, Staff Quality Engineer, Test Infrastructure Engineer, Developer Productivity Engineer, Engineering Effectiveness, Release Engineer, Quality Architect.
@@ -103,6 +115,10 @@ flowchart LR
 
 ## In depth: turning a task into a resume line
 
+**Build the claim in layers.** “Wrote fixtures” → “built a shared setup for [teams]” → “measured [observable result] in [defined window].”
+
+Each new phrase should be supported by something you can name. An adoption record shows reach. A comparison with similar onboarding tasks shows a timing improvement. Keep the exact scope or use a factual qualitative result if a measurement was never taken.
+
 Ask yourself five questions. Example: "Responsible for the test automation framework."
 
 | Question | Answer (yours will differ) |
@@ -118,6 +134,14 @@ Ask yourself five questions. Example: "Responsible for the test automation frame
 **No numbers?** Look for them today: CI history shows durations and failure rates for months. Git shows when a framework started and who contributed. The ticket system shows bugs per release. If a number is an estimate, write "about", and be able to explain how you got it. **Every line is an invitation to ask.** Remove anything you would not like to talk about for ten minutes.
 
 ## In depth: the salary conversation
+
+| When | Information to establish |
+|---|---|
+| Recruiter screen | Role level, scope, and planned range |
+| Offer | Base, bonus terms, equity terms, and timing |
+| Negotiation | The specific change you would value most |
+
+A **compensation package** combines pay components with different timing and certainty. Ask for a written breakdown so you can compare the parts. Tie the level conversation to the role's responsibilities and your real examples of matching scope. Keep a counteroffer focused on a concrete change you could accept.
 
 **Early call.** *"What are your expectations?"*
 "I'd like to understand the level first, because that changes the answer. What range have you planned for the role?"

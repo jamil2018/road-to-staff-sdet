@@ -3,6 +3,20 @@
 > [!TIP]
 > **Remember:** do not memorize solutions. Find the repeated work, then choose the structure that removes it.
 
+## Start with a proof on four log entries
+
+| Index | Duration | Running total after reading it |
+|---|---|---|
+| Before index 0 | No entries yet | 0 |
+| 0 | 4 ms | 4 ms |
+| 1 | 7 ms | 11 ms |
+| 2 | 2 ms | 13 ms |
+| 3 | 5 ms | 18 ms |
+
+The sum of indexes 1 and 2 is 13 − 4 = 9 ms. A **prefix sum** holds a running total. To prove the method, state what each entry represents. Before any values, the total is 0. Adding the next value keeps the definition true. Subtracting two totals removes their shared part. This is an **invariant**, a property the algorithm maintains at each step.
+
+Use the same method for a more complex algorithm. Write its maintained rule, check that the initial state satisfies it, show why one step preserves it, and show why it implies the correct result at the end.
+
 ## From brute force to better
 
 ```mermaid
@@ -214,6 +228,14 @@ Proposing this in the interview is a strong SDET signal. Small inputs matter: th
 
 ## In depth: one problem, four levels of answer
 
+| Failure | Error | Machine |
+|---|---|---|
+| A | timeout | runner-1 |
+| B | timeout | runner-2 |
+| C | setup | runner-2 |
+
+A links to B through the error, and B links to C through the machine. If the problem asks for **connected components**, A, B, and C are one group even though A and C never directly match. Ask whether that grouping is intended. In a real triage service, shared machines and broad error categories can link otherwise unrelated failures.
+
 *Group test failures that belong together. Two belong together if they share an error text or a machine.*
 
 | Level | Idea | Cost | Problem |
@@ -228,6 +250,10 @@ Proposing this in the interview is a strong SDET signal. Small inputs matter: th
 **And is the result useful?** Here a staff engineer asks further. If *one* machine runs everything, *everything* is one group. A property that connects too much is worthless. So ignore values that occur in more than, say, 20% of the failures. **The algorithm was right, and the result would still be useless.** Saying this shows that you think beyond the task.
 
 ## In depth: checking an invariant step by step
+
+**Draw the unknown interval.** Confirmed smaller values sit before `low`; unknown values lie in `[low, high)`; confirmed greater-or-equal values begin at `high`.
+
+A **lower bound** is the first position whose value is at least the target, or the array length if all are smaller. If the middle value equals the target, set `high = mid` because an earlier match can still exist. When the unknown interval is empty, the two confirmed regions meet at the answer. Try an empty array and a target above its last value to check the sentinel.
 
 Lower bound of 5 in `[1, 3, 5, 5, 8]`:
 

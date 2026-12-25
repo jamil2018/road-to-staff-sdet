@@ -26,6 +26,18 @@ mindmap
 
 Two different topics hide behind "AI in testing": **using AI to test** and **testing AI**. Clarify which one the interviewer means.
 
+## Start with a log an AI must classify
+
+| Evidence supplied | Expected classification | What to verify |
+|---|---|---|
+| Browser crashed at launch | Infrastructure failure | The reason points to launch |
+| Checkout total differs from the expected total | Product failure | The reason cites both values |
+| Only “job failed” is available | Unknown | The response asks for evidence instead of inventing it |
+
+An **LLM** generates text or structured output from input. A **tool** is a function the app makes available to it. An **agent** can ask for tools and use their results to choose another step. An **eval** measures behavior on repeatable examples with defined expectations.
+
+Compare with a **baseline**, the simplest approach worth using. A rule can recognize a browser crash without an LLM. Give both approaches the same labeled cases. Compare correct decisions, errors by category, and cost. Treat log text as data and enforce tool permissions in the application.
+
 ## Foundations
 
 - **LLM:** predicts the next token. **Token:** a piece of text. **Context window:** the maximum tokens it can consider.
@@ -91,6 +103,14 @@ An **agent graph** makes it explicit: nodes do work, edges choose what is next, 
 **Production needs:** maximum steps, time and cost; validated tool arguments; idempotent tools; least privilege; approval for irreversible actions; tracing of each step; fallback when the model fails; pinned model versions.
 
 ## Testing AI systems
+
+| Case label | Rule baseline | Model | What the error costs |
+|---|---|---|---|
+| Product defect | Unknown | Correctly labeled product | May route work faster |
+| Infrastructure failure | Correctly labeled infrastructure | Wrongly labeled product | Sends the issue to the wrong owner |
+| Missing evidence | Unknown | Confident product diagnosis | Wastes investigation time |
+
+A **golden dataset** is a collection of reviewed inputs with expected outcomes. Use examples that look like the traffic you will see. A single accuracy number hides the cost of different errors. Score the categories separately and record abstentions. Keep a held-out set, meaning examples you reserve for evaluation after making changes. This helps you check whether the improvement carries beyond cases you already saw.
 
 ```mermaid
 flowchart TD
@@ -190,6 +210,14 @@ Interviewers will ask about the numbers, failures and cost. Have them, or say ho
 
 ## In depth: an eval in code, with honest statistics
 
+| One labeled case, three tries | Evidence |
+|---|---|
+| Try 1 | Correct class and real log reference |
+| Try 2 | Correct class and unsupported evidence |
+| Try 3 | Wrong class and valid JSON |
+
+A **trial** is one run on a case. A **case** is the distinct input being measured. Three trials help expose instability on the first case. They do not create three distinct scenarios. Track schema validity, evidence accuracy, and classification separately. To compare changes, run both versions on the same cases and inspect the cases where the verdict changed.
+
 ```ts
 type Case = { id: string; group: 'product' | 'test' | 'infra' | 'unclear'; input: Failure; label: string };
 
@@ -228,6 +256,20 @@ Running the same 50 cases ten times does *not* give you 500 cases. It tells you 
 
 ## In depth: an agent that failed, and the repair
 
+~~~mermaid
+flowchart LR
+  A["Agent requests ticket with key K"]:::sys --> B["Ticket system creates ticket 17"]:::sys
+  B --> C["Reply times out"]:::bad
+  C --> D{"Look up key K"}:::key
+  D --> E["Return ticket 17"]:::good
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+  classDef bad fill:#ffe0e0,stroke:#c92a2a,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+~~~
+
+An **idempotency key** names one intended effect. Choose its scope carefully so repeated attempts for the same occurrence share a key and separate occurrences can be distinguished. Test a timeout after the ticket record is created, then inspect the total number of tickets, the returned ticket ID, and the retry limit.
+
 **The incident:** a triage agent was allowed to create tickets. The ticket system answered slowly, the call ran into a timeout, and the agent "tried again". Seven tickets for one failure.
 
 | Layer | What was missing | Repair |
@@ -240,6 +282,14 @@ Running the same 50 cases ten times does *not* give you 500 cases. It tells you 
 **Adding "do not create duplicates" to the prompt is not a repair.** It lowers the probability. Only code can guarantee it. This sentence shows that you have run agents, not just demos.
 
 ## In depth: prompt injection, played through
+
+| Boundary | Defensive check |
+|---|---|
+| Log to model | Log content is categorized as untrusted data |
+| Model to tool | Application enforces a narrow action and destination policy |
+| Model output to report | A label without supporting evidence is held for review or marked unknown |
+
+**Prompt injection** is when text supplied as data tries to act like an instruction. An agent should have the same limited capabilities whatever its input says. Test the boundary with synthetic records that mix ordinary error evidence with unrelated instructions. Assert the tool permissions, absence of sensitive output, and final report state.
 
 Your triage agent reads test logs. Somebody opens a pull request in which a test prints:
 

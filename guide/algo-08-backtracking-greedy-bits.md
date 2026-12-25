@@ -3,6 +3,18 @@
 > [!TIP]
 > **Remember:** backtracking = choose, explore, undo. Greedy = choose and never look back, but only with a proof.
 
+## Start with three kinds of decisions
+
+| Situation | Method | Reason |
+|---|---|---|
+| Try device and browser combinations under a constraint | Backtracking | Keep a partial choice, explore it, then undo it |
+| Fit the most non-overlapping meetings on one calendar | Greedy | Picking the earliest finish leaves room and can be proved safe |
+| Track which of four features are enabled | Bit mask | One bit per feature can represent on or off |
+
+**Backtracking** tries a path, stops if it cannot lead to a solution, and returns to try another choice. For devices `[phone, tablet]` and browsers `[A, B]`, try phone with A, then remove A before trying phone with B. If phone with A is disallowed, discard that branch.
+
+**Greedy** commits to one choice at a time. A plausible local choice needs a proof that it can be part of a best overall answer. For **bits**, read `0101` from the right starting at position zero. Positions 0 and 2 are on. A mask such as `0100` checks position 2 without touching the other positions.
+
 ## Backtracking
 
 ```mermaid
@@ -93,6 +105,15 @@ const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
 
 ## In depth: combination sum, with every call visible
 
+| Choice so far | Remaining total | Next decision |
+|---|---|---|
+| Empty | 5 | Try 2, then 3, then 5 |
+| 2 | 3 | An additional 3 completes the sum |
+| 3 | 2 | Restrict later choices to 3 or larger so you skip reversing `[2, 3]` |
+| 5 | 0 | Record a copy of the current choices |
+
+**Backtracking** edits a temporary list, explores that choice, and undoes it afterward. Reusing the same index allows repeats. Keeping indexes from decreasing gives each combination a canonical order. The early “too large” stop assumes sorted positive numbers; state that input rule before using it.
+
 *Numbers 2, 3, 5. All combinations that give 5. Numbers may be repeated.*
 
 ```ts
@@ -130,6 +151,10 @@ rest 5  []
 
 ## In depth: how to prove greedy, and how to break it
 
+**Try a swap.** In any optimal schedule, replace its first meeting with the feasible meeting that ends earliest. The remaining meetings can still start when planned.
+
+An **exchange argument** shows that one greedy choice can be part of an optimal answer. After the swap, apply the same reasoning to the remaining free time. State the objective and assumptions: maximize the number of non-overlapping meetings of equal value on one calendar. If meetings carry different values, preserving the number of meetings no longer proves the result you want.
+
 *Most meetings in one room.* Three ideas that all sound sensible:
 
 | Idea | Counterexample | |
@@ -143,6 +168,14 @@ rest 5  []
 **In the interview:** try three nasty cases first (one long one, two overlapping, equal ends). Only then say "I believe that greedy works, because…". Somebody who destroys their own idea makes a better impression than somebody who is lucky.
 
 ## In depth: bits, with real digits
+
+| Operation on flags `011` | Result |
+|---|---|
+| Check bit `010` with AND | `010`, so the flag is on |
+| Turn on `100` with OR | `111` |
+| Turn off `010` using an inverted mask and AND | `001` |
+
+A **bit mask** selects a set of bit positions. AND keeps positions present in both operands, and OR turns on positions present in either. Line up fixed-width binary digits before translating to JavaScript. Number-based bitwise operations use 32-bit integer representations, so explicitly choose wider data when your flags exceed that range.
 
 ```text
 x         = 12  = 1100

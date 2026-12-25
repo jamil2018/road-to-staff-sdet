@@ -27,6 +27,18 @@ mindmap
 
 SDET rounds usually use easy to medium problems. Reliable execution on common patterns beats rare tricks.
 
+## Start by counting comparisons
+
+| Number of items | Check every pair | Look up one complement per item |
+|---|---|---|
+| 4 | 6 checks | 4 lookups |
+| 10 | 45 checks | 10 lookups |
+| 100 | 4,950 checks | 100 lookups |
+
+Suppose two test durations must add up to exactly 9 seconds. With `[2, 5, 7, 8]`, you could try every pair. Or you could remember durations as you read them. When you get to 7, ask “Have I seen 9 − 7?” The answer is yes.
+
+The **complement** is the value needed to reach the target. A **map** lets you store each earlier duration and look up where it appeared. Look up the complement before saving the current duration, so a single item of length 4 cannot pair with itself for a target of 8. **Big-O** describes how the amount of work grows. The map approach uses extra memory and avoids checking every pair.
+
 ## Big-O
 
 ```mermaid
@@ -311,6 +323,16 @@ flowchart LR
 | Overlapping times | Sort intervals |
 
 ## In depth: a complete interview, as a transcript
+
+| Time | Events at this time | Machines in use after the events |
+|---|---|---|
+| 1 | A starts | 1 |
+| 2 | B starts | 2 |
+| 4 | A ends, C starts | 2 |
+| 5 | B ends | 1 |
+| 6 | C ends | 0 |
+
+A **sweep** walks sorted events in order. Keep a count of runs active just after each event. Process an end before a start at the same time if the machine can be reused immediately. The largest count is a lower bound because that many runs overlap. It is also achievable because you can give each starting run a machine released by an earlier end or add one only when all are busy.
 
 **Interviewer:** Given a list of test runs with start and end, how many machines do we need so that no run waits?
 
