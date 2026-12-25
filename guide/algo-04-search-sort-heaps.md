@@ -93,6 +93,10 @@ If "no yes at all" is possible, set `high` one beyond the end.
 
 **How it works.** At any middle, at least one half is still sorted. Check whether the target lies inside that half.
 
+### A worked example
+
+Find 1 in `[5, 7, 9, 1, 3]`. Middle is 9. The left half `5..9` is sorted and 1 is not inside it, so search the right half.
+
 ### Step by step
 
 1. Take the middle.
@@ -153,6 +157,10 @@ Idea: choose a cut in the shorter array. The cut in the other follows, because t
 | Merge sort | split, sort, merge | O(n log n) | O(n) | yes |
 | Quicksort | split around a pivot | O(n log n), worst O(n²) | O(log n) | no |
 | Counting sort | count each value | O(n + k) | O(k) | yes |
+
+### A worked example
+
+Merge `[1, 5]` and `[2, 3]`: compare the fronts and take the smaller: 1, then 2, then 3, then 5. Merge sort is this step repeated on ever longer lists, log n levels of n work.
 
 ### Step by step
 
@@ -266,6 +274,10 @@ Array `[1, 3, 2, 7, 5, 4]`. Parent `(i−1)>>1`, children `2i+1`, `2i+2`. A pare
 **What it is.** Repeatedly take the most urgent item, where "most urgent" changes as you go.
 
 **How it works.** A heap gives that item in O(log n) each time.
+
+### A worked example
+
+Tasks `A A A B B C` with a pause of 2 between equal tasks: `A B C A B _ A`. The most frequent task sets the skeleton; others fill the gaps.
 
 ### Step by step
 

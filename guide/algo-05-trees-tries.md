@@ -117,6 +117,20 @@ As a generator it is also the "BST iterator" problem: O(h) memory, O(1) amortize
 
 **How it works.** Pass each child the range it is allowed to be in. Comparing only with the parent is the classic mistake.
 
+### A worked example
+
+```mermaid
+flowchart TD
+  A["10"]:::sys --> B["5"]:::sys
+  A --> C["15"]:::sys
+  C --> D["6"]:::bad
+  C --> E["20"]:::sys
+  classDef bad fill:#ffe0e0,stroke:#c92a2a,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
+6 is smaller than its parent 15, so a local check passes. But it sits to the right of 10 and must be larger than 10.
+
 ### Step by step
 
 1. Call with an open range.
@@ -154,6 +168,18 @@ Pass the allowed range down: 8 gets (5, ∞), so its left child gets (5, 8). 4 i
 **What it is.** Each call returns one thing to its parent and also updates a best answer on the side.
 
 **How it works.** Diameter: return the height, record `left height + right height`.
+
+### A worked example
+
+```ts
+let best = 0;
+function height(n: Node | null): number {
+  if (!n) return 0;
+  const l = height(n.left), r = height(n.right);
+  best = Math.max(best, l + r);      // path through n
+  return 1 + Math.max(l, r);         // what the parent can use
+}
+```
 
 ### Step by step
 
@@ -196,6 +222,10 @@ Drop negative branches with `Math.max(0, …)`. Start "best" at −∞, for tree
 
 **How it works.** Search both sides. If each side finds one target, this node is the answer.
 
+### Picture it
+
+A family tree: the closest shared grandparent of two cousins is where the two branches meet.
+
 ### Step by step
 
 1. Return the node if it is a target or empty.
@@ -228,6 +258,10 @@ Return what you find: a, b, or nothing. If *both* sides report something, this n
 
 **How it works.** Write pre-order with a mark for every missing child, so the shape is not lost.
 
+### A worked example
+
+The tree `2` with children `1` and `3` writes as `2,1,#,#,3,#,#`. Reading left to right rebuilds it exactly.
+
 ### Step by step
 
 1. Write value or a null mark, pre-order.
@@ -253,6 +287,10 @@ One order alone is not unique, unless you also write down the empty places. This
 ## BST operations
 
 **What it is.** Find, add and delete in a binary search tree.
+
+### A worked example
+
+Insert 1, 2, 3, 4 in order and every node goes right: the "tree" is a list and search takes 4 steps, not 3. Balanced trees rotate to avoid this.
 
 ### Step by step
 
@@ -282,6 +320,20 @@ One order alone is not unique, unless you also write down the empty places. This
 **What it is.** A tree of letters where words with the same beginning share a path.
 
 **How it works.** Each node maps a letter to a child and marks where a word ends. Finding a prefix costs its length, however many words there are.
+
+### A worked example
+
+```mermaid
+flowchart TD
+  R["root"]:::key --> C["c"]:::sys --> A["a"]:::sys
+  A --> T["t ✓ cat"]:::good
+  A --> R2["r ✓ car"]:::good
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
+`ca` is shared. Asking for words starting with `ca` walks two steps.
 
 ### Step by step
 
@@ -322,6 +374,10 @@ Words `log`, `login`, `load`. Searching costs the word's length, however many wo
 
 **How it works.** They store totals of blocks, so both update and question cost O(log n).
 
+### Picture it
+
+Shop totals per shelf, per aisle and per floor. When one item changes, you update three totals, not every item.
+
 ### Step by step
 
 1. Store block totals.
@@ -357,6 +413,10 @@ class Fenwick {
 ## Basics you must be able to explain
 
 **What it is.** The definitions and costs an interviewer expects at once.
+
+### A worked example
+
+A balanced tree with a million nodes is about 20 levels deep, so a search touches about 20 nodes.
 
 ### Step by step
 

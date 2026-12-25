@@ -47,6 +47,16 @@ Before choosing a pattern, ask whether positions must touch and whether moving a
 
 **How it works.** In sorted `[1, 3, 5, 9]` looking for 8: `1 + 9 = 10` is too big, and 9 is too big even with the smallest number, so 9 is finished. That one look removed three pairs.
 
+### A worked example
+
+`[1, 3, 5, 9]`, target 8:
+
+| Left | Right | Sum | Move |
+|---|---|---|---|
+| 1 | 9 | 10, too big | right, because 9 is too big for every partner |
+| 1 | 5 | 6, too small | left, because 1 is too small for what remains |
+| 3 | 5 | 8 | found |
+
 ### Step by step
 
 1. State what the current pair tells you.
@@ -87,6 +97,19 @@ L=0(1)           R=8(7)   area 8*1 = 8     move L (lower)
 
 **How it works.** Water above one position is `min(highest wall left, highest wall right) - its own height`. The three versions only differ in how they find those two numbers.
 
+### A worked example
+
+Heights `[3, 0, 2, 0, 4]`. Water over each position is `min(left max, right max) − height`:
+
+| Position | 0 | 1 | 2 | 3 | 4 |
+|---|---|---|---|---|---|
+| height | 3 | 0 | 2 | 0 | 4 |
+| left max | 3 | 3 | 3 | 3 | 4 |
+| right max | 4 | 4 | 4 | 4 | 4 |
+| water | 0 | 3 | 1 | 3 | 0 |
+
+Total 7.
+
 ### Step by step
 
 1. Brute force: for each position scan both sides.
@@ -118,6 +141,10 @@ Presenting this development is better than writing version 3 from memory.
 
 **What it is.** A contiguous part of the array that moves forward and never goes back.
 
+
+<!-- sim: sliding-window -->
+
+### A worked example
 
 <!-- sim: sliding-window -->
 
@@ -169,6 +196,10 @@ The trick: allow *negative* counts for spare copies. A letter becomes "missing" 
 
 **How it works.** For `[2, 4, 1]` the prefix is `[0, 2, 6, 7]`. The sum of any stretch is one subtraction: items 1 to 2 are `7 - 2 = 5`.
 
+### Picture it
+
+Kilometre posts on a road: the distance between two places is one subtraction, no walking.
+
 ### Step by step
 
 1. Start with `prefix[0] = 0`.
@@ -200,6 +231,17 @@ In 2D: `sum(r1..r2, c1..c2) = P[r2][c2] − P[r1−1][c2] − P[r2][c1−1] + P[
 **What it is.** The largest sum of a contiguous stretch.
 
 **How it works.** At each item decide: extend the stretch before me, or start again here. `best_here = max(x, best_here + x)`. A negative total behind you never helps.
+
+### A worked example
+
+`[2, -5, 4, -1, 3]`:
+
+| Item | 2 | -5 | 4 | -1 | 3 |
+|---|---|---|---|---|---|
+| best ending here | 2 | -3 | 4 | 3 | 6 |
+| best overall | 2 | 2 | 4 | 4 | 6 |
+
+At 4 it starts again, because a total of -3 only hurts.
 
 ### Step by step
 
@@ -234,6 +276,10 @@ Start with the first number, not with 0, or all-negative input gives a wrong 0. 
 
 **How it works.** Say the invariant first, for example "the map holds how often each prefix sum appeared so far", then the code follows.
 
+### A worked example
+
+Count stretches with sum 3 in `[1, 2, 1, 2]`. Start with `{0: 1}`. Running sums are 1, 3, 4, 6; at each, look up `sum − 3`: 0 found once (at 3), 1 found once (at 4), 3 found once (at 6). Three stretches.
+
 ### Step by step
 
 1. Say what the map means.
@@ -260,6 +306,16 @@ Start with the first number, not with 0, or all-negative input gives a wrong 0. 
 **What it is.** An array of rows: a grid, read as `grid[row][col]`.
 
 **How it works.** Neighbours are the four moves `[1,0], [-1,0], [0,1], [0,-1]`. Check the bounds before reading.
+
+### A worked example
+
+```ts
+const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+for (const [dr, dc] of dirs) {
+  const r = row + dr, c = col + dc;
+  if (r >= 0 && r < rows && c >= 0 && c < cols) visit(r, c);
+}
+```
 
 ### Step by step
 
@@ -292,6 +348,10 @@ Start with the first number, not with 0, or all-negative input gives a wrong 0. 
 
 **How it works.** From the right, find the first digit that can grow, swap it with the next larger one behind it, then reverse the tail to make it as small as possible.
 
+### A worked example
+
+`1 3 5 4 2`: from the right, `3` is the first smaller than its neighbour. Swap it with `4`, the smallest larger value behind it: `1 4 5 3 2`. Reverse the tail: `1 4 2 3 5`.
+
 ### Step by step
 
 1. Find the first position from the right that is smaller than its neighbour.
@@ -321,6 +381,14 @@ Start with the first number, not with 0, or all-negative input gives a wrong 0. 
 
 **What it is.** Text as a sequence of characters.
 
+### A worked example
+
+```ts
+const isAnagram = (a: string, b: string) => [...a].sort().join('') === [...b].sort().join('');
+```
+
+Simple and O(n log n). With counts it is O(n). Say both.
+
 ### Step by step
 
 1. Ask about character set and case.
@@ -348,6 +416,15 @@ Start with the first number, not with 0, or all-negative input gives a wrong 0. 
 ## Basics you must be able to explain
 
 **What it is.** The short answers an interviewer expects without thinking time.
+
+### A worked example
+
+| Operation | Cost | Why |
+|---|---|---|
+| `a[i]` | O(1) | address is calculated |
+| `push`, `pop` | O(1) amortised | at the end |
+| `unshift`, `splice` in front | O(n) | items move |
+| `includes` | O(n) | looks one by one |
 
 ### Step by step
 

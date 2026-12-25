@@ -93,6 +93,10 @@ In an interview, stopping at step 2 is acceptable if you name steps 3 and 4. Cor
 
 **What it is.** A checklist that builds any DP: what does a state mean, how does it follow from others, what are the base cases, in which order, where is the answer.
 
+### A worked example
+
+House robber on `[2, 7, 9]`: state `best[i]` = most money from the first i houses; transition `max(best[i-1], best[i-2] + value)`; base 0 and 2; order left to right; answer the last: 11.
+
 ### Step by step
 
 1. State.
@@ -142,6 +146,16 @@ If the recurrence does not work, the state is missing something. Add it: a day, 
 
 **How it works.** Recognize the shape and you know what the state looks like.
 
+### A worked example
+
+| Family | State | Example |
+|---|---|---|
+| line | `dp[i]` | house robber |
+| grid | `dp[r][c]` | paths through a grid |
+| two strings | `dp[i][j]` | edit distance |
+| knapsack | `dp[capacity]` | coin change |
+| interval | `dp[l][r]` | burst balloons |
+
 ### Step by step
 
 1. Look at the input shape.
@@ -177,6 +191,18 @@ If the recurrence does not work, the state is missing something. Add it: a day, 
 **What it is.** The longest sequence of letters that appears in both, in order, with gaps allowed.
 
 **How it works.** `dp[i][j]` is the answer for the first `i` and `j` letters. Equal letters add one to the diagonal; otherwise take the better of dropping one letter.
+
+### A worked example
+
+"ab" against "acb":
+
+| | "" | a | c | b |
+|---|---|---|---|---|
+| "" | 0 | 0 | 0 | 0 |
+| a | 0 | 1 | 1 | 1 |
+| b | 0 | 1 | 1 | 2 |
+
+The answer is 2: `ab`.
 
 ### Step by step
 
@@ -220,6 +246,10 @@ Draw this table in the interview. Two minutes of drawing save ten of debugging.
 
 **What it is.** Choose items with a weight limit.
 
+### A worked example
+
+One coin of value 2, target 4. Looping upwards, `can[2]` becomes true and then `can[4]` uses it again: the coin was used twice. Looping downwards, `can[4]` is checked before `can[2]` changes.
+
 ### Step by step
 
 1. Loop items.
@@ -259,6 +289,10 @@ upward:   3? 0 yes → {0, 3}.  6? 3 yes → {0, 3, 6}     3 was used twice
 **What it is.** The longest chain of increasing values, keeping order.
 
 **How it works.** Keep for each length the smallest possible last value, and binary search where the next value goes.
+
+### A worked example
+
+For `[3, 5, 1, 2, 6]` the tails go: `[3]`, `[3,5]`, `[1,5]`, `[1,2]`, `[1,2,6]`. Length 3.
 
 ### Step by step
 
@@ -304,6 +338,10 @@ upward:   3? 0 yes → {0, 3}.  6? 3 yes → {0, 3, 6}     3 was used twice
 
 **How it works.** Choose which item is handled **last** inside it, so the two sides become independent.
 
+### Picture it
+
+Ask what happens last. Before the last balloon bursts, the left and right groups cannot touch each other, so they are two separate smaller problems.
+
 ### Step by step
 
 1. Pad the ends.
@@ -334,6 +372,17 @@ The natural question "which one first?" leaves pieces that depend on each other.
 **What it is.** Each day you are in one of a few states, such as holding, sold, resting.
 
 **How it works.** Draw the allowed moves between states; each arrow is one line of the update.
+
+### A worked example
+
+```mermaid
+stateDiagram-v2
+  Free --> Holding: buy
+  Holding --> Sold: sell
+  Sold --> Free: wait one day
+  Holding --> Holding: keep
+  Free --> Free: skip
+```
 
 ### Step by step
 
@@ -375,6 +424,10 @@ Draw the states and the code writes itself. This works for all stock variants: w
 ## Basics you must be able to explain
 
 **What it is.** The two conditions for DP: overlapping subproblems, and a best answer built from best answers of parts.
+
+### Picture it
+
+Writing down answers on a notepad so you never work the same sum twice.
 
 ### Step by step
 

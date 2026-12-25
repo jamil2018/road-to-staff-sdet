@@ -106,6 +106,10 @@ One template, four variants:
 
 **How it works.** It is right only if that choice never blocks a better total. Coins 1, 3, 4 making 6: greedy gives 4+1+1, the best is 3+3.
 
+### A worked example
+
+Meetings `[1,4] [2,3] [3,5]`: take the one that *ends* first, `[2,3]`, then `[3,5]`: two meetings. Taking the earliest start would give only `[1,4]`.
+
 ### Step by step
 
 1. Propose a rule.
@@ -188,6 +192,10 @@ In JavaScript, bit operations use **signed 32-bit** numbers: `1 << 31` is negati
 ## Mathematics that comes up
 
 **What it is.** Small tools: remainder, greatest common divisor, primes, counting choices.
+
+### A worked example
+
+`gcd(48, 18)` → `gcd(18, 12)` → `gcd(12, 6)` → `gcd(6, 0)` = 6.
 
 ### Step by step
 
@@ -327,6 +335,23 @@ count the ones: repeat this until 0. For 12: 1100 → 1000 → 0000, so 2 rounds
 **What it is.** Problems about many asynchronous jobs: limit how many run, retry, order results.
 
 **How it works.** Re-read the event loop section in chapter 2 first; these are its rules applied.
+
+### A worked example
+
+```ts
+async function mapLimit<T, R>(items: T[], k: number, fn: (x: T) => Promise<R>) {
+  const out: R[] = [];
+  let next = 0;
+  async function worker() {
+    while (next < items.length) {
+      const i = next++;            // no await between check and take
+      out[i] = await fn(items[i]); // result keeps its place
+    }
+  }
+  await Promise.all(Array.from({ length: k }, worker));
+  return out;
+}
+```
 
 ### Step by step
 

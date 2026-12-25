@@ -121,6 +121,10 @@ The same trick finds a duplicate in an array of n + 1 numbers from 1 to n, with 
 
 **How it works.** `push` adds, `pop` takes the newest. Function calls work this way, which is why recursion can be rewritten with a stack.
 
+### A worked example
+
+Next warmer day for `[30, 28, 29, 35]`: push index 0, push 1. Day 29 is warmer than 28, so pop 1: it waited 1 day. Push 2. Day 35 pops 2, then 0. Each day is pushed once and popped once.
+
 ### Step by step
 
 1. Decide what waits on the stack.
@@ -256,6 +260,10 @@ Idea behind all: *each structure repairs the weakness of the other.*
 ## Basics you must be able to explain
 
 **What it is.** The short definitions and costs behind everything above.
+
+### Picture it
+
+A stack is the "undo" button. A queue is the printer. A linked list is a train where you can unhook one carriage without moving the rest.
 
 ### Step by step
 

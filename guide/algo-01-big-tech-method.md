@@ -35,6 +35,10 @@ flowchart LR
 
 **How it works.** One or two problems in about 45 minutes. They score how you understand, plan, code, test and talk.
 
+### Picture it
+
+It is pair programming with a silent partner. They learn how you would be to work with, not only whether you know a trick.
+
 ### Step by step
 
 1. Read and restate the problem.
@@ -89,6 +93,10 @@ flowchart TD
 | 100,000 | O(n log n) |
 | 10,000,000 | O(n) |
 
+### A worked example
+
+"Find two numbers with sum k, n up to 100,000." All pairs: about 5 × 10⁹ comparisons, far too slow. So the target is O(n) or O(n log n): a map, or sort and two pointers.
+
 ### Step by step
 
 1. Ask for the largest `n`.
@@ -126,6 +134,15 @@ Roughly 10⁸ simple steps take about a second. So ask "how large can n be?" It 
 **What it is.** Time and memory cost, worked out from the code instead of remembered.
 
 **How it works.** Ask how often each line runs. A loop that halves runs log n times. A recursion costs the number of calls times the work in each.
+
+### A worked example
+
+```ts
+for (let i = 1; i < n; i *= 2)     // runs log n times
+  for (let j = 0; j < n; j++) {}   // n times each
+```
+
+Total O(n log n). The outer loop doubles, so it is not n times.
 
 ### Step by step
 
@@ -206,6 +223,10 @@ If you cannot write sentence 1, the code will not work.
 
 **How it works.** Solve a tiny case by hand, write the simple solution, find the repeated work, and ask which structure removes it.
 
+### A worked example
+
+"Longest stretch with sum k." Stuck? By hand on `[1, -1, 5]` with k = 5 you notice you keep adding the same numbers again. Repeated sums suggest prefix sums, and "have I seen this sum?" suggests a map.
+
 ### Step by step
 
 1. Solve a tiny case by hand.
@@ -245,6 +266,14 @@ A precise question: "I have O(n²), and the repeated work is finding the maximum
 
 **What it is.** Ready phrases that keep the interviewer informed while you think.
 
+### A worked example
+
+| Moment | Say |
+|---|---|
+| Thinking | "Give me half a minute to try a small case." |
+| Unsure | "I'm assuming values fit in a normal number. Is that right?" |
+| Bug found | "I see it: the last item is skipped. Fixing the bound." |
+
 ### Step by step
 
 1. Announce the step you are on.
@@ -275,6 +304,17 @@ A precise question: "I have O(n²), and the repeated work is finding the maximum
 **What it is.** Checking your own code by hand before you say "done".
 
 **How it works.** Trace a normal case, then empty, one item, duplicates, and the edges of the input.
+
+### A worked example
+
+```ts
+const max = (a: number[]) => a.reduce((m, x) => Math.max(m, x), 0);
+max([3, 1]);    // 3
+max([]);        // 0, but is that right?
+max([-5, -2]);  // 0: wrong, the start value should not be 0
+```
+
+The third case is the one that finds the bug.
 
 ### Step by step
 
@@ -401,6 +441,14 @@ Keep an **error log** with the *reason*: wrong pattern, right pattern but wrong 
 ## The JavaScript toolbox
 
 **What it is.** The few built-in tools you use all the time: `Map`, `Set`, `sort((a, b) => a - b)`, `push`, `pop`, spread and destructuring.
+
+### A worked example
+
+```ts
+const count = new Map<string, number>();
+for (const c of text) count.set(c, (count.get(c) ?? 0) + 1);
+const top = [...count].sort((a, b) => b[1] - a[1])[0];
+```
 
 ### Step by step
 

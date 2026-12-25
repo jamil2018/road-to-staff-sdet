@@ -53,6 +53,10 @@ An **in-degree** counts arrows pointing into a node. Start with Build at zero. R
 const graph = new Map<string, string[]>([['build', ['test']], ['test', ['deploy']], ['deploy', []]]);
 ```
 
+### A worked example
+
+"Turn `hit` into `cog` changing one letter at a time." Nodes are words; an edge joins words differing in one letter; "fewest changes" means BFS.
+
 ### Step by step
 
 1. What is a state or thing?
@@ -145,6 +149,10 @@ minute 0    minute 1    minute 2    minute 4
 
 **How it works.** In a directed graph, DFS with three states: not seen, in the current path, finished. Reaching a node that is in the current path means a cycle.
 
+### A worked example
+
+Build `A → B → C → A` can never start: each waits for another. DFS from A marks A, B, C as "in path"; C points to A, which is in the path, so there is a cycle.
+
 ### Step by step
 
 1. Mark "in path" on entry.
@@ -187,6 +195,14 @@ function hasCycle(graph: number[][]): boolean {
 
 **How it works.** Repeatedly take a task with no unmet needs and remove it. If tasks are left over, there is a cycle.
 
+### Picture it
+
+Getting dressed: socks before shoes. Any order that never breaks a "before" rule is valid.
+
+### A worked example
+
+`lint → build`, `test → deploy`, `build → deploy`. Start with `lint` and `test`, which need nothing; then `build`; then `deploy`.
+
 ### Step by step
 
 1. Count incoming edges.
@@ -218,6 +234,10 @@ Take away what has no open dependency, and repeat. If something is left: a cycle
 **What it is.** The cheapest path when edges have different costs.
 
 **How it works.** Always continue from the cheapest reached node, using a heap, and improve its neighbours' costs.
+
+### A worked example
+
+A to B costs 4, A to C costs 1, C to B costs 2. Finish A (0), then C (1); through C, B improves from 4 to 3; finish B (3).
 
 ### Step by step
 
@@ -261,6 +281,10 @@ Always settle the nearest open node. Why may you? Every other way to it leads ov
 
 **How it works.** Each item points to a parent; the top one names the group. Path compression keeps the chains short.
 
+### Picture it
+
+Clubs that merge: each member knows who they report to, and the chair at the top names the club.
+
 ### Step by step
 
 1. Each item is its own parent.
@@ -301,6 +325,10 @@ Each group has a representative. `find` walks up and shortens the way. Best when
 
 **What it is.** Three classic uses of a walk: copy a graph, split it into two sides, find edges whose removal disconnects it.
 
+### A worked example
+
+Bipartite check: colour A red, neighbours blue, their neighbours red. In a triangle the third edge joins two blues, so two sides are impossible.
+
 ### Step by step
 
 1. Clone: map old to new while walking.
@@ -327,6 +355,16 @@ Each group has a representative. `find` walks up and shortens the way. Best when
 ## Basics you must be able to explain
 
 **What it is.** The definitions behind everything above.
+
+### A worked example
+
+| Question | Tool |
+|---|---|
+| fewest steps | BFS |
+| explore all, find cycles | DFS |
+| order with prerequisites | topological sort |
+| cheapest with weights | Dijkstra |
+| same group | union-find |
 
 ### Step by step
 
