@@ -55,13 +55,13 @@ test('study workspace end to end with disposable legacy state', {timeout:90000},
     // Dark mode: the button switches, diagrams are redrawn, and the choice survives a reload.
     const theme=()=>page.evaluate(()=>document.documentElement.dataset.theme);
     assert.equal(await theme(),'light');
-    await page.locator('main[data-ready]').waitFor();
+    await page.locator('[data-ready]').waitFor();
     const diagramCount=await page.locator('div.mermaid > svg').count();
     await page.getByRole('button',{name:'Dark mode'}).click();
     assert.equal(await theme(),'dark');
     await page.getByRole('button',{name:'Light mode'}).waitFor();
     await page.reload();
-    await page.locator('main[data-ready]').waitFor();
+    await page.locator('[data-ready]').waitFor();
     assert.equal(await theme(),'dark');
     assert.equal(await page.locator('div.mermaid > svg').count(),diagramCount);
     // Switching on an open page redraws every diagram with the other palette.
@@ -70,7 +70,7 @@ test('study workspace end to end with disposable legacy state', {timeout:90000},
     await page.getByRole('button',{name:'Light mode'}).click();
     await page.waitForFunction(([before,count])=>{const svgs=document.querySelectorAll('div.mermaid > svg');return svgs.length===count&&svgs[0].id!==before;},[darkId,diagramCount]);
     // Closed-book mode never reveals intermediate correctness. Complete the test.
-    const box=page.locator('.test');await box.locator('select').selectOption('closed');
+    const box=page.locator('.test');await box.getByRole('radio',{name:/Closed-book/}).click();
     await box.getByRole('button',{name:'Start the test'}).click();
     const size=loadChapterTests(root).filter(q=>q.chapter==='02-javascript-typescript').length;
     for(let i=0;i<size;i++){

@@ -10,15 +10,15 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = Number(process.env.PORT ?? 4180);
 const STATE = process.env.PREP_STATE ?? path.join(ROOT, 'progress', 'state.json');
 
+const DIST = path.join(ROOT, 'viewer', 'dist');
 const FILES = {
-  '/': ['viewer/index.html', 'text/html; charset=utf-8'],
-  '/lib/marked.js': ['node_modules/marked/lib/marked.esm.js', 'text/javascript'],
-  '/lib/mermaid.js': ['node_modules/mermaid/dist/mermaid.min.js', 'text/javascript'],
-  '/study.mjs': ['viewer/study.mjs', 'text/javascript'],
-  '/sims.mjs': ['viewer/sims.mjs', 'text/javascript'],
+  '/': ['viewer/dist/index.html', 'text/html; charset=utf-8'],
   '/plan': ['plan/plan.json', 'application/json'],
   '/cards': ['bank/cards.json', 'application/json'],
 };
+// The built app: scripts, styles and fonts with hashed names.
+const ASSET = /^\/assets\/([\w-][\w.-]*\.(js|css|woff2))$/;
+const ASSET_TYPES = { js: 'text/javascript', css: 'text/css', woff2: 'font/woff2' };
 // Exam answers and lab internals are deliberately not served, to avoid spoilers.
 const MARKDOWN = /^\/md\/((guide|exams|stories|lab)\/[\w-]+\.md)$/;
 
@@ -50,6 +50,8 @@ async function handle(req, res) {
     });
     return send(200, 'application/json', text);
   }
+  const asset = ASSET.exec(pathname);
+  if (asset) return send(200, ASSET_TYPES[asset[2]], await readFile(path.join(DIST, 'assets', asset[1])));
   const md = MARKDOWN.exec(pathname);
   if (md) return send(200, 'text/markdown; charset=utf-8', await readFile(path.join(ROOT, md[1])));
   const file = Object.hasOwn(FILES, pathname) && FILES[pathname];
