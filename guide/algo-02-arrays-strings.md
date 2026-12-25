@@ -57,6 +57,8 @@ Presenting this development is better than writing version 3 from memory.
 
 ## Sliding window: one template
 
+<!-- sim: sliding-window -->
+
 ```ts
 let left = 0;
 for (let right = 0; right < n; right++) {

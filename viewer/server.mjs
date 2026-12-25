@@ -15,6 +15,7 @@ const FILES = {
   '/lib/marked.js': ['node_modules/marked/lib/marked.esm.js', 'text/javascript'],
   '/lib/mermaid.js': ['node_modules/mermaid/dist/mermaid.min.js', 'text/javascript'],
   '/study.mjs': ['viewer/study.mjs', 'text/javascript'],
+  '/sims.mjs': ['viewer/sims.mjs', 'text/javascript'],
   '/plan': ['plan/plan.json', 'application/json'],
   '/cards': ['bank/cards.json', 'application/json'],
 };

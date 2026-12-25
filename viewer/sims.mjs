@@ -1,0 +1,120 @@
+// Step-through simulations. A lesson places one with: <!-- sim: name -->
+// Each step: `lines` = code lines that are running (1-based), `note` = what happens in plain words,
+// `boxes` = the content of each box after the step, in the order of `boxes` above.
+export const SIMS = {
+  'event-loop-basics': {
+    title: 'Simulation 1: synchronous code, a promise and a timer',
+    prompt: 'Read the code. Write down the four lines you expect in the output, then step through it.',
+    code: `console.log('A: start');
+
+setTimeout(() => {
+  console.log('B: timer');
+}, 0);
+
+Promise.resolve().then(() => {
+  console.log('C: promise');
+});
+
+console.log('D: end');`,
+    boxes: ['Call stack (running now)', 'Promise queue', 'Timer queue', 'Printed so far'],
+    steps: [
+      { lines: [1], note: 'Node runs your file from top to bottom. This line is ordinary synchronous code, so it prints at once.', boxes: [['main script'], [], [], ['A: start']] },
+      { lines: [3, 4, 5], note: 'setTimeout does not run the function. It hands the function to Node with a delay and returns immediately.', boxes: [['main script'], [], ['print B'], ['A: start']] },
+      { lines: [7, 8, 9], note: 'The promise is already resolved, so its .then function goes straight into the promise queue. It still has to wait.', boxes: [['main script'], ['print C'], ['print B'], ['A: start']] },
+      { lines: [11], note: 'Still synchronous code. It runs before anything that is waiting in a queue.', boxes: [['main script'], ['print C'], ['print B'], ['A: start', 'D: end']] },
+      { lines: [8], note: 'The script is finished, so the stack is empty. Now the promise queue is emptied first.', boxes: [['promise callback'], [], ['print B'], ['A: start', 'D: end', 'C: promise']] },
+      { lines: [4], note: 'The promise queue is empty, so the event loop moves to the timers. The delay has passed, so this callback runs.', boxes: [['timer callback'], [], [], ['A: start', 'D: end', 'C: promise', 'B: timer']] },
+    ],
+  },
+  'event-loop-await': {
+    title: 'Simulation 2: what await really does',
+    prompt: 'Predict the output. The key question: what runs while the function is paused?',
+    code: `async function createUser() {
+  console.log('2: request sent');
+  await null;
+  console.log('4: reply handled');
+}
+
+console.log('1: before call');
+createUser();
+console.log('3: after call');`,
+    boxes: ['Call stack (running now)', 'Promise queue', 'Printed so far'],
+    steps: [
+      { lines: [7], note: 'The script starts. The function above is only defined, not run.', boxes: [['main script'], [], ['1: before call']] },
+      { lines: [8, 2], note: 'Calling an async function runs it straight away, like any function, up to the first await.', boxes: [['main script', 'createUser'], [], ['1: before call', '2: request sent']] },
+      { lines: [3], note: 'await pauses createUser only. The rest of the function is queued, and control goes back to the caller.', boxes: [['main script'], ['rest of createUser'], ['1: before call', '2: request sent']] },
+      { lines: [9], note: 'The caller did not await createUser(), so it simply continues.', boxes: [['main script'], ['rest of createUser'], ['1: before call', '2: request sent', '3: after call']] },
+      { lines: [4], note: 'The stack is empty, so the promise queue runs. createUser continues from where it paused.', boxes: [['createUser'], [], ['1: before call', '2: request sent', '3: after call', '4: reply handled']] },
+    ],
+  },
+  'event-loop-phases': {
+    title: 'Simulation 3: inside an I/O callback',
+    prompt: 'This code runs after Node has read a file. Predict the order of the four callbacks.',
+    code: `const fs = require('node:fs');
+
+fs.readFile(__filename, () => {
+  setTimeout(() => console.log('timeout'), 0);
+  setImmediate(() => console.log('immediate'));
+  Promise.resolve().then(() => console.log('promise'));
+  process.nextTick(() => console.log('nextTick'));
+});`,
+    boxes: ['Where the loop is', 'nextTick queue', 'Promise queue', 'Check queue (setImmediate)', 'Timer queue', 'Printed so far'],
+    steps: [
+      { lines: [3], note: 'The script only asks for the file and ends. Node stays alive because the read is still pending.', boxes: [['main script'], [], [], [], [], []] },
+      { lines: [4], note: 'The file is ready, so its callback runs in the poll phase. It registers a timer.', boxes: [['poll phase'], [], [], [], ['timeout'], []] },
+      { lines: [5], note: 'setImmediate goes into the queue of the check phase, the phase right after poll.', boxes: [['poll phase'], [], [], ['immediate'], ['timeout'], []] },
+      { lines: [6, 7], note: 'One promise callback and one nextTick callback are queued. The file callback is now finished.', boxes: [['poll phase'], ['nextTick'], ['promise'], ['immediate'], ['timeout'], []] },
+      { lines: [7], note: 'Before the loop moves on, Node empties the nextTick queue first.', boxes: [['between callbacks'], [], ['promise'], ['immediate'], ['timeout'], ['nextTick']] },
+      { lines: [6], note: 'Then it empties the promise queue.', boxes: [['between callbacks'], [], [], ['immediate'], ['timeout'], ['nextTick', 'promise']] },
+      { lines: [5], note: 'The next phase after poll is check, so setImmediate runs now.', boxes: [['check phase'], [], [], [], ['timeout'], ['nextTick', 'promise', 'immediate']] },
+      { lines: [4], note: 'The loop goes round and reaches the timers phase. The timer runs last.', boxes: [['timers phase'], [], [], [], [], ['nextTick', 'promise', 'immediate', 'timeout']] },
+    ],
+  },
+  'sliding-window': {
+    title: 'Simulation: a sliding window over "ABBC"',
+    prompt: 'Find the longest part without a repeated letter. When must the left edge move?',
+    code: `function longestUnique(text) {
+  const seen = new Set();
+  let left = 0;
+  let best = 0;
+  for (let right = 0; right < text.length; right++) {
+    while (seen.has(text[right])) {
+      seen.delete(text[left]);
+      left++;
+    }
+    seen.add(text[right]);
+    best = Math.max(best, right - left + 1);
+  }
+  return best;
+}`,
+    boxes: ['right (letter)', 'left', 'Window', 'best'],
+    steps: [
+      { lines: [2, 3, 4], note: 'Start with an empty window.', boxes: [[], ['0'], [], ['0']] },
+      { lines: [10, 11], note: 'A is new, so it joins the window.', boxes: [['0 (A)'], ['0'], ['A'], ['1']] },
+      { lines: [10, 11], note: 'B is new, so the window grows.', boxes: [['1 (B)'], ['0'], ['A', 'B'], ['2']] },
+      { lines: [6, 7, 8], note: 'The next B is already inside. Remove from the left: first A.', boxes: [['2 (B)'], ['1'], ['B'], ['2']] },
+      { lines: [6, 7, 8], note: 'B is still inside, so remove once more.', boxes: [['2 (B)'], ['2'], [], ['2']] },
+      { lines: [10, 11], note: 'Now the new B can join. The window holds only this B.', boxes: [['2 (B)'], ['2'], ['B'], ['2']] },
+      { lines: [10, 11], note: 'C is new. The window is BC, length 2, so best stays 2.', boxes: [['3 (C)'], ['2'], ['B', 'C'], ['2']] },
+      { lines: [13], note: 'Each letter entered once and left at most once, so the work grows in a straight line: O(n).', boxes: [[], ['2'], ['B', 'C'], ['2']] },
+    ],
+  },
+  'device-lease': {
+    title: 'Simulation: a lease that survives a lost worker',
+    prompt: 'Worker A holds the only device and disappears. Worker B takes over. Then A comes back. What must happen?',
+    code: `function sendCommand(device, command, token) {
+  if (token < device.newestToken) {
+    throw new Error('stale lease');
+  }
+  device.newestToken = token;
+  device.run(command);
+}`,
+    boxes: ['Worker A', 'Worker B', 'Newest token at the device', 'Who may act'],
+    steps: [
+      { lines: [5, 6], note: 'A gets the lease with token 1 and sends commands.', boxes: [['running, token 1'], ['waiting'], ['1'], ['A']] },
+      { lines: [], note: 'A loses the network. The lease has not expired yet, so nobody else may act.', boxes: [['disconnected, token 1'], ['waiting'], ['1'], ['nobody']] },
+      { lines: [5, 6], note: 'The lease expires. B gets a new lease with a higher token and sends its first command.', boxes: [['disconnected, token 1'], ['running, token 2'], ['2'], ['B']] },
+      { lines: [2, 3], note: 'A comes back and still believes it owns the device. Its token 1 is older than 2, so the device rejects it.', boxes: [['rejected: stale lease'], ['running, token 2'], ['2'], ['B']] },
+    ],
+  },
+};

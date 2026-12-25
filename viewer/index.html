@@ -73,7 +73,19 @@
   .study-link {color:var(--blue);font-weight:600;text-decoration:none;border-bottom:1px solid transparent}
   .study-link:hover {border-color:currentColor}
   .primary {background:var(--blue);border-color:var(--blue);color:white;text-decoration:none;display:inline-block;padding:.55rem .9rem;border-radius:8px;width:fit-content}
-  .trace {overflow:auto}.trace td {min-width:100px}.trace tr.active {background:#dbeafe}
+  .sim h3 {margin:0 0 .75rem}
+  .sim-code {list-style:none;margin:0;padding:.6rem 0;background:#18212d;color:#e8edf4;border-radius:8px;overflow-x:auto;font:.92rem/1.7 Consolas,monospace}
+  .sim-code li {display:flex;gap:1rem;padding:0 1rem 0 .7rem;white-space:pre;border-left:5px solid transparent}
+  .sim-code li.now {background:#3a4a63;border-left-color:#f2b134}
+  .sim-code .ln {width:1.6rem;text-align:right;color:#8ea0b8;user-select:none;flex:none}
+  .sim-note {min-height:3.4em;background:#fff3bf;border-left:6px solid #e67700;border-radius:0 8px 8px 0;padding:.6rem .9rem}
+  .sim-boxes {display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:.6rem;margin-bottom:.8rem}
+  .sim-boxes[hidden] {display:none}
+  .sim-box {border:1px solid var(--line);border-radius:10px;background:#f8fafc;padding:.6rem .8rem;font-size:.9rem}
+  .sim-box strong {display:block;margin-bottom:.4rem}
+  .sim-items {display:flex;flex-direction:column;gap:.3rem}
+  .sim-items span {background:#dbeafe;border:1px solid var(--blue);border-radius:6px;padding:.1rem .5rem;font-family:Consolas,monospace}
+  .sim-items em {color:var(--soft)}
   .actions {display:flex;gap:.6rem;flex-wrap:wrap;align-items:center}
   .evidence label {display:block;margin:.5rem 0}.evidence input,.evidence textarea,.evidence select {font:inherit;padding:.5rem;border:1px solid var(--line);border-radius:8px;max-width:100%}
   .evidence textarea {display:block;width:100%;min-height:110px;resize:vertical}.evidence input[type=number]{width:6rem}
@@ -90,7 +102,8 @@
 <script src="/lib/mermaid.js"></script>
 <script type="module">
 import { marked } from '/lib/marked.js';
-import { SKILLS, METHODS, taskRoute, nextSession, TRACES, DRILLS } from '/study.mjs';
+import { SKILLS, METHODS, taskRoute, nextSession, DRILLS } from '/study.mjs';
+import { SIMS } from '/sims.mjs';
 
 const CHAPTERS = [
   ['01-role-and-interviews', 'Role and interviews', 'people'], ['02-javascript-typescript', 'JavaScript and TypeScript', 'code'],
@@ -372,7 +385,7 @@ async function showDocument(file) {
     code.parentElement.replaceWith(div);
     return div;
   });
-  if (chapter) { addQuizzes(chapter[0]); addTest(chapter[0]); addTrace(chapter[0]); }
+  if (chapter) { addQuizzes(chapter[0]); addTest(chapter[0]); addSims(); }
   if (file==='exams/mock-interviews') {
     const intro=main.querySelector('h1'); intro?.after(panel(aLink('assessment','Start a spoiler-free drill',true),el('p',{textContent:'Interviewer reference below. Open only when preparing or marking a mock.'})));
     for (const item of main.querySelectorAll('li')) { const em=item.querySelector('em'); if(em){const hidden=el('details',{},el('summary',{textContent:'Interviewer-only hint / model answer'}));em.replaceWith(hidden);hidden.append(em);} }
@@ -475,23 +488,35 @@ function evidenceForm(resource, defaultSkill='Implementation', options={}){
   box.append(el('p',{className:'study-muted',textContent:'Only save after an actual attempt; no score or task is marked automatically.'}),form);
   return box;
 }
-function addTrace(chapter){
-  const data=TRACES[chapter]; if(!data)return;
+// Replaces every <!-- sim: name --> comment in the lesson with a step-through panel.
+function addSims(){
+  const walker=document.createTreeWalker(main,NodeFilter.SHOW_COMMENT);
+  const marks=[];
+  while(walker.nextNode()){const m=walker.currentNode.data.match(/^\s*sim:\s*([\w-]+)\s*$/);if(m)marks.push([walker.currentNode,m[1]]);}
+  for(const [node,name] of marks) node.replaceWith(SIMS[name]?simBox(name,SIMS[name]):el('p',{className:'error',textContent:'Unknown simulation: '+name}));
+}
+function simBox(name,data){
   let at=-1;
-  const message=el('p',{role:'status',textContent:data.prompt}), slot=el('div',{className:'trace'});
-  const prev=el('button',{textContent:'Previous',disabled:true}), next=el('button',{textContent:'Reveal first step'}), reset=el('button',{textContent:'Reset'});
+  const lines=data.code.split('\n').map((text,i)=>el('li',{},el('span',{className:'ln',textContent:i+1}),el('span',{textContent:text||' '})));
+  const note=el('p',{className:'sim-note',role:'status'});
+  const count=el('span',{className:'study-muted'});
+  const boxes=data.boxes.map(()=>el('div',{className:'sim-items'}));
+  const grid=el('div',{className:'sim-boxes'},...data.boxes.map((label,i)=>el('div',{className:'sim-box'},el('strong',{textContent:label}),boxes[i])));
+  const prev=el('button',{textContent:'Back'}), next=el('button',{className:'primary'}), reset=el('button',{textContent:'Start again'});
   const draw=()=>{
-    slot.replaceChildren();prev.disabled=at<0;next.disabled=at===data.steps.length-1;
-    next.textContent=at<0?'Reveal first step':'Next step';
-    message.textContent=at<0?data.prompt:'Step '+(at+1)+' of '+data.steps.length;
-    if(at<0)return;
-    const table=el('table',{},el('thead',{},el('tr',{},...data.columns.map(c=>el('th',{textContent:c})))));
-    table.append(el('tbody',{},...data.steps.slice(0,at+1).map((r,i)=>el('tr',{className:i===at?'active':''},...r.map(v=>el('td',{textContent:v}))))));
-    slot.append(table);
+    const step=data.steps[at];
+    lines.forEach((li,i)=>li.classList.toggle('now',Boolean(step?.lines.includes(i+1))));
+    note.textContent=step?step.note:data.prompt;
+    count.textContent=step?'Step '+(at+1)+' of '+data.steps.length:data.steps.length+' steps';
+    boxes.forEach((box,i)=>{const items=step?.boxes[i]??[];box.replaceChildren(...(items.length?items.map(v=>el('span',{textContent:v})):[el('em',{textContent:'empty'})]));});
+    grid.hidden=!step;
+    prev.disabled=at<0;next.disabled=at===data.steps.length-1;next.textContent=at<0?'Show first step':'Next step';
   };
   prev.onclick=()=>{at--;draw();};next.onclick=()=>{at++;draw();};reset.onclick=()=>{at=-1;draw();};
-  const section=panel(title(data.title),...(data.code?[el('pre',{textContent:data.code})]:[]),message,slot,el('div',{className:'actions'},prev,next,reset));
-  main.querySelector('.legend')?.after(section);
+  draw();
+  const section=el('section',{className:'study-panel sim'},el('h3',{textContent:data.title}),el('ol',{className:'sim-code'},...lines),note,grid,el('div',{className:'actions'},prev,next,reset,count));
+  section.dataset.sim=name;
+  return section;
 }
 function showPractice(id){
   const task=plan.stages.flatMap(s=>s.tasks).find(t=>t.id===id);

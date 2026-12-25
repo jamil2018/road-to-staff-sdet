@@ -26,6 +26,38 @@ mindmap
 
 Cover each answer and predict it first. Being fluent is different from being able to explain.
 
+## How to study this chapter
+
+Each topic is built in the same order, from nothing to interview level. Do not skip a step: each one uses the one before.
+
+```mermaid
+flowchart LR
+  A["1. What it is"]:::sys --> B["2. How it works"]:::sys --> C["3. The rules"]:::key --> D["4. Watch it run"]:::sys --> E["5. In testing"]:::good --> F["6. Explain it aloud"]:::good
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
+| Topic | Read it when | It depends on |
+|---|---|---|
+| Values and references | first | nothing |
+| Scope and closures | second | values |
+| `this` and prototypes | third | functions |
+| The event loop | fourth | functions |
+| Promises and async | fifth | the event loop |
+| TypeScript | sixth | values |
+
+The words used everywhere:
+
+| Word | Plain meaning |
+|---|---|
+| Engine (V8) | The program that executes your JavaScript |
+| Runtime (Node, browser) | The engine plus timers, files and network around it |
+| Variable | A name that points to a value |
+| Function | A named piece of code that you can run later, as often as you like |
+| Call | Running a function: `save()` |
+| Callback | A function you give to someone else to call later |
+
 ## Start with a test that moves too quickly
 
 | Step | Code or event | What it means |
@@ -40,6 +72,28 @@ A **promise** represents a future result. Think of a tracking number and the del
 Without the dependency between setup and navigation, a browser can report “account missing” before setup finishes. A failed assertion on the page then points away from the real problem. In your explanation, name which work stops at `await` and which work can keep going.
 
 ## Values and references
+
+### What it is
+
+A **value** is a piece of data. A **variable** is a name for it. JavaScript has two families of values, and they behave differently when you copy them.
+
+| Family | Types | The variable holds | Comparing with `===` |
+|---|---|---|---|
+| Primitive | string, number, bigint, boolean, undefined, null, symbol | the value itself | compares the content |
+| Object | objects, arrays, functions, dates, maps | a **reference**, an arrow to the thing | compares whether it is the same thing |
+
+```ts
+let a = 1;
+let b = a;          // b gets its own copy of the value
+b = 2;              // a is still 1
+
+const x = { n: 1 };
+const y = x;        // y gets a copy of the arrow, not of the object
+y.n = 2;            // x.n is now 2: there is only one object
+```
+
+### How it works
+
 
 ```mermaid
 flowchart LR
@@ -103,6 +157,24 @@ a.n;                // 2, not 99
 
 ## Scope, hoisting, closures
 
+### What it is
+
+**Scope** answers one question: from this line, which names can I see? A block `{ }` or a function makes a new room. Code inside a room can look outwards, but code outside cannot look in.
+
+```ts
+const env = 'dev';                  // outer room
+function connect() {
+  const port = 5432;                // room of connect
+  console.log(env, port);           // both visible
+}
+console.log(port);                  // error: port is not visible here
+```
+
+**Hoisting** means that JavaScript notes all names of a room before it runs the first line of that room. A **closure** is what you get when a function takes its room with it after the surrounding function has finished.
+
+### The rules
+
+
 - `var` is function-scoped, hoisted, and starts as undefined.
 - `let` and `const` are block-scoped. Using them before the declaration throws (the *temporal dead zone*).
 - Function declarations are fully hoisted.
@@ -160,62 +232,205 @@ const x = 1;
 
 ## `this` and prototypes
 
-`this` depends on how a function is **called**:
+### What it is
 
-1. `new F()`: the new object
-2. `f.call(obj)`, `f.apply(obj)`, `f.bind(obj)`: obj
-3. `obj.f()`: obj
-4. `f()`: undefined in strict mode
-5. Arrow function: no own `this`; it uses the surrounding one
+`this` is a hidden extra argument of a function. It usually means "the object I was called on". The important part: it is decided **at the moment of the call**, not where the function is written.
+
+```ts
+const user = {
+  name: 'Ada',
+  hello() { return `Hi ${this.name}`; },
+};
+user.hello();            // 'Hi Ada': user stands before the dot
+const hello = user.hello;
+hello();                 // TypeError in strict mode: nothing before the dot
+```
+
+### The rules
+
+Check from the top. The first line that fits wins.
+
+| # | How it is called | `this` is |
+|---|---|---|
+| 1 | Arrow function, called in any way | the `this` of the surrounding code |
+| 2 | `new F()` | the new object |
+| 3 | `f.call(obj)`, `f.apply(obj)`, `f.bind(obj)` | `obj` |
+| 4 | `obj.f()` | `obj` |
+| 5 | `f()` | `undefined` in strict mode |
+
+### In testing
+
+A page object method that is passed around loses its object:
 
 ```ts
 const { click } = button;
-click();   // `this` is lost. Fix with an arrow property, bind, or button.click()
+click();                                  // `this` is lost
+
+class LoginPage {
+  constructor(private page: Page) {}
+  submit = () => this.page.getByRole('button').click(); // arrow property keeps `this`
+}
 ```
 
-Objects look up missing properties on their **prototype** chain. `class` is syntax over that mechanism.
+Fix it with an arrow property, `bind`, or by calling `button.click()`.
 
-## The event loop
+### Prototypes
 
-| Event | Where it waits | Tiny example |
-|---|---|---|
-| A function call | Current call stack | `console.log('start')` runs now |
-| A settled promise handler | Microtask queue | `Promise.resolve().then(...)` runs after current synchronous code |
-| A timer callback | Timer scheduling | `setTimeout(..., 0)` asks to run later |
-
-The **call stack** tracks synchronous functions that are still running. A **callback** is a function handed to another piece of code to run later. Try scheduling a promise handler and a zero-delay timer, then logging “end” synchronously in the same turn. “End” comes before both callbacks, and the promise handler comes before that timer. A zero-delay timer is still a request to run later. Long synchronous work in the test process can delay timers, including timeouts you rely on for diagnosis.
+Objects can share behaviour. Each object has a hidden link to another object, its **prototype**. If a property is not found on the object, JavaScript looks at the prototype, then at its prototype, until the chain ends.
 
 ```mermaid
-flowchart TD
-  S["1. Run synchronous code until the stack is empty"]:::sys --> M["2. Run ALL microtasks<br/>promises, code after await"]:::key
-  M --> T["3. Run ONE macrotask<br/>timer, I/O, UI event"]:::good
-  T --> M
-  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
-  classDef bad fill:#ffe0e0,stroke:#c92a2a,color:#111
+flowchart LR
+  L["loginPage<br/>own: page"]:::sys --> P["LoginPage.prototype<br/>open()"]:::sys --> B["BasePage.prototype<br/>waitReady()"]:::sys --> O["Object.prototype<br/>toString()"]:::sys --> N["null"]:::key
   classDef key fill:#fff3bf,stroke:#e67700,color:#111
   classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
 ```
 
-JavaScript runs your code on one thread. Slow work (network, timers) happens elsewhere, and callbacks are queued.
+`class` and `extends` are a friendlier way to write this chain. Methods live once on the prototype and are shared by all instances.
 
-1. Run the current synchronous code until the stack is empty.
-2. Run **all** microtasks: promise callbacks, code after `await`, `queueMicrotask`.
-3. Run **one** macrotask: a timer, I/O callback or UI event. Then go to step 2.
+## The event loop
 
-```ts
-console.log(1);
-setTimeout(() => console.log(2), 0);
-Promise.resolve().then(() => console.log(3));
-(async () => { console.log(4); await null; console.log(5); })();
-console.log(6);
-// 1 4 6 3 5 2
+### What it is
+
+JavaScript runs your code on **one thread**. A thread is one worker that does one thing at a time. So there is never a moment where two of your functions run together.
+
+Yet a Node program can wait for 100 HTTP requests at once. It can do that because **waiting is not work**. Node hands the waiting to the operating system and goes on. When a result is ready, a function of yours is put in a line. The **event loop** is the part of Node that picks the next function from those lines, whenever your thread is free.
+
+Think of a restaurant with one waiter. The waiter takes an order, gives it to the kitchen and serves the next table. The waiter never stands at the stove waiting. The kitchen is the operating system, the waiter is your thread, and the ready plates are callbacks in a queue.
+
+### The pieces
+
+```mermaid
+flowchart LR
+  subgraph thread["Your one JavaScript thread"]
+    S["Call stack<br/>what runs now"]:::key
+  end
+  subgraph node["Node and the operating system"]
+    W["Waiting work<br/>timers, network, files"]:::sys
+  end
+  subgraph queues["Lines of callbacks that are ready"]
+    M["Microtasks<br/>nextTick, then promises"]:::good
+    T["Tasks<br/>timers, I/O, setImmediate"]:::sys
+  end
+  S -->|"starts an async operation"| W
+  W -->|"result is ready"| T
+  S -->|"a promise settles"| M
+  M -->|"first"| S
+  T -->|"one at a time"| S
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
 ```
 
-Why: an async function runs synchronously until its first `await`. Then 3 and 5 are microtasks in queue order. The timer is last.
+| Piece | What it holds | Example |
+|---|---|---|
+| Call stack | The functions that are running right now, the newest on top | `main` calls `save`, which calls `log` |
+| Waiting work | Things that are not ready yet. They use no JavaScript time | A request that has no reply yet |
+| Microtask queues | Small follow-ups that run as soon as the stack is empty | Code after `await`, `.then` callbacks, `process.nextTick` |
+| Task queues | Everything else that is ready | A timer whose time has passed, data from a socket |
 
-In Node, `process.nextTick` callbacks run before promise microtasks in CommonJS code. Long synchronous work blocks everything; move CPU-heavy work to worker threads.
+### How it works, step by step
+
+1. Node runs your main file from the first line to the last. This is **synchronous** code: each line finishes before the next starts.
+2. While it runs, calls such as `setTimeout` or `fetch` only *register* work and return at once.
+3. When the file is done, the call stack is empty.
+4. Node empties the `nextTick` queue, then the promise queue.
+5. The event loop takes the next ready callback and runs it to the end.
+6. After that callback, step 4 happens again. Then back to step 5.
+7. When nothing is waiting and nothing is queued, the process exits.
+
+### The phases
+
+In Node, the task queue is really several queues. The loop visits them in a fixed order, again and again. Each visit is a **phase**.
+
+```mermaid
+flowchart LR
+  T["timers<br/>setTimeout, setInterval"]:::sys --> P["poll<br/>files, network"]:::key --> C["check<br/>setImmediate"]:::sys --> X["close<br/>socket closed"]:::sys --> T
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
+You need three of them well:
+
+- **timers:** runs callbacks whose delay has passed.
+- **poll:** runs I/O callbacks. If nothing else is waiting, Node sleeps here until something arrives.
+- **check:** runs `setImmediate` callbacks, right after poll.
+
+There are two more small internal phases (pending callbacks, and idle/prepare) that you will almost never meet.
+
+### The key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | A running function is never interrupted | No other code of yours changes data in the middle of a synchronous block |
+| 2 | All synchronous code runs before any callback | `setTimeout(f, 0)` never runs `f` immediately |
+| 3 | After each callback, **all** microtasks run | A promise follow-up beats a timer that is already due |
+| 4 | `process.nextTick` runs before promise callbacks | True in CommonJS main code and inside callbacks. See the note below |
+| 5 | A timer delay is a *minimum*, never a promise | A busy thread makes a 100 ms timer fire late |
+| 6 | Inside an I/O callback, `setImmediate` runs before `setTimeout(f, 0)` | Check comes right after poll, timers come one lap later |
+| 7 | In the main file, the order of `setTimeout(f, 0)` and `setImmediate` is not guaranteed | Never write a test that depends on it |
+| 8 | Microtasks that keep adding microtasks block everything else | The process is busy and timers never fire |
+
+> Note on rule 4: at the top level of an ES module (`.mjs`, or `"type": "module"`), the file itself is already running as a promise job. So a promise callback scheduled there runs **before** a `nextTick` callback. Inside later callbacks, `nextTick` is first again.
+
+### Watch it run
+
+Step through these three. Say the next step aloud **before** you press the button.
+
+<!-- sim: event-loop-basics -->
+
+<!-- sim: event-loop-await -->
+
+<!-- sim: event-loop-phases -->
+
+### When the loop is blocked
+
+The loop can only move when your code gives the thread back. This code does not:
+
+```ts
+setTimeout(() => console.log('wanted after 100 ms'), 100);
+
+const end = Date.now() + 3000;
+while (Date.now() < end) {
+  // busy: nothing else can run for 3 seconds
+}
+```
+
+The message appears after about 3 seconds, not 100 ms. Typical real causes in a test framework:
+
+- Parsing or comparing a very large JSON file or report.
+- Synchronous calls such as `fs.readFileSync` or `execSync` in a loop.
+- A regular expression that backtracks badly on a long input.
+
+The fix is to do less at once, use the asynchronous call, or move heavy calculation to a worker thread.
+
+### What this means for your tests
+
+| You see | What is really happening | What to do |
+|---|---|---|
+| A test passes, but the assertion never ran | The assertion returned a promise and nobody awaited it | Lint rule `no-floating-promises` |
+| "Wait 2 seconds" is flaky on CI | The delay is a minimum, and a loaded machine is slower | Wait for the *condition*: `await expect(locator).toBeVisible()` |
+| A timeout fires much later than its value | Something blocked the thread, or the machine had no CPU | Look for synchronous work, check CPU limits |
+| Fake timers make a test hang | The code waits for a timer that only your test can advance | Advance the clock while the promise is pending |
+
+### In the browser
+
+The idea is the same with fewer queues: run one task, run all microtasks, then possibly draw the page. There is no `nextTick` and no phases. This is why a page can freeze: a long task stops both your clicks and the drawing.
+
+### Say it in an interview
+
+"JavaScript runs on one thread. Slow work is handed to the runtime, and the callbacks wait in queues. The event loop takes the next one when the stack is empty. All microtasks, which are mainly promise follow-ups, run before the next task such as a timer. In Node the tasks are grouped in phases: timers, poll for I/O, and check for setImmediate. For testing it means that a delay is only a minimum, that a missing await can produce a false pass, and that blocking code delays everything."
+
+Then they usually push:
+
+- **"Why did my zero-delay timer not run first?"** Timers are tasks. All synchronous code and all microtasks come before them.
+- **"Is Node really single-threaded?"** Your JavaScript is. Node itself also has a small thread pool (4 by default) for file work, DNS lookup and some cryptography.
+- **"How would you detect a blocked loop?"** Measure event loop delay with `monitorEventLoopDelay` from `node:perf_hooks`, then take a CPU profile to find the function.
 
 ## Promises and async
+
+### What it is
+
+A **promise** is an object that stands for a result which is not there yet. Think of the ticket you get at a counter: it is not the coffee, but with it you get the coffee later, or you hear that the machine is broken.
 
 ```mermaid
 stateDiagram-v2
@@ -226,7 +441,52 @@ stateDiagram-v2
   Rejected --> [*]: settled once, never changes
 ```
 
-A promise is pending, then fulfilled or rejected, once.
+### How it works
+
+```ts
+const promise = fetch('https://shop.test/api/orders'); // the request has started
+promise
+  .then((response) => response.status)                  // runs when the reply is there
+  .catch((error) => console.error(error));              // runs if it failed
+```
+
+`async` and `await` are a shorter way to write the same thing:
+
+```ts
+async function orderStatus() {
+  try {
+    const response = await fetch('https://shop.test/api/orders'); // pause here
+    return response.status;                                       // continue later
+  } catch (error) {
+    console.error(error);
+    throw error;
+  }
+}
+```
+
+### The rules
+
+1. A promise settles **once**: fulfilled or rejected, then never changes.
+2. An `async` function **always returns a promise**, even when you return a plain number.
+3. `await` pauses **this function only**. The rest of the program continues.
+4. Creating a promise usually **starts the work**. `await` does not start it, it only waits for it.
+5. A rejection that nobody handles ends a Node process by default.
+6. A promise cannot be cancelled. The *work* can be, if it accepts an abort signal.
+
+### One at a time, or together
+
+Rule 4 explains this difference:
+
+```ts
+// one after the other: about 2 seconds for two 1-second calls
+const user = await createUser();
+const cart = await createCart();
+
+// both started first: about 1 second
+const [user2, cart2] = await Promise.all([createUser(), createCart()]);
+```
+
+Run things together only when the second does not need the result of the first.
 
 | Combinator | Resolves when | Rejects when |
 |---|---|---|
@@ -235,22 +495,31 @@ A promise is pending, then fulfilled or rejected, once.
 | `Promise.race` | the first settles, if fulfilled | the first settles, if rejected |
 | `Promise.any` | the first fulfils | all reject |
 
-Bugs interviewers like:
+### Bugs interviewers like
 
 ```ts
-items.forEach(async (i) => { await save(i); });    // forEach ignores the promises
-for (const i of items) await save(i);              // sequential
-await Promise.all(items.map((i) => save(i)));      // concurrent, no limit
+// 1. forEach ignores the promises, so the code continues before anything is saved
+items.forEach(async (i) => { await save(i); });
 
-try { return fetchIt(); } catch { /* never runs for a rejection */ }
-try { return await fetchIt(); } catch { /* works */ }
+// 2. correct, one after the other
+for (const i of items) await save(i);
 
-expect(page.getByText('Hi')).toBeVisible();        // missing await: the test may pass wrongly
+// 3. correct, all at once (no limit: 10,000 items means 10,000 requests)
+await Promise.all(items.map((i) => save(i)));
+
+// 4. this catch never runs for a rejection
+try { return fetchIt(); } catch { /* ... */ }
+
+// 5. this one does
+try { return await fetchIt(); } catch { /* ... */ }
+
+// 6. missing await: the test may pass although the text never appears
+expect(page.getByText('Hi')).toBeVisible();
 ```
 
 Turn on the lint rule `@typescript-eslint/no-floating-promises`. It prevents a large class of false passes and flakes.
 
-**Timeout and cancellation:**
+### Timeout and cancellation
 
 ```ts
 const res = await fetch(url, { signal: AbortSignal.timeout(5000) });
@@ -258,11 +527,25 @@ const res = await fetch(url, { signal: AbortSignal.timeout(5000) });
 
 `Promise.race` with a timer stops *waiting*, but does not stop the *work*. An abort signal can.
 
-**Races still happen on one thread**, because other code can run at every `await`:
+### Races on one thread
+
+Rule 3 has a consequence. Other code can run at every `await`, so what you checked before it may be false after it:
 
 ```ts
-if (stock > 0) { await pay(); stock--; } // two callers can both pass the check
+if (stock > 0) {   // caller 1 and caller 2 both see 1
+  await pay();     // both pause here
+  stock--;         // both reduce it: stock is now -1
+}
 ```
+
+| Time | Caller 1 | Caller 2 | `stock` |
+|---|---|---|---|
+| 1 | checks `stock > 0`: yes | | 1 |
+| 2 | waits for payment | checks `stock > 0`: yes | 1 |
+| 3 | reduces | | 0 |
+| 4 | | reduces | **-1** |
+
+With one server, check and change without an `await` between them (reserve first, then pay). With several servers, the database must decide.
 
 ## Arrays, maps, iteration
 
@@ -281,6 +564,31 @@ if (stock > 0) { await pay(); stock--; } // two callers can both pass the check
 - An unhandled promise rejection ends a Node process by default.
 
 ## TypeScript
+
+### What it is
+
+TypeScript is JavaScript with **type labels**. A checker reads the labels before the program runs and reports mismatches. Then the labels are removed, and plain JavaScript runs.
+
+```mermaid
+flowchart LR
+  A["code with types"]:::sys --> C{"type check"}:::key
+  C -->|"mismatch"| E["error in the editor or CI"]:::bad
+  C -->|"ok"| R["types removed<br/>JavaScript runs"]:::good
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef bad fill:#ffe0e0,stroke:#c92a2a,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
+```ts
+function total(prices: number[]): number {
+  return prices.reduce((sum, p) => sum + p, 0);
+}
+total([5, 10]);       // fine
+total(['5', '10']);   // error before the program ever runs
+```
+
+You do not have to label everything. TypeScript **infers** types: `const n = 5` is already a number. Label function parameters and public results, and let it infer the rest.
 
 Types are checked at compile time and erased at runtime. **A type does not validate an API response.** `as User` is a promise to the compiler, not a check.
 

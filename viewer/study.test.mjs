@@ -1,12 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { mkdtemp, writeFile, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, writeFile, readFile, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { chromium } from 'playwright';
 import { loadQuizzes, loadChapterTests } from '../tools/quiz.mjs';
 import { nextSession, taskRoute, DRILLS } from './study.mjs';
+import { SIMS } from './sims.mjs';
 import { fileURLToPath } from 'node:url';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const plan=JSON.parse(await readFile(path.join(root,'plan/plan.json'),'utf8'));
@@ -17,6 +18,16 @@ test('all plan tasks resolve to supported routes; new cards separate from due',(
   const s=nextSession(plan,{tasks:{},cards:{[cards[0].id]:{due:'2000-01-01'}}},cards,'2026-12-24');
   assert.equal(s.due,1);assert.equal(s.fresh,cards.length-1);assert.equal(s.next.id,'w1-role');
   assert.equal(new Set(DRILLS.map(d=>d.id)).size,DRILLS.length);
+});
+test('every simulation is well formed and every marker in a lesson exists', async()=>{
+  for(const [name,sim] of Object.entries(SIMS)) for(const step of sim.steps){
+    assert.equal(step.boxes.length,sim.boxes.length,name);
+    for(const line of step.lines) assert.ok(line>=1&&line<=sim.code.split('\n').length,name+' line '+line);
+  }
+  for(const file of await readdir(path.join(root,'guide'))){
+    const text=await readFile(path.join(root,'guide',file),'utf8');
+    for(const [,name] of text.matchAll(/<!--\s*sim:\s*([\w-]+)\s*-->/g)) assert.ok(SIMS[name],file+': '+name);
+  }
 });
 test('study workspace end to end with disposable legacy state', {timeout:90000}, async()=>{
   const dir=await mkdtemp(path.join(tmpdir(),'sdet-study-test-'));const statePath=path.join(dir,'state.json');
@@ -34,13 +45,13 @@ test('study workspace end to end with disposable legacy state', {timeout:90000},
     await page.getByRole('heading',{name:'Your next study session'}).waitFor();
     assert.match(await page.locator('main').innerText(),/1 scheduled reviews/);
     await page.getByRole('link',{name:'Open next task'}).click();
-    await page.getByRole('heading',{name:'Event loop: predict before stepping'}).waitFor();
-    await page.getByRole('button',{name:'Reveal first step'}).click();
-    assert.match(await page.locator('.trace').innerText(),/Synchronous code registers/);
-    await page.getByRole('button',{name:'Next step',exact:true}).click();
-    assert.match(await page.locator('.trace').innerText(),/start → end/);
-    await page.getByRole('button',{name:'Reset',exact:true}).click();
-    assert.equal(await page.locator('.trace tbody tr').count(),0);
+    const sim=page.locator('[data-sim="event-loop-basics"]');await sim.waitFor();
+    await sim.getByRole('button',{name:'Show first step'}).click();
+    assert.match(await sim.innerText(),/runs your file from top to bottom/);
+    await sim.getByRole('button',{name:'Next step',exact:true}).click();
+    assert.equal(await sim.locator('.sim-code li.now').count(),3);
+    await sim.getByRole('button',{name:'Start again',exact:true}).click();
+    assert.equal(await sim.locator('.sim-code li.now').count(),0);
     // Closed-book mode never reveals intermediate correctness. Complete the test.
     const box=page.locator('.test');await box.locator('select').selectOption('closed');
     await box.getByRole('button',{name:'Start the test'}).click();

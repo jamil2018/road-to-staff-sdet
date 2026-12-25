@@ -19,6 +19,8 @@ If a job needs a specific phone model, six available devices can still be insuff
 
 ## Design A: device farm for 50 mobile teams
 
+<!-- sim: device-lease -->
+
 | Device type | Jobs waiting | What an aggregate count would miss |
 |---|---|---|
 | iOS model X | 10 | Needs capacity of this device type |
