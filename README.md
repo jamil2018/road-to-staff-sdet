@@ -18,7 +18,7 @@ npm install                      # once
 npm run study                    # visual study viewer at http://127.0.0.1:4180
 ```
 
-The viewer shows next-session recommendations, step-through simulations inside the lessons, assessment cases and an evidence journal. Guide, flip cards and mastery gates are preserved. Attempts are self-rated; completion is not mastery.
+The viewer shows next-session recommendations, step-through simulations inside the lessons, assessment cases and an evidence journal. Guide, flip cards and mastery gates are preserved. Attempts are self-rated; completion is not mastery. The button at the top of the menu switches between light and dark; until you use it, the viewer follows your system setting.
 The same tracker works in the terminal:
 
 ```powershell

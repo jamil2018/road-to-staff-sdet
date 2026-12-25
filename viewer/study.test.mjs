@@ -52,6 +52,23 @@ test('study workspace end to end with disposable legacy state', {timeout:90000},
     assert.equal(await sim.locator('.sim-code li.now').count(),3);
     await sim.getByRole('button',{name:'Start again',exact:true}).click();
     assert.equal(await sim.locator('.sim-code li.now').count(),0);
+    // Dark mode: the button switches, diagrams are redrawn, and the choice survives a reload.
+    const theme=()=>page.evaluate(()=>document.documentElement.dataset.theme);
+    assert.equal(await theme(),'light');
+    await page.locator('main[data-ready]').waitFor();
+    const diagramCount=await page.locator('div.mermaid > svg').count();
+    await page.getByRole('button',{name:'Dark mode'}).click();
+    assert.equal(await theme(),'dark');
+    await page.getByRole('button',{name:'Light mode'}).waitFor();
+    await page.reload();
+    await page.locator('main[data-ready]').waitFor();
+    assert.equal(await theme(),'dark');
+    assert.equal(await page.locator('div.mermaid > svg').count(),diagramCount);
+    // Switching on an open page redraws every diagram with the other palette.
+    const firstId=()=>page.locator('div.mermaid > svg').first().getAttribute('id');
+    const darkId=await firstId();
+    await page.getByRole('button',{name:'Light mode'}).click();
+    await page.waitForFunction(([before,count])=>{const svgs=document.querySelectorAll('div.mermaid > svg');return svgs.length===count&&svgs[0].id!==before;},[darkId,diagramCount]);
     // Closed-book mode never reveals intermediate correctness. Complete the test.
     const box=page.locator('.test');await box.locator('select').selectOption('closed');
     await box.getByRole('button',{name:'Start the test'}).click();

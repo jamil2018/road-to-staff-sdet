@@ -5,50 +5,66 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Road to Staff SDET</title>
 <link rel="icon" href="data:,">
+<script>
+  // Set before the first paint, so a dark page never flashes white.
+  (() => {
+    let saved = null;
+    try { saved = localStorage.getItem('sdet-study-theme'); } catch {}
+    const system = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    document.documentElement.dataset.theme = saved === 'dark' || saved === 'light' ? saved : system;
+  })();
+</script>
 <style>
-  :root { --ink: #1b2430; --soft: #5b6675; --line: #dde2e8; --bg: #f6f7f9; --blue: #1d4ed8; --green: #2d6a4f; --amber: #b45309; --red: #c92a2a; }
+  :root { --ink: #1b2430; --soft: #5b6675; --line: #dde2e8; --bg: #f6f7f9; --blue: #1d4ed8; --green: #2d6a4f; --amber: #b45309; --red: #c92a2a;
+    color-scheme: light; --surface: #fff; --raised: #f8fafc; --hover: #e8eefc; --chip: #e9ecf1; --track: #e3e7ec; --code-bg: #18212d; --code-line: #18212d;
+    --note-bg: #fff3bf; --right-bg: #d8f3dc; --wrong-bg: #ffe0e0; --back-bg: #f1faf3; --item-bg: #dbeafe; --accent: #e67700; }
+  :root[data-theme="dark"] { color-scheme: dark; --ink: #e3e9f1; --soft: #9aa7b8; --line: #303b4a; --bg: #11161d; --blue: #7eabff; --green: #5fbf8f; --amber: #f0a35e; --red: #ff7b7b;
+    --surface: #1a212b; --raised: #202936; --hover: #27354d; --chip: #2b3543; --track: #2b3543; --code-bg: #0a0e14; --code-line: #303b4a;
+    --note-bg: #3a3016; --right-bg: #173526; --wrong-bg: #45222a; --back-bg: #182b22; --item-bg: #1d3357; --accent: #f2a33a; }
+  :root[data-theme="dark"] main a:not(.primary) { color: var(--blue); }
   * { box-sizing: border-box; }
   body { margin: 0; font: 17px/1.65 "Segoe UI", system-ui, sans-serif; color: var(--ink); background: var(--bg); display: grid; grid-template-columns: 290px minmax(0, 1fr); }
-  nav { position: sticky; top: 0; height: 100vh; overflow-y: auto; background: #fff; border-right: 1px solid var(--line); padding: 1rem .75rem; font-size: .9rem; }
+  nav { position: sticky; top: 0; height: 100vh; overflow-y: auto; background:var(--surface); border-right: 1px solid var(--line); padding: 1rem .75rem; font-size: .9rem; }
   nav h2 { font-size: .8rem; color: var(--soft); margin: 1.2rem .6rem .3rem; }
   nav a { display: block; padding: .35rem .6rem; border-left: 4px solid var(--area, transparent); margin-bottom: 2px; color: inherit; text-decoration: none; border-radius: 0 6px 6px 0; }
-  nav a:hover, nav a.on { background: #e8eefc; }
+  nav a:hover, nav a.on { background: var(--hover); }
   nav a.on { font-weight: 600; }
   nav a.read::after { content: " \2713"; color: var(--green); font-weight: 700; }
   main { max-width: 1080px; width: 100%; margin: 0 auto; padding: 2rem 2rem 6rem; }
   h1 { line-height: 1.2; font-size: 2rem; }
-  main h2 { margin-top: 2.8rem; padding: .35rem .8rem; border-left: 6px solid var(--area, var(--blue)); background: #fff; border-radius: 0 8px 8px 0; font-size: 1.4rem; }
-  table { border-collapse: collapse; width: 100%; background: #fff; margin: 1rem 0; font-size: .95rem; }
+  main h2 { margin-top: 2.8rem; padding: .35rem .8rem; border-left: 6px solid var(--area, var(--blue)); background:var(--surface); border-radius: 0 8px 8px 0; font-size: 1.4rem; }
+  table { border-collapse: collapse; width: 100%; background:var(--surface); margin: 1rem 0; font-size: .95rem; }
   th, td { border: 1px solid var(--line); padding: .5rem .7rem; text-align: left; vertical-align: top; }
-  th { background: #e8eefc; }
-  code { font: .88em Consolas, monospace; background: #e9ecf1; padding: .1em .3em; border-radius: 4px; }
-  pre { background: #18212d; color: #e8edf4; padding: 1rem; border-radius: 8px; overflow-x: auto; line-height: 1.5; }
+  th { background: var(--hover); }
+  code { font: .88em Consolas, monospace; background: var(--chip); padding: .1em .3em; border-radius: 4px; }
+  pre { background: var(--code-bg); border: 1px solid var(--code-line); color: #e8edf4; padding: 1rem; border-radius: 8px; overflow-x: auto; line-height: 1.5; }
   pre code { background: none; padding: 0; }
-  .mermaid { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 1rem; margin: 1rem 0; text-align: center; cursor: zoom-in; }
+  .mermaid { background:var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 1rem; margin: 1rem 0; text-align: center; cursor: zoom-in; }
   .mermaid svg { max-height: 720px; }
-  dialog { width: 96vw; height: 94vh; max-width: none; max-height: none; border: 0; border-radius: 12px; }
+  dialog { background: var(--surface); color: var(--ink); width: 96vw; height: 94vh; max-width: none; max-height: none; border: 0; border-radius: 12px; }
   dialog svg { width: 100%; height: calc(94vh - 6rem); max-width: none !important; }
-  blockquote { margin: 1rem 0; padding: .6rem 1rem; background: #fff; border-left: 6px solid var(--blue); border-radius: 0 8px 8px 0; }
-  blockquote.tip { background: #fff3bf; border-color: #e67700; font-size: 1.1rem; }
+  blockquote { margin: 1rem 0; padding: .6rem 1rem; background:var(--surface); border-left: 6px solid var(--blue); border-radius: 0 8px 8px 0; }
+  blockquote.tip { background: var(--note-bg); border-color: var(--accent); font-size: 1.1rem; }
   .legend { display: flex; flex-wrap: wrap; gap: .5rem; font-size: .85rem; }
-  .legend span { padding: .15rem .6rem; border-radius: 6px; border: 2px solid; }
-  button, select { font: inherit; padding: .5rem 1rem; border-radius: 8px; border: 1px solid var(--line); background: #fff; cursor: pointer; }
+  .legend span { padding: .15rem .6rem; border-radius: 6px; border: 2px solid; color: #1b2430; }
+  .theme-toggle { width: 100%; margin-bottom: .6rem; font-size: .9rem; }
+  button, select { font: inherit; padding: .5rem 1rem; border-radius: 8px; border: 1px solid var(--line); background:var(--surface); color: var(--ink); cursor: pointer; }
   button:hover { border-color: var(--blue); }
   :focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
-  .card { display: grid; place-content: center; width: 100%; min-height: 280px; padding: 2rem; margin: 1rem 0; font-size: 1.35rem; text-align: center; background: #fff; border: 3px solid var(--blue); border-radius: 16px; }
-  .card.back { border-color: var(--green); background: #f1faf3; font-size: 1.15rem; }
+  .card { display: grid; place-content: center; width: 100%; min-height: 280px; padding: 2rem; margin: 1rem 0; font-size: 1.35rem; text-align: center; background:var(--surface); border: 3px solid var(--blue); border-radius: 16px; }
+  .card.back { border-color: var(--green); background: var(--back-bg); font-size: 1.15rem; }
   .grades { display: flex; gap: .75rem; }
   .grades button { flex: 1; border-width: 2px; }
-  .bar { height: 14px; background: #e3e7ec; border-radius: 7px; overflow: hidden; display: flex; }
+  .bar { height: 14px; background: var(--track); border-radius: 7px; overflow: hidden; display: flex; }
   .bar i { display: block; height: 100%; }
   .row { display: grid; grid-template-columns: 7rem 1fr 9rem; gap: 1rem; align-items: center; margin: .5rem 0; font-size: .95rem; }
   .task { display: flex; gap: .7rem; padding: .3rem 0; }
   .task input { width: 1.2rem; height: 1.2rem; margin-top: .3rem; flex: none; }
   .task.done span { color: var(--soft); text-decoration: line-through; }
-  .week { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: .4rem 1.1rem 1rem; margin: 1rem 0; }
-  .week.now { border: 3px solid #e67700; }
+  .week { background:var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: .4rem 1.1rem 1rem; margin: 1rem 0; }
+  .week.now { border: 3px solid var(--accent); }
   blockquote.gate { font-size: .95rem; }
-  .quiz { background: #fff; border: 2px solid #e67700; border-radius: 10px; padding: .6rem 1.1rem; margin: 1.6rem 0; }
+  .quiz { background:var(--surface); border: 2px solid var(--accent); border-radius: 10px; padding: .6rem 1.1rem; margin: 1.6rem 0; }
   .quiz.passed { border-color: var(--green); }
   .quiz summary { cursor: pointer; font-weight: 600; }
   .question { border-top: 1px solid var(--line); margin-top: .8rem; padding-top: .8rem; }
@@ -56,38 +72,38 @@
   .question .q { font-weight: 600; }
   .option { display: block; width: 100%; text-align: left; margin: .4rem 0; border-width: 2px; }
   .option:disabled { color: inherit; cursor: default; }
-  .option.right { border-color: var(--green); background: #d8f3dc; }
-  .option.wrong { border-color: var(--red); background: #ffe0e0; }
+  .option.right { border-color: var(--green); background: var(--right-bg); }
+  .option.wrong { border-color: var(--red); background: var(--wrong-bg); }
   .question .why { background: var(--bg); border-radius: 8px; padding: .6rem .9rem; margin-top: .6rem; }
   .question .actions { display: flex; gap: .6rem; flex-wrap: wrap; }
-  .test { background: #fff; border: 3px solid var(--area, var(--blue)); border-radius: 12px; padding: 1rem 1.4rem 1.4rem; margin: 1rem 0; }
+  .test { background:var(--surface); border: 3px solid var(--area, var(--blue)); border-radius: 12px; padding: 1rem 1.4rem 1.4rem; margin: 1rem 0; }
   .test .q { font-weight: 600; font-size: 1.1rem; }
   .test .q:focus { outline: none; }
   .test .result { font-size: 1.3rem; font-weight: 600; margin: .4rem 0; }
   .error { color: var(--red); }
   @media (max-width: 800px) { body { display: block; } nav { position: static; height: auto; } main { padding: 1rem; } }
-  .study-panel {background:#fff;border:1px solid var(--line);border-radius:14px;padding:1.2rem 1.4rem;margin:1rem 0;box-shadow:0 2px 12px #172c5010}
+  .study-panel {background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:1.2rem 1.4rem;margin:1rem 0;box-shadow:0 2px 12px #172c5010}
   .study-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.8rem}
-  .study-tile {display:flex;flex-direction:column;gap:.3rem;padding:1rem;border:1px solid var(--line);border-radius:10px;background:#f8fafc}
+  .study-tile {display:flex;flex-direction:column;gap:.3rem;padding:1rem;border:1px solid var(--line);border-radius:10px;background:var(--raised)}
   .study-tile p {margin:0;font-size:.9rem;color:var(--soft)}
   .study-link {color:var(--blue);font-weight:600;text-decoration:none;border-bottom:1px solid transparent}
   .study-link:hover {border-color:currentColor}
-  .primary {background:var(--blue);border-color:var(--blue);color:white;text-decoration:none;display:inline-block;padding:.55rem .9rem;border-radius:8px;width:fit-content}
+  .primary {background:#1d4ed8;border-color:#1d4ed8;color:white;text-decoration:none;display:inline-block;padding:.55rem .9rem;border-radius:8px;width:fit-content}
   .sim h3 {margin:0 0 .75rem}
-  .sim-code {list-style:none;margin:0;padding:.6rem 0;background:#18212d;color:#e8edf4;border-radius:8px;overflow-x:auto;font:.92rem/1.7 Consolas,monospace}
+  .sim-code {list-style:none;margin:0;padding:.6rem 0;background:var(--code-bg);border:1px solid var(--code-line);color:#e8edf4;border-radius:8px;overflow-x:auto;font:.92rem/1.7 Consolas,monospace}
   .sim-code li {display:flex;gap:1rem;padding:0 1rem 0 .7rem;white-space:pre;border-left:5px solid transparent}
   .sim-code li.now {background:#3a4a63;border-left-color:#f2b134}
   .sim-code .ln {width:1.6rem;text-align:right;color:#8ea0b8;user-select:none;flex:none}
-  .sim-note {min-height:3.4em;background:#fff3bf;border-left:6px solid #e67700;border-radius:0 8px 8px 0;padding:.6rem .9rem}
+  .sim-note {min-height:3.4em;background:var(--note-bg);border-left:6px solid var(--accent);border-radius:0 8px 8px 0;padding:.6rem .9rem}
   .sim-boxes {display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:.6rem;margin-bottom:.8rem}
   .sim-boxes[hidden] {display:none}
-  .sim-box {border:1px solid var(--line);border-radius:10px;background:#f8fafc;padding:.6rem .8rem;font-size:.9rem}
+  .sim-box {border:1px solid var(--line);border-radius:10px;background:var(--raised);padding:.6rem .8rem;font-size:.9rem}
   .sim-box strong {display:block;margin-bottom:.4rem}
   .sim-items {display:flex;flex-direction:column;gap:.3rem}
-  .sim-items span {background:#dbeafe;border:1px solid var(--blue);border-radius:6px;padding:.1rem .5rem;font-family:Consolas,monospace}
+  .sim-items span {background:var(--item-bg);border:1px solid var(--blue);border-radius:6px;padding:.1rem .5rem;font-family:Consolas,monospace}
   .sim-items em {color:var(--soft)}
   .actions {display:flex;gap:.6rem;flex-wrap:wrap;align-items:center}
-  .evidence label {display:block;margin:.5rem 0}.evidence input,.evidence textarea,.evidence select {font:inherit;padding:.5rem;border:1px solid var(--line);border-radius:8px;max-width:100%}
+  .evidence label {display:block;margin:.5rem 0}.evidence input,.evidence textarea,.evidence select {background:var(--surface);color:var(--ink);font:inherit;padding:.5rem;border:1px solid var(--line);border-radius:8px;max-width:100%}
   .evidence textarea {display:block;width:100%;min-height:110px;resize:vertical}.evidence input[type=number]{width:6rem}
   .study-panel h2 {margin:0 0 .75rem;padding:0;border:0;background:none}
   .task a {color:var(--blue)}
@@ -160,7 +176,42 @@ const localDate = () => {
 };
 const isDue = (c) => !state.cards[c.id] || state.cards[c.id].due <= localDate();
 
-mermaid.initialize({ startOnLoad: false, theme: 'default', themeVariables: { fontSize: '16px', xyChart: { plotColorPalette: '#2d6a4f, #1d4ed8, #e67700, #c92a2a' } }, xyChart: { width: 760, height: 380 } });
+const isDark = () => document.documentElement.dataset.theme === 'dark';
+function setupDiagrams() {
+  const plotColorPalette = isDark() ? '#5fbf8f, #7eabff, #f2a33a, #ff7b7b' : '#2d6a4f, #1d4ed8, #e67700, #c92a2a';
+  mermaid.initialize({ startOnLoad: false, theme: isDark() ? 'dark' : 'default', themeVariables: { fontSize: '16px', xyChart: { plotColorPalette } }, xyChart: { width: 760, height: 380 } });
+}
+setupDiagrams();
+// Mermaid draws one batch at a time, so a theme change never interrupts a drawing in progress.
+let drawing = Promise.resolve();
+function drawDiagrams(nodes) {
+  drawing = drawing.catch(() => {}).then(() => {
+    setupDiagrams();
+    for (const d of nodes) { d.removeAttribute('data-processed'); d.textContent = d.dataset.source; }
+    return mermaid.run({ nodes });
+  });
+  return drawing;
+}
+
+const themeToggle = el('button', { className: 'theme-toggle' });
+const labelToggle = () => { themeToggle.textContent = isDark() ? '\u2600 Light mode' : '\u263e Dark mode'; };
+// Changes the colours in place, so a running chapter test or simulation is not lost.
+const applyTheme = guard(async (theme) => {
+  document.documentElement.dataset.theme = theme;
+  labelToggle();
+  if (dialog.open) dialog.close();
+  await drawDiagrams([...main.querySelectorAll('div.mermaid')]);
+});
+themeToggle.onclick = () => {
+  const theme = isDark() ? 'light' : 'dark';
+  localStorage.setItem('sdet-study-theme', theme);
+  applyTheme(theme);
+};
+// Until a theme is picked with the button, follow the system setting.
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
+  if (!localStorage.getItem('sdet-study-theme')) applyTheme(e.matches ? 'dark' : 'light');
+});
+labelToggle();
 
 function drawNav() {
   const link = (hash, text, area) => {
@@ -181,6 +232,7 @@ function drawNav() {
     return a;
   };
   nav.replaceChildren(
+    themeToggle,
     link('progress', 'My progress'), link('assessment', 'Assessment studio'), link('cards', `Flash cards (${cards.filter((c) => state.cards[c.id] && isDue(c)).length} due, ${cards.filter(c => !state.cards[c.id]).length} new)`),
     link('missed', `Missed questions (${missedQuestions().length})`),
     el('h2', { textContent: 'Guide' }),
@@ -382,6 +434,7 @@ async function showDocument(file) {
   }
   const diagrams = [...main.querySelectorAll('code.language-mermaid')].map((code) => {
     const div = el('div', { className: 'mermaid', textContent: code.textContent, title: 'Click to enlarge' });
+    div.dataset.source = code.textContent;
     code.parentElement.replaceWith(div);
     return div;
   });
@@ -393,7 +446,7 @@ async function showDocument(file) {
   }
   if(file.startsWith('exams/') || file==='lab/README') main.append(evidenceForm(file,file==='lab/README'?'Implementation':'Architecture'));
   localStorage.setItem('sdet-study-resume',file);
-  await mermaid.run({ nodes: diagrams });
+  await drawDiagrams(diagrams);
   for (const d of diagrams) {
     d.tabIndex = 0;
     d.setAttribute('role', 'button');
