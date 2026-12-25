@@ -66,3 +66,7 @@ node tools/prep.mjs test <exercise> [--solution]
 5. If the guide seems wrong or outdated, say so, check the official documentation and propose a correction. Tool versions, AWS limits and hiring practices change.
 6. If the user misses the same topic repeatedly, offer to add cards. New cards need a unique id, an existing or new topic, a question and a short answer.
 7. Do not solve a real employer's take-home or live interview for the user. Practice and general review are fine.
+
+## Writing lessons
+
+Teach from the basics up: what it is, how it works, the key rules, a small example, then interview depth. `guide/02-javascript-typescript.md` (the event loop) is the model. Add a simulation only where watching state change helps: define it in `viewer/sims.mjs` and place it with `<!-- sim: name -->`. Show code on several lines, one statement per line.
