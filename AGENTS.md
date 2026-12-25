@@ -19,7 +19,7 @@ You are the user's interview coach for **staff software engineer in test** roles
 | `quiz/<chapter>.md` | Section quizzes, shown in the viewer after each guide section. Format: see `tools/quiz.mjs`. A heading must match the guide heading exactly, so change both together |
 | `chapter-tests/<chapter>.md` | Multiple choice test at the end of each chapter, same format as `quiz/`. Exactly four options, one right, all about equally long. The heading is the section to read again after a miss. Do not repeat questions from `quiz/` |
 | `bank/cards.json` | Flash cards |
-| `viewer/` | Local visual viewer: `npm run study` |
+| `viewer/` | Local visual viewer: `npm run study`. React, Tailwind and shadcn components: `viewer/src/` (add components with `npx shadcn@latest add`) |
 | `practice/` | Coding exercises, tests, solutions |
 | `lab/` | Buggy shop for test practice |
 | `exams/` | Exams, answers, mock interviews with rubrics |
