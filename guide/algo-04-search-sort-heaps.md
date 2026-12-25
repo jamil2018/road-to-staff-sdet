@@ -83,9 +83,35 @@ If "no yes at all" is possible, set `high` one beyond the end.
 
 **Looking for the last yes?** Find the first *no* and subtract one. That is safer than a second template.
 
+### A worked example
+
+Find the first build that fails, among builds 0 to 7 where 5 is the first bad one:
+
+| low | high | mid | bad? | Next |
+|---|---|---|---|---|
+| 0 | 7 | 3 | no | low = 4 |
+| 4 | 7 | 5 | yes | high = 5 |
+| 4 | 5 | 4 | no | low = 5 |
+
+`low === high === 5`. Three checks instead of up to eight.
+
+### Common mistakes
+
+- `low = mid` with a rounded-down middle, which loops for ever.
+- Not handling the case where nothing is true.
+- Searching on a condition that flips more than once.
+
+### In testing work
+
+This is `git bisect`: the history is good, good, then bad. A flaky test breaks the rule that the answer only changes once, so run each commit several times or fix the flake first.
+
 ### Say it in an interview
 
 "I only need to define the condition; the loop never changes."
+
+Then they usually push:
+
+- **"What if checking is very expensive?"** The count of checks is already log n. You can also split into more parts and check them in parallel on several machines.
 
 ## Rotated array
 
@@ -116,6 +142,35 @@ Find 1 in `[5, 7, 9, 1, 3]`. Middle is 9. The left half `5..9` is sorted and 1 i
 
 With duplicates, `a[low] === a[mid] === a[high]` tells you nothing. Move both ends by one; worst case O(n). It is a common follow-up.
 
+### In code
+
+```ts
+function searchRotated(a: number[], x: number): number {
+  let low = 0, high = a.length - 1;
+  while (low <= high) {
+    const mid = (low + high) >> 1;
+    if (a[mid] === x) return mid;
+    if (a[low] <= a[mid]) {                      // left half is sorted
+      if (a[low] <= x && x < a[mid]) high = mid - 1; else low = mid + 1;
+    } else {                                     // right half is sorted
+      if (a[mid] < x && x <= a[high]) low = mid + 1; else high = mid - 1;
+    }
+  }
+  return -1;
+}
+```
+
+This one looks for an exact value, so it uses a closed range instead of the template above.
+
+### Common mistakes
+
+- `<` in `a[low] <= a[mid]`, which fails when two items are left.
+- Not testing an array that was not rotated at all.
+
+### In testing work
+
+Ring buffers and rotating logs are rotated sorted data: the newest entry wraps round to the front. Test just before, at and after the wrap.
+
 ### Say it in an interview
 
 "Comparing the ends tells me which half is safe to reason about."
@@ -144,9 +199,26 @@ With duplicates, `a[low] === a[mid] === a[high]` tells you nothing. Move both en
 
 Idea: choose a cut in the shorter array. The cut in the other follows, because the left side must hold half of all numbers. Correct when `leftA ≤ rightB` and `leftB ≤ rightA`. If `leftA > rightB`, move the cut left. O(log(min(m, n))). Use −∞ and +∞ at the edges. Understand the picture; derive the code from it.
 
+### A worked example
+
+`[1, 3, 8]` and `[2, 7, 9, 10]`: seven items, so the left side holds four. Cut the first after 2 items and the second after 2: left is `1 3 | 2 7`, right is `8 | 9 10`. Check the crossings: 3 ≤ 9 and 7 ≤ 8. The cut is valid, and the median is the largest on the left, 7.
+
+### Common mistakes
+
+- Searching the longer array, which can push the other cut out of range.
+- Mixing up the odd case (one middle value) and the even case (average of two).
+
+### In testing work
+
+It is a good case for comparing against the obvious version: merge, sort and take the middle, on thousands of random pairs including empty lists.
+
 ### Say it in an interview
 
 "I am searching for a partition, not for a value."
+
+Then they usually push:
+
+- **"Start simpler."** Merging until the middle is O(m + n). Say that first, then improve.
 
 ## Sorting: what you must know
 
@@ -204,6 +276,16 @@ function mergeSort(a: number[]): number[] {
 **Quickselect:** partition around a random pivot, go on only in the side with the k-th. n + n/2 + n/4 + … = 2n on average, so O(n).
 
 **Custom order:** arrange numbers to form the largest one: compare `b + a` with `a + b` as strings. **Three colors** (0, 1, 2 in one pass): three pointers, and after swapping with the right side do *not* move forward, because the new value is unchecked.
+
+### Common mistakes
+
+- Forgetting the comparator, so numbers sort as text.
+- A comparator that returns `true`/`false` instead of a negative, zero or positive number.
+- Sorting the caller's array by accident.
+
+### In testing work
+
+Do not assert on an order the system does not promise. If an API sorts by date only, two items with the same date may swap, and the test flakes. Ask for a tie-breaker or compare without order.
 
 ### Say it in an interview
 
@@ -265,9 +347,23 @@ Array `[1, 3, 2, 7, 5, 4]`. Parent `(i−1)>>1`, children `2i+1`, `2i+2`. A pare
 
 **Lazy deletion:** heaps cannot remove from the middle. Mark items as deleted, and skip them when they reach the top. Needed for "median of a sliding window".
 
+### Common mistakes
+
+- Expecting the array to be sorted.
+- Using a max-heap for the k largest, which keeps everything.
+- Comparing with the wrong child when moving down.
+
+### In testing work
+
+"The ten slowest tests" over a long stream of results is a min-heap of size ten: constant memory, however many results arrive.
+
 ### Say it in an interview
 
 "The array is a complete tree, so index arithmetic gives parents and children."
+
+Then they usually push:
+
+- **"Why not just sort?"** Sorting is n log n and needs all the data. A heap of size k is n log k and works on a stream.
 
 ## Greedy with a heap: task scheduler
 
@@ -297,9 +393,22 @@ Tasks `A A A B B C` with a pause of 2 between equal tasks: `A B C A B _ A`. The 
 
 *Tasks with letters; the same letter needs a pause of n.* Always run the most frequent available one. Or use the formula: with maximum count f, and m letters that have it: `max(total, (f − 1) × (n + 1) + m)`. Explain the picture: f − 1 full blocks plus a last row.
 
+### Common mistakes
+
+- Picking the most frequent task even while it is cooling down.
+- Forgetting to count idle slots in the answer.
+
+### In testing work
+
+Test schedulers do this: start the slowest tests first to shorten the whole run, while keeping tests that share a resource apart.
+
 ### Say it in an interview
 
 "The heap picks what to run, a queue remembers what is cooling down."
+
+Then they usually push:
+
+- **"Prove the greedy choice."** The most frequent task needs the most gaps. Delaying it can only make the tail longer.
 
 ## In depth: binary search on the answer, from the start
 
