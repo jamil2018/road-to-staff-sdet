@@ -56,6 +56,16 @@ flowchart LR
 
 The last box is rare and memorable. It shows that you hold opinions with evidence, not with pride.
 
+### Common mistakes
+
+- Choosing a tool before asking what problem should go away.
+- A plan with no first small step, no measure and no way to stop.
+- Speaking as if you could simply order other teams to change.
+
+### In testing work
+
+Each scenario below is this shape applied: clarify, find the real aim, offer options with costs, try small, measure.
+
 ### Say it in an interview
 
 "Before proposing anything, I want to know what outcome matters and to whom."

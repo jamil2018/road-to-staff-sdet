@@ -79,6 +79,15 @@ stateDiagram-v2
 
 **Weakness I would name:** iOS. It needs Macs, signing and more manual care. I'd plan it as a second phase, with a vendor until then.
 
+### Common mistakes
+
+- Sizing by the total and not by device model.
+- Returning a device to the pool without cleaning and checking it.
+
+Then they usually push:
+
+- **"A job hangs."** A lease with a heartbeat and a hard time limit, then reset the device before anyone else gets it.
+
 ## Design B: feature flag service
 
 **The basics.** A **feature flag** is a switch read at run time. The service stores rules; applications fetch them, keep a local copy and decide in memory, so it keeps working if the service is down.
@@ -142,9 +151,18 @@ flowchart TD
 
 **Property tests:** same input, same answer; growing percentage never removes a user; distribution within 1% over a million ids; all SDK languages give the *same result* for a shared set of examples.
 
+### Common mistakes
+
+- Calling the flag service on every request.
+- A default that turns the risky feature on.
+
 ### Say it in an interview
 
 "The application must keep working when the flag service is down."
+
+Then they usually push:
+
+- **"How do you turn something off fast?"** A kill switch flag with a tested off path, and a known time for the change to arrive everywhere.
 
 ## Design C: preview environments per pull request
 
@@ -201,9 +219,18 @@ flowchart TD
 
 **Rollout:** measure how many bugs are found late today; start with the 5 services that change most; expand if it pays.
 
+### Common mistakes
+
+- Production data in previews.
+- One service that drops the routing header, so requests silently reach the shared copy.
+
 ### Say it in an interview
 
 "Cleanup is the hard part, so every environment has an owner and an expiry."
+
+Then they usually push:
+
+- **"How do you know routing works?"** A test that sends a request through every service and asserts which copy answered.
 
 ## Design D: load testing platform
 
@@ -242,9 +269,18 @@ A **generator** sends the requests. A **histogram** counts measurements in bucke
 - **Safety is the deep dive:** allow-listed targets, limit per target, approval for production, automatic stop when the target's error rate passes a limit, a large stop button, marked traffic that analytics and billing ignore.
 - **Learning:** store each run with version and configuration, so that results are comparable. Repeat a baseline to know the normal variation: a 5% change is meaningless if two identical runs differ by 8%.
 
+### Common mistakes
+
+- Trusting results from a generator at full CPU.
+- No allow-list, so a typo loads someone else's system.
+
 ### Say it in an interview
 
 "The platform must never be able to target production by accident."
+
+Then they usually push:
+
+- **"The controller dies mid-run."** Generators stop by themselves when they lose it. The safe state is no load.
 
 ## Switching the requirement
 
@@ -274,6 +310,11 @@ Train this: change one requirement and say what changes in the design.
 | Results must be kept for 7 years | Immutable storage, retention rules, access log |
 | Flag changes within 1 second | Persistent connections instead of polling, and more relays |
 | Company with no Kubernetes | Managed containers or VMs. Do not introduce Kubernetes just for tests |
+
+### Common mistakes
+
+- Defending the old design.
+- Adding a component without saying what it replaces or costs.
 
 ### Say it in an interview
 

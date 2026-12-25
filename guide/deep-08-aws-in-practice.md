@@ -101,6 +101,19 @@ The `sub` condition is the whole security. With `repo:acme/*`, each repository o
 
 A frequent trap: S3 uploads fail with access denied although `s3:PutObject` is allowed, because the bucket uses a KMS key and the role lacks permission for the **key**.
 
+### Picture it
+
+A building door: you need a pass that lets you in, and any single "banned" notice wins over every pass.
+
+### Common mistakes
+
+- Granting `*` to make an error go away.
+- Loose trust conditions on a role that outside systems can assume.
+
+### In testing work
+
+Test the denial as well as the success: a job from another branch must *fail* to assume the role.
+
 ### Say it in an interview
 
 "An explicit deny cannot be overridden by any allow."
@@ -143,6 +156,11 @@ VPC Flow Logs show ACCEPT or REJECT. Reachability Analyzer checks the configurat
 
 Good practice: a security group can name *another group* as its source ("allow from the runners' group"), so no addresses need maintaining.
 
+### Common mistakes
+
+- Opening everything to `0.0.0.0/0` to see whether it helps, and leaving it.
+- Forgetting the return path on stateless network ACLs.
+
 ### Say it in an interview
 
 "I would use flow logs to see where it is rejected."
@@ -176,6 +194,11 @@ Good practice: a security group can name *another group* as its source ("allow f
 **A staff answer:** "Begin with hosted runners. At N hours a month, compare the bill with EC2 Spot *plus* the cost of about a quarter of an engineer. Move when the saving is clearly larger, or when we need private network access."
 
 **Spot interruption, handled:** notice arrives → stop taking new work → finish or give back the current batch → upload partial results → exit. Spread over several instance types and zones, because capacity disappears by type and zone.
+
+### Common mistakes
+
+- Comparing hourly prices and ignoring engineer time.
+- Using interruptible machines for work that cannot be restarted.
 
 ### Say it in an interview
 
@@ -218,6 +241,11 @@ Batches take 30-90 seconds. 400 messages arrive at once. 40 workers.
 - **Alarm:** age of the oldest message. The length alone does not tell you whether people are waiting.
 - **Long polling** (up to 20 s) reduces empty requests and cost.
 
+### Common mistakes
+
+- Deleting the message on receipt, so a crash loses the job.
+- A heartbeat that keeps running for a stuck job, hiding it for ever.
+
 ### Say it in an interview
 
 "The message is deleted only after the result is stored."
@@ -250,6 +278,11 @@ A night-bell porter: asleep until it rings, slower to answer the first time, and
 - **One environment handles one request at a time** in the standard model. 100 parallel requests mean 100 environments, and perhaps 100 database connections. A database with a limit of 100 falls over. Use RDS Proxy, or limit the concurrency.
 - **Asynchronous calls are retried** by AWS. So the handler must be idempotent.
 - **Global variables survive** between calls in the same environment: good for connections, bad for user data. A real security bug, and a good test: two users in sequence in one warm environment.
+
+### Common mistakes
+
+- Opening a new database connection on every call.
+- Work left running after the handler returns, which may be frozen.
 
 ### Say it in an interview
 
@@ -289,6 +322,15 @@ Data is spread by the **partition key**; the **sort key** orders items inside a 
 
 Test results table: partition key `run_id`, sort key `test_id#attempt`. A second index with `test_id` and time answers "history of one test".
 
+### Picture it
+
+Filing cabinets: the partition key picks the drawer, the sort key orders the folders in it. A question that names no drawer means opening them all.
+
+### Common mistakes
+
+- Designing tables from the entities and discovering the queries later.
+- Ignoring that secondary index reads are eventually consistent.
+
 ### Say it in an interview
 
 "The partition key decides where data lives."
@@ -316,6 +358,15 @@ Test results table: partition key `run_id`, sort key `test_id#attempt`. A second
 - A presigned URL works for **everyone who has it** until it expires. With temporary role credentials it stops when *those* expire, even if you asked for longer. This surprises people: "the link was valid for 7 days, but died after one hour".
 - Lifecycle: delete traces of passed tests after a few days, of failed ones after 30. Also remove incomplete multipart uploads.
 - Traces can contain tokens and personal data. Treat them as confidential.
+
+### A worked example
+
+A key such as `runs/2026-03-01/run-8812/shard-3/trace.zip` lets you list one run by prefix and expire by age. The job uploads even when tests fail (`if: always()`).
+
+### Common mistakes
+
+- Uploading only on success, when the failures are what you need.
+- Pasting a signed link into a public place.
 
 ### Say it in an interview
 
@@ -345,6 +396,11 @@ Watertight compartments in a ship: a leak in one does not sink the others.
 ### In detail
 
 Separate accounts for production, staging, tests and sandbox. The account is the strongest simple wall: a wrong permission in the test account cannot reach production. It also makes cost visible and cleanup easy. Organization policies set limits that not even administrators in the account can cross.
+
+### Common mistakes
+
+- One role that can reach both test and production.
+- Sandbox accounts with no budget alarm or cleanup.
 
 ### Say it in an interview
 
@@ -384,6 +440,11 @@ Three zones with 4 tasks each, peak needs 9. Lose a zone and 8 remain: not enoug
 2. Do the other zones have enough capacity? With 2 zones at 60% each, one cannot take 120%. With 3 zones, stay below about 66%.
 3. The database fails over, typically in one to two minutes. Do your clients reconnect, or do they hold dead connections?
 4. **Test it:** force a failover in staging under load and measure the errors.
+
+### Common mistakes
+
+- Spare capacity on paper that the account limits would not allow to start.
+- Clients that cache the old address and never reconnect.
 
 ### Say it in an interview
 

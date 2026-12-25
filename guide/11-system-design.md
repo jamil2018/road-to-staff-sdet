@@ -105,6 +105,11 @@ You lead. After each step say: "I'll go deeper on X because it's the riskiest, u
 
 Trade-off formula: **"I choose A over B because of [requirement]. The cost is C. I would switch if D."**
 
+### Common mistakes
+
+- Drawing boxes before agreeing requirements.
+- Running out of time before discussing failure.
+
 ### Say it in an interview
 
 "Let me confirm what it must do and how big it is, then I will draw the simplest version and improve it where it breaks."
@@ -225,6 +230,11 @@ The answer: partition by run ID, and keep a second table by test ID for the hist
 | Round trip inside a data center | 0.5 ms |
 | Round trip between continents | 100-150 ms |
 
+### Common mistakes
+
+- Adding a queue or cache with no reason.
+- A cache with no rule for when it goes stale.
+
 ### Say it in an interview
 
 "I add a queue here because bursts exceed what workers can take, which means handling duplicates."
@@ -306,6 +316,11 @@ flowchart TD
 
 **Build or buy?** First compare hosted grids and CI-native sharding. Build only if scale, cost, security or integration justifies a permanent team. Saying this is a staff signal.
 
+### Common mistakes
+
+- No handling for a worker that dies mid test.
+- Splitting by test count instead of duration.
+
 ### Say it in an interview
 
 "The interesting parts are scheduling, lost workers, and telling a product failure from a platform failure."
@@ -360,6 +375,11 @@ stateDiagram-v2
 - **Release from quarantine** after, for example, 200 clean runs.
 - **Prevent abuse:** a limit per team, an expiry date, critical tests cannot be quarantined without approval.
 - **Risk to name:** a real race in the product may be hidden. Report quarantined failures and require a cause when closing.
+
+### Common mistakes
+
+- Hiding flakes without an owner or expiry.
+- Losing the first-attempt result.
 
 ### Say it in an interview
 
@@ -417,6 +437,11 @@ Needs: valid users, orders and tenants on demand, in seconds, isolated, safe.
 - A cleaner removes expired leases, including after crashes.
 - Synthetic by default. If production data is needed, mask it before it leaves the production boundary.
 - Templates are versioned and owned by product teams.
+
+### Common mistakes
+
+- Handing one account to two tests.
+- Leases that never expire.
 
 ### Say it in an interview
 
@@ -476,6 +501,11 @@ API → validate and store with an idempotency key → separate queue per channe
 Exactly-once delivery to an external provider is not achievable in general. Aim for at-least-once with deduplication, and pass an idempotency key if the provider supports one.
 
 As an SDET, finish with **testability**: fake providers with failure injection, a trace id from request to delivery, replay, and synthetic notifications in production.
+
+### Common mistakes
+
+- Sending twice after a retry.
+- Ignoring user preferences and provider limits.
 
 ### Say it in an interview
 

@@ -269,6 +269,11 @@ How the mix shifts by company type:
 - **Product companies and startups:** practical coding, framework design, ownership.
 - **Enterprise and fintech:** tools, process, compliance, API and data depth, sometimes Java. Ask about language.
 
+### Common mistakes
+
+- Preparing only coding when the loop also scores design and behaviour.
+- Not asking the recruiter which rounds there are and what each one checks.
+
 ### Say it in an interview
 
 "Could you tell me what each round assesses and at what level the role is scoped?"
@@ -318,6 +323,11 @@ Interviewers write down evidence, usually for signals like these:
 
 So say your reasoning aloud. Silent correct thinking produces no evidence.
 
+### Common mistakes
+
+- Solving in silence, so there is nothing to score.
+- Treating a hint as a failure instead of using it.
+
 ### Say it in an interview
 
 "I will outline my approach first, then go deep where you think the risk is."
@@ -358,6 +368,11 @@ Structure: **now, proof, direction**.
 > "I'm a test infrastructure engineer with eight years of experience, the last five focused on automation platforms and CI. Most recently I [built X], which took [metric] from [A] to [B] for [N] teams. I also build AI agent systems, and I've applied that to [real use]. I'm looking for a staff role where I can own quality infrastructure across teams, and that's what drew me to [specific fact about them]."
 
 Fill in the brackets with true figures. If you have none, start measuring now: suite duration, flake rate, time from merge to deploy, escaped defects.
+
+### Common mistakes
+
+- Reciting your whole career in order.
+- A claim you cannot back with one concrete story.
 
 ### Say it in an interview
 

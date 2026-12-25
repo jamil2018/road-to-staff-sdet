@@ -106,6 +106,11 @@ Why test the steps separately? If the right document is found in only 60% of the
 
 **Fine-tuning or RAG?** "It should know our prices" is RAG: they change. "It should always answer in our format and tone" may be fine-tuning. First try a better prompt with examples. It is the cheapest option and is often enough.
 
+### Common mistakes
+
+- Expecting the same answer every time.
+- Trusting confident text as fact.
+
 ### Say it in an interview
 
 "A language model predicts text. It is powerful and not reliable by itself, so the system around it has to check it."
@@ -171,6 +176,11 @@ An agent is a loop: the model picks an action, code runs it, the result goes bac
 An **agent graph** makes it explicit: nodes do work, edges choose what is next, state is typed and saved at checkpoints. This gives resume after failure, human approval and replay.
 
 **Production needs:** maximum steps, time and cost; validated tool arguments; idempotent tools; least privilege; approval for irreversible actions; tracing of each step; fallback when the model fails; pinned model versions.
+
+### Common mistakes
+
+- No limit on steps or cost.
+- Giving write access that the task does not need.
 
 ### Say it in an interview
 
@@ -245,6 +255,11 @@ Exact assertions fail when several answers are right. Use layers:
 
 **Metamorphic checks:** rephrasing should not change the decision; changing an irrelevant name should not either (also a fairness check).
 
+### Common mistakes
+
+- Judging by a few hand-picked examples.
+- Asserting exact wording.
+
 ### Say it in an interview
 
 "I build an eval set from real cases, gate changes on it and keep checking the judge itself."
@@ -289,6 +304,11 @@ flowchart TD
 - Treat model output as untrusted input: never pass it directly to a shell, SQL or HTML.
 - Test: injection through each input channel, data of another tenant, tool abuse, cost attacks.
 
+### Common mistakes
+
+- Treating retrieved text as instructions.
+- Relying on the prompt as the only guard.
+
 ### Say it in an interview
 
 "I assume injection can succeed and limit what damage it can do."
@@ -330,6 +350,11 @@ Ask a model for tests of a discount function, then break the function on purpose
 | Review for missing cases | Good checklist | Noise: measure how many comments are accepted |
 
 Principle: **let AI create and suggest; let deterministic checks decide.** An LLM call in a merge gate adds cost, delay and randomness.
+
+### Common mistakes
+
+- Accepting tests nobody read.
+- Sending customer data to a model without permission.
 
 ### Say it in an interview
 
@@ -386,6 +411,11 @@ A strong portfolio design that you can build and explain:
 7. Measure: precision per class, triage time before and after, cost per failure, share marked helpful.
 
 Interviewers will ask about the numbers, failures and cost. Have them, or say honestly that it is a prototype.
+
+### Common mistakes
+
+- No baseline or labelled set.
+- Quoting accuracy with no sample size.
 
 ### Say it in an interview
 

@@ -137,6 +137,11 @@ Rules: sequential steps add, nested steps multiply, keep the largest term. Count
 
 Hints from input size: up to 20, exponential may pass; up to a few thousand, O(n²); up to a million, O(n log n) or better.
 
+### Common mistakes
+
+- Counting visible loops and missing the one inside `includes` or `slice`.
+- Leaving out memory.
+
 ### Say it in an interview
 
 "This is O(n log n) time because of the sort, and O(n) extra memory for the map."
@@ -241,6 +246,11 @@ Why is `push` O(1) amortized? The array *doubles* its space when full. For 1,000
 
 **Tree or hash map?** The map is faster for "give me key X". Only an ordered tree can answer "all keys from X to Y" or "the next larger key". That is why databases use trees for most indexes.
 
+### Common mistakes
+
+- Using an array for repeated lookups that need a `Map` or `Set`.
+- `shift` on a long queue.
+
 ### Say it in an interview
 
 "I need constant-time lookup by id and also the oldest item, so I combine a map with a queue."
@@ -298,6 +308,11 @@ flowchart TD
 
 If stuck: say what you know, try a smaller case, or ask for a hint and use it. A hint used well costs little. Ten silent minutes cost a lot.
 
+### Common mistakes
+
+- Coding before the approach is agreed.
+- Leaving no time to test.
+
 ### Say it in an interview
 
 "Before I code, here is my plan and its cost. Does that sound right to you?"
@@ -346,6 +361,11 @@ for (const x of items) counts.set(x, (counts.get(x) ?? 0) + 1);
 
 twoSum: for each number, look up `target - number` among those already seen. O(n²) becomes O(n).
 
+### Common mistakes
+
+- Storing before looking up, so an item matches itself.
+- Using objects as keys and expecting equality by value.
+
 ### Say it in an interview
 
 "I trade O(n) memory for a single pass."
@@ -383,6 +403,11 @@ function isPalindrome(s: string): boolean {
   return true;
 }
 ```
+
+### Common mistakes
+
+- Using it on unsorted data where the rule needs order.
+- `<=` where the two pointers must not meet on one item.
 
 ### Say it in an interview
 
@@ -428,6 +453,11 @@ Find the longest part of  a b c b d  without a repeat
 
 Grow the right edge. While the window breaks the rule, move the left edge. Each edge moves at most n times, so it is O(n) despite the nested loop.
 
+### Common mistakes
+
+- `if` instead of `while` when shrinking.
+- Using it for sums with negative numbers.
+
 ### Say it in an interview
 
 "The window is always valid after the inner loop, so I can update the best there."
@@ -466,6 +496,11 @@ return open.length === 0;             // nothing is left waiting
 ### In detail
 
 **Signal:** nesting, matching, "next greater element", undo. Push what you are waiting for; pop when it arrives.
+
+### Common mistakes
+
+- Reading the top of an empty stack.
+- Forgetting what is left on the stack at the end.
 
 ### Say it in an interview
 
@@ -510,6 +545,11 @@ return low;
 ```
 
 `git bisect` is the same idea: commits are ordered and flip once from good to bad. 1,000 commits need about 10 checks.
+
+### Common mistakes
+
+- A range that does not shrink, so the loop never ends.
+- Searching data or a condition that is not ordered.
 
 ### Say it in an interview
 
@@ -562,6 +602,11 @@ for (const [start, end] of spans.slice(1)) {
 
 **Signal:** meetings, bookings, time ranges. Sort by start. Compare each with the last merged one. Overlap means `start <= lastEnd`. Clarify whether touching counts.
 
+### Common mistakes
+
+- Not sorting first.
+- Not asking whether touching intervals overlap.
+
 ### Say it in an interview
 
 "After sorting by start, only the last merged interval can overlap the next."
@@ -598,6 +643,11 @@ A treasure hunt: each clue tells you only where the next one is. To reach clue 5
 - Reverse: save `next`, repoint, advance.
 - Find a cycle: slow and fast pointers. If they meet, there is a cycle.
 - A dummy head node removes special cases for the first element.
+
+### Common mistakes
+
+- Losing the rest of the list by overwriting `next`.
+- Not testing one and two nodes.
 
 ### Say it in an interview
 
@@ -687,6 +737,11 @@ Three orders for binary trees: pre-order (node, left, right), in-order (left, no
 
 A grid is a graph whose neighbors are the adjacent cells.
 
+### Common mistakes
+
+- No visited set on a graph.
+- Deep recursion on a very long chain.
+
 ### Say it in an interview
 
 "This is a graph: states are nodes and allowed moves are edges, and I need the fewest moves, so BFS."
@@ -729,6 +784,11 @@ The smallest of the winners is always on top, ready to be replaced.
 ### In detail
 
 **Signal:** top k, k-th largest, merging sorted streams, "next job by priority". Keep a min-heap of size k: O(n log k). In JavaScript, ask whether you may assume a heap class or sort instead.
+
+### Common mistakes
+
+- Expecting the whole array to be sorted.
+- Using a max-heap to keep the k largest.
 
 ### Say it in an interview
 
@@ -778,6 +838,11 @@ Ways to climb 5 steps, taking 1 or 2 at a time. To reach step `n` you came from 
 4. Pick an order so that dependencies are ready.
 
 If the recurrence does not come, write the recursion first, then cache results (memoization).
+
+### Common mistakes
+
+- Writing the table before saying what one cell means.
+- Wrong base cases.
 
 ### Say it in an interview
 
@@ -843,6 +908,11 @@ function subsets(nums: number[]): number[][] {
   return out;
 }
 ```
+
+### Common mistakes
+
+- Saving the working array instead of a copy.
+- Forgetting to undo the choice.
 
 ### Say it in an interview
 

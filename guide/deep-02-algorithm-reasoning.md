@@ -59,6 +59,15 @@ flowchart TD
   classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
 ```
 
+### Common mistakes
+
+- Skipping the brute force and then having nothing to compare with.
+- Improving a part that is not the slow part.
+
+### In testing work
+
+The slow, obvious version is a **test oracle**: something that says what the right answer is. The same idea checks a new pricing service against the old one.
+
 ### Say it in an interview
 
 "I recompute each range sum, so I will keep running totals."
@@ -103,9 +112,26 @@ Invariant: `best` is the largest of `a[0..i-1]`. True at the start, kept each ro
 
 Saying this for 20 seconds removes doubt about off-by-one errors.
 
+### Picture it
+
+Dominoes: show the first falls and that each one knocks over the next, and you know about all of them without watching each.
+
+### Common mistakes
+
+- An invariant that is true but useless, such as "`i` is a number".
+- Forgetting to show the loop ends.
+
+### In testing work
+
+An invariant can be an assertion. "The balance equals the sum of all entries" can be checked after every step of a random sequence of operations.
+
 ### Say it in an interview
 
 "Before each round, everything left of low is too small."
+
+Then they usually push:
+
+- **"Tests pass. Why prove it?"** Tests show the cases you thought of. The invariant covers the ones you did not.
 
 ## Prefix sums
 
@@ -147,6 +173,15 @@ function countRuns(failures: number[], k: number): number {
 ```
 
 Why not a sliding window? A window needs "growing makes the sum larger". Negative numbers break that; prefix sums still work. That is a favorite follow-up.
+
+### Common mistakes
+
+- Leaving out the starting `0`, which loses runs that begin on day one.
+- Using a sliding window when values can be negative.
+
+### In testing work
+
+Check the count against a two-loop version on random arrays that include zeros and negatives.
 
 ### Say it in an interview
 
@@ -200,6 +235,15 @@ function daysUntilWarmer(t: number[]): number[] {
 | 2 | 75 | [0, 1] | 1, 0 | [2] |
 
 It is O(n) although there is a `while` inside a `for`: each day is pushed once and popped at most once. This is **amortized** analysis.
+
+### Common mistakes
+
+- Storing temperatures when you need indexes to compute distances.
+- Forgetting what stays on the stack at the end: those have no answer.
+
+### In testing work
+
+"How long until the service recovered after each spike?" has this shape: each spike waits for the first later value below its level.
 
 ### Say it in an interview
 
@@ -258,6 +302,19 @@ function smallestLimit(ms: number[], machines: number): number {
 
 O(n log S), where S is the total time. Signal words: "minimize the maximum" or "smallest value such that...".
 
+### A second example
+
+Durations `[4, 3, 5, 2]`, two machines. Try a limit of 9: `4+3` then `5+2`, two machines, so it fits. Try 7: `4+3` then `5+2`, fits. Try 6: `4`, `3`, `5`, `2` need four. The answer is 7.
+
+### Common mistakes
+
+- A lower bound smaller than the largest single item.
+- A check that is not monotonic.
+
+### In testing work
+
+The same search finds the highest load a service holds within its latency target, as long as "too slow" does not flip back and forth. Repeat each step, because measurements are noisy.
+
 ### Say it in an interview
 
 "If capacity x works, any larger capacity works too."
@@ -292,6 +349,15 @@ A greedy algorithm takes the best local step and never goes back. Prove it with 
 - *Most non-overlapping meetings:* always take the one that ends first. Swapping it for the first meeting of an optimal plan never causes a new overlap. **Correct.**
 - *Coins [1, 3, 4] for 6:* greedy gives 4+1+1, best is 3+3. **Wrong.**
 - *Longest-first sharding:* **not optimal**, but close: the finish time is at most about 4/3 of the best. The exact problem is NP-hard. Saying this in an interview, and that 4/3 is good enough because durations vary anyway, shows both depth and judgment.
+
+### Common mistakes
+
+- "It worked on the example" as a proof.
+- Claiming an approximate method is optimal.
+
+### In testing work
+
+Longest-first sharding is a greedy rule you may really ship. Say it is near enough, and measure the gap between the slowest and fastest shard.
 
 ### Say it in an interview
 
@@ -334,6 +400,15 @@ Problem: edit distance. The fewest inserts, deletes and replacements to turn "ca
 | **t** | 3 | 2 | 2 | **1** |
 
 O(mn) time. Only the previous row is needed, so memory can be O(min(m, n)).
+
+### Common mistakes
+
+- Wrong base row or column.
+- Saying the table is O(mn) memory when only one row is needed for the cost alone.
+
+### In testing work
+
+Edit distance suggests the nearest match when a locator or a command is mistyped. Test empty strings and identical strings first.
 
 ### Say it in an interview
 
@@ -383,6 +458,15 @@ function cheapest(graph: Map<string, [string, number][]>, from: string, to: stri
 
 It needs non-negative costs: a finished node must never get cheaper later. O(E log E) in this form.
 
+### Common mistakes
+
+- Using it with negative costs.
+- Forgetting to skip stale heap entries.
+
+### In testing work
+
+Give it a graph where the direct edge is more expensive than a detour. An implementation that is really BFS fails that test.
+
 ### Say it in an interview
 
 "A cheaper route would have to pass through an unfinished, more expensive node."
@@ -427,6 +511,15 @@ class UnionFind {
 
 With path compression plus union by size, operations are practically constant.
 
+### Common mistakes
+
+- Comparing parents instead of roots.
+- Using it when links are also removed.
+
+### In testing work
+
+It groups hundreds of red tests into a few investigations when any shared signal links them. Be careful: one very common error can merge everything into one group.
+
 ### Say it in an interview
 
 "Each union merges two groups and nothing else."
@@ -469,6 +562,16 @@ for (let i = 0; i < 1000; i++) {
 ```
 
 Proposing this in the interview is a strong SDET signal. Small inputs matter: they find edge cases and are easy to read.
+
+### Common mistakes
+
+- Random inputs so large that the failure cannot be read.
+- No seed printed, so the failing case cannot be repeated.
+- An oracle that shares code, and bugs, with the fast version.
+
+### In testing work
+
+This is property-based testing. Libraries such as fast-check also **shrink** a failing input to the smallest one that still fails.
 
 ### Say it in an interview
 

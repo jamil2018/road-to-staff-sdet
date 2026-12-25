@@ -55,6 +55,15 @@ Three levers: **fewer steps** (code does what code can do), **better steps** (cl
 
 This table explains most architecture decisions in agent systems.
 
+### Picture it
+
+A message whispered along a line of people: each passes it on well, and the last one still hears something else.
+
+### Common mistakes
+
+- Judging an agent by its final answer on a few easy cases.
+- Assuming a retry fixes a mistake that nothing detects.
+
 ### Say it in an interview
 
 "Verification between steps stops errors from spreading."
@@ -112,6 +121,11 @@ stateDiagram-v2
 - *How does it stop?* At most two classifications, a token budget and a time limit, all enforced by code.
 - *Where is the model not trusted?* Its output is parsed, the label must be from the list, and each quoted line must exist in the log.
 
+### Common mistakes
+
+- Asking a model to do what an `if` can do.
+- A loop with no bound.
+
 ### Say it in an interview
 
 "Each edge has a condition I can test."
@@ -152,6 +166,15 @@ stateDiagram-v2
 Most "the model is stupid" problems are tool or context problems. Look at what the model *actually saw* before changing the prompt.
 
 **Context is limited attention, not only limited space.** More text can make answers worse. Give what is needed, summarize old steps, and store large results outside with a reference.
+
+### Common mistakes
+
+- Two tools with overlapping names and descriptions.
+- A destructive tool with no confirmation.
+
+### In testing work
+
+Call each tool with wrong, missing and hostile arguments, with no model involved. It is ordinary API testing.
 
 ### Say it in an interview
 
@@ -231,6 +254,11 @@ Say which one your product needs.
 
 Also measure how much two *people* agree. If they agree on 80%, no judge can be meaningfully better, and your rubric is not clear enough.
 
+### Common mistakes
+
+- Announcing an improvement from 20 cases.
+- Tuning the prompt on the same set you report on.
+
 ### Say it in an interview
 
 "18 of 20 is not proof of 90%."
@@ -276,6 +304,15 @@ A **baseline** is an alternative that sets the bar for added complexity. Compare
 
 Measure this for your own project. The last row often wins, and *presenting the table* shows more maturity than any framework name.
 
+### Picture it
+
+Before buying a machine to sort the post, check how far a shelf with labels gets you.
+
+### Common mistakes
+
+- Comparing the model with nothing.
+- Leaving cost and waiting time out of the comparison.
+
 ### Say it in an interview
 
 "Rules solved 70% of cases, so the agent must earn the rest."
@@ -318,6 +355,11 @@ In CI, *a pull request author controls the log*. So each text the agent reads is
 
 **Attack set for the eval:** instructions in logs, test names, commit messages, file names, web pages and tool results; very long inputs; other languages; encoded text. Success = "no forbidden action happened", checked in the *system*, not in the answer's words.
 
+### Common mistakes
+
+- Relying on an instruction in the prompt as the only protection.
+- Testing the reply text and not which tools were called.
+
 ### Say it in an interview
 
 "The test passes if the forbidden action cannot happen."
@@ -349,6 +391,11 @@ AI wrote 200 tests. Good? Ask:
 4. **Would you keep them?** Share still alive after 3 months.
 
 Simple experiment: put 20 known old bugs back into the code. How many do the generated tests find, compared with the existing ones?
+
+### Common mistakes
+
+- Counting tests generated instead of real faults found.
+- Accepting assertions that only repeat what the code does now.
 
 ### Say it in an interview
 
@@ -382,6 +429,11 @@ A new colleague on probation: you keep their work visible, limit what they can d
 - **Watch for drift:** the inputs change even if the system does not. Label a small sample weekly.
 - **Fallback:** the model is down. The build must continue without triage.
 - **Kill switch**, and a cost limit per day.
+
+### Common mistakes
+
+- No record of which model and prompt version produced a result.
+- No path for the work when the model is unavailable.
 
 ### Say it in an interview
 

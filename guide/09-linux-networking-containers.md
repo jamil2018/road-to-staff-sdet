@@ -144,6 +144,11 @@ set -o pipefail             # now the failure counts
 | Disk | `df -h`, `df -i` | Full |
 | Network | `ss -s` | Thousands of connections |
 
+### Common mistakes
+
+- `kill -9` as the first move.
+- Reading only the last line of a log.
+
 ### Say it in an interview
 
 "On a broken runner I look at the exit code, logs, disk, memory and listening ports before guessing."
@@ -253,6 +258,11 @@ Every step can fail, and every step is a test idea.
 
 **CORS, step by step.** A page on `shop.example` calls `api.example`. For simple requests the browser *sends* the request and then hides the answer if the header `Access-Control-Allow-Origin` is missing. So the server may have done the work. For others (JSON body, special headers, DELETE), it first asks with an OPTIONS *preflight*. Your API tests never see CORS problems, because only browsers apply it.
 
+### Common mistakes
+
+- Reading "refused" and "timeout" as the same thing.
+- Turning off certificate checks to make a test pass.
+
 ### Say it in an interview
 
 "I walk the layers: `dig` for the name, `curl -v` for connection, TLS and response."
@@ -356,6 +366,11 @@ services:
 Plain `depends_on` waits for *started*, not *ready*. That is a classic source of flaky pipelines. Services reach each other by service name; inside a container, `localhost` is the container itself.
 
 **Browsers in Docker:** use the official Playwright image with the same version as your package. Chromium may crash with small shared memory; use `--ipc=host` or a larger `--shm-size`.
+
+### Common mistakes
+
+- `latest` tags.
+- Secrets baked into an image layer.
 
 ### Say it in an interview
 
@@ -468,6 +483,11 @@ kubectl rollout undo deployment/app -n test
 
 **Helm** packages templates with values. **GitOps** (Argo CD, Flux) syncs the cluster from Git.
 
+### Common mistakes
+
+- No resource requests.
+- Readiness and liveness doing the same check.
+
 ### Say it in an interview
 
 "It is a control loop: I declare the state and it keeps reality matching. When something fails I read events and logs."
@@ -516,6 +536,11 @@ One short-lived environment per pull request, usually a namespace.
 - **Hard:** cost, start time, data, shared dependencies, cleanup.
 - **Make it work:** deploy only changed services and route the rest to a shared baseline, seed small data, set a time to live, limit quotas, and show the cost per team.
 
+### Common mistakes
+
+- No automatic deletion.
+- Data copied from production.
+
 ### Say it in an interview
 
 "Each change gets its own place to be tested, which removes queueing for a shared staging system, at the price of cost and upkeep."
@@ -560,6 +585,11 @@ Read the last line every time. A surprising "destroy" is the warning.
 ### In detail
 
 Terraform keeps *state* that maps code to real resources. `plan` shows the change; `apply` makes it. Store state remotely with locking. **Drift** is manual change outside the code. Test with format and validate, policy checks on the plan, and a real deployment in a sandbox account for important modules.
+
+### Common mistakes
+
+- Editing by hand in the console, so code and reality drift.
+- Applying a plan nobody read.
 
 ### Say it in an interview
 
