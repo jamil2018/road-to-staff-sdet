@@ -55,9 +55,27 @@ V8 gives objects with the same properties, added in the same order, a shared **h
 
 **Garbage collection** is generational. New objects are collected often and cheaply; survivors move to an old area, which is collected less often. An object lives while something *reachable* refers to it. Typical leaks: a growing `Map` cache, listeners never removed, timers, and closures that hold a large object.
 
+### Picture it
+
+A barista who sees "flat white" fifty times in a row starts preparing it before you finish speaking. The first different order makes them stop and think again. The engine's shortcut is that habit, and dropping it is deoptimisation.
+
+### Common mistakes
+
+- Timing a function once. The first runs are interpreted, so warm up and measure many runs.
+- Micro-tuning test code that spends its time waiting for a browser.
+- Calling every growing memory figure a leak. Take several heap snapshots after garbage collection and see what keeps growing.
+
+### In testing work
+
+A long-running worker that slows down over hundreds of tests usually holds on to something: listeners, a result array, page objects. Restarting workers hides it; a heap snapshot names it.
+
 ### Say it in an interview
 
 "V8 starts quickly by interpreting and speeds up hot code using assumptions it can abandon."
+
+Then they usually push:
+
+- **"How would you prove it is a leak?"** Repeat the same action many times, force collection, and show that the retained objects rise with the count.
 
 ## Node's event loop in detail
 
@@ -107,6 +125,15 @@ Trace:
 | Microtask | 5 | [] |
 
 Output: `1 3 6 2 4 5`.
+
+### Common mistakes
+
+- Treating `await` as if it blocked the thread. It only pauses that function.
+- Expecting `forEach` to wait for async callbacks.
+
+### In testing work
+
+Many parallel file reads in a reporter can queue behind the small thread pool while the CPU looks idle. Limit concurrency and measure before raising the pool size.
 
 ## Async patterns that fail in production
 
@@ -173,9 +200,23 @@ It does not protect against other processes. For that, use the database.
 
 **Backpressure:** if a producer is faster than a consumer, memory grows. `stream.pipeline` slows the source and handles errors and cleanup.
 
+### Common mistakes
+
+- A timeout that stops waiting but leaves the work running, so it still writes data later.
+- Retrying an action that is not safe to repeat.
+- A mutex in one process used to protect data that several processes change.
+
+### In testing work
+
+Force the bad paths: make one of two parallel calls fail first, abort half way, and send the same request twice. Then assert that nothing is left running or half written.
+
 ### Say it in an interview
 
 "My review questions for async code are: who waits, for how long, how many at once, and what if it fails halfway."
+
+Then they usually push:
+
+- **"`all` or `allSettled`?"** `all` fails at the first rejection while the rest carry on. `allSettled` waits for every result, which is what cleanup needs.
 
 ## The type system, deeper
 
@@ -235,9 +276,27 @@ declare function getUser(id: UserId): Promise<unknown>;
 
 **Where TypeScript is unsound on purpose:** `any`, `as`, array index access without `noUncheckedIndexedAccess`, method bivariance, and wrong declaration files. Know these: "Can typed code still throw a type error at runtime?" Yes.
 
+### Picture it
+
+A type is a gate with a guest list. `unknown` lets everyone in but lets nobody do anything until checked. `never` has an empty list.
+
+### Common mistakes
+
+- `as SomeType` on data from outside. It checks nothing at run time.
+- A type so clever that nobody can read its error message.
+- One object with many optional fields where a discriminated union would rule out bad combinations.
+
+### In testing work
+
+Types cannot test what an API really sends. Validate replies with a run-time schema and derive the TypeScript type from it, so the two cannot drift.
+
 ### Say it in an interview
 
 "A discriminated union makes the invalid states impossible to write."
+
+Then they usually push:
+
+- **"`type` or `interface`?"** Both describe object shapes. Unions need `type`; interfaces can be reopened and extended. Pick one convention.
 
 ## Ladders
 

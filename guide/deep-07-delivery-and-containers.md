@@ -43,6 +43,14 @@ If each change has a 2% chance to cause trouble, a release with 50 changes is cl
 
 That is why frequent releases can be *safer*, and it is the answer to "won't daily releases reduce quality?"
 
+### Picture it
+
+Carrying shopping: drop one bag and you know which broke. Tip over a full trolley and you search everything.
+
+### Common mistakes
+
+- Long-lived branches that turn daily commits back into a big batch.
+
 ### Say it in an interview
 
 "If one of one change broke it, there is nothing to search."
@@ -89,6 +97,11 @@ flowchart LR
   classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
 ```
 
+### Common mistakes
+
+- Adding a check after each incident and never removing one.
+- Counting runtime and ignoring the reruns and lost attention.
+
 ### Say it in an interview
 
 "I would show minutes added against defects stopped."
@@ -120,6 +133,11 @@ Old version: 100 errors in 100,000. Canary: 2 errors in 1,000. The rate is doubl
 - **Do you have enough traffic?** Normal error rate 0.1%, canary gets 1,000 requests: you expect 1 error. Seeing 3 says little. To notice a change from 0.1% to 0.2% reliably takes about 23,000 requests per group. With little traffic, use a longer canary, or a larger share.
 - **Look at business signals too.** A broken "Buy" button gives no errors, just fewer orders.
 - **What a canary cannot find:** problems at full load, slow leaks, rare customers, damage already written to the data.
+
+### Common mistakes
+
+- Calling it healthy because nothing alarmed during five quiet minutes.
+- Choosing the limits after seeing the numbers.
 
 ### Say it in an interview
 
@@ -158,6 +176,19 @@ Old and new code run at the same time. Renaming `name` to `full_name`:
 | 4 | Drop `name` | | no: the point of no return |
 
 **Test in CI:** apply the new migration, then run the *previous* version's tests against it. A simple check that catches most of these outages.
+
+### Picture it
+
+Replacing a bridge while cars use it: build the new lane, move traffic over, and only then remove the old one.
+
+### Common mistakes
+
+- Adding a required column with no default, which breaks the old version's inserts.
+- Dropping the old column in the same release that stops using it.
+
+### In testing work
+
+Run the previous version's tests against the new schema in CI.
 
 ### Say it in an interview
 
@@ -202,6 +233,15 @@ Consequences:
 - `--privileged`, or mounting the Docker socket, practically gives away the host. "Docker in Docker" in CI has exactly this risk.
 - The first process (**PID 1**) must react to SIGTERM and collect finished children. A shell as PID 1 often does neither. Use the exec form, or an init such as `tini`.
 
+### Common mistakes
+
+- Treating it as a security wall for untrusted code.
+- Writing data inside it and expecting it to survive.
+
+### In testing work
+
+"Works on my machine" with containers often means different limits, architecture or environment variables. Compare those three first.
+
 ### Say it in an interview
 
 "It is a process with a restricted view."
@@ -233,6 +273,11 @@ A limit of 1 CPU gives 100 ms of work per 100 ms period. A browser needing 4 cor
 A limit of 1 CPU means 100 ms of CPU time in each 100 ms period, for all threads *together*. A browser with 8 busy threads uses this in 12.5 ms and then stands still for 87.5 ms.
 
 The average looks fine and the test times out. Check `nr_throttled` in the cgroup's `cpu.stat`, or the container throttling metric. Then raise or remove the CPU limit, or run fewer browsers. Memory limits must stay.
+
+### Common mistakes
+
+- Raising test timeouts when the machine is being paused.
+- Running as many browsers as the host has cores, while the container may use two.
 
 ### Say it in an interview
 
@@ -296,6 +341,11 @@ Removing endpoints and SIGTERM happen in parallel. If the app stops at once, som
 
 **Test:** send constant traffic during a rollout and require zero errors. Few teams have this test. Suggest it.
 
+### Common mistakes
+
+- A liveness check that calls the database, so a database problem restarts every pod.
+- A shell as the first process, so SIGTERM never reaches the app.
+
 ### Say it in an interview
 
 "I test a rollout under load and count failed requests."
@@ -343,6 +393,11 @@ Start diagnosis from the lifecycle step where things first diverge. A **previous
 5. The database has been slow since yesterday: a new report runs each few minutes.
 6. **Relieve:** pause the report. **Fix:** liveness checks only the process itself. **Prevent:** a policy check in CI that flags dependency calls in liveness probes, and an alert on restarts.
 
+### Common mistakes
+
+- Deleting the pod first and losing the evidence.
+- Reading the exit code and not the reason: 137 has more than one cause.
+
 ### Say it in an interview
 
 "The previous container's log usually explains a crash loop."
@@ -386,6 +441,15 @@ flowchart LR
 ```
 
 A test pipeline is an attractive target: it runs new code, has credentials and is watched less than production. A tag such as `@v4` can be moved to other code; a full commit hash cannot.
+
+### Picture it
+
+A kitchen that writes down the supplier and batch of each ingredient can tell what is affected when one is recalled.
+
+### Common mistakes
+
+- `npm install` in CI instead of `npm ci`, so versions can drift from the lock file.
+- Long-lived secrets available to pull requests from forks.
 
 ### Say it in an interview
 

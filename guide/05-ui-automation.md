@@ -110,6 +110,11 @@ flowchart LR
 
 **WebKit is not Safari.** Playwright's WebKit is close, but Safari-specific media or OS behavior needs a real device or Safari.
 
+### Common mistakes
+
+- Explaining tool differences by features instead of by how they connect.
+- Assuming a finished command means a finished page effect.
+
 ### Say it in an interview
 
 "The tool is a remote control. Selenium speaks WebDriver through a driver, Playwright keeps a two-way connection to the browser, and Cypress runs inside the page. That architecture decides what each can observe and control."
@@ -348,6 +353,11 @@ Trace viewer (steps, DOM snapshots, network, console), UI mode, `--debug`, `PWDE
 - `cy.session` caches login. Test isolation clears state between tests.
 - Good component testing and time-travel debugging.
 
+### Common mistakes
+
+- Treating commands like promises you can `await`.
+- Storing command results in plain variables and reading them too early.
+
 ### Say it in an interview
 
 "Cypress runs inside the browser and queues commands with built-in retry. It is very debuggable for a single tab web app, and I check early whether I need several tabs or browsers that it handles less well."
@@ -385,6 +395,11 @@ await button.click();
 - **Implicit wait:** global, only for finding elements. **Explicit wait:** a condition for one element. Do not mix them; total timeouts become unpredictable.
 - **StaleElementReferenceException:** the DOM node you held was replaced. Find it again after the change; do not cache elements in page objects.
 - **Grid:** a hub/router sends sessions to nodes by capability. Selenium Manager resolves drivers automatically.
+
+### Common mistakes
+
+- Mixing implicit and explicit waits.
+- Holding an element across a re-render.
 
 ### Say it in an interview
 
@@ -435,6 +450,11 @@ Client → Appium server → platform driver (UiAutomator2 on Android, XCUITest 
 - Alternatives: Espresso and XCUITest are faster and closer to the app but single-platform. Detox targets React Native.
 
 More mobile test ideas are in chapter 13.
+
+### Common mistakes
+
+- Long XPath selectors.
+- Running everything on emulators and nothing on real devices.
 
 ### Say it in an interview
 
@@ -521,6 +541,11 @@ Use it when non-engineers read or write the scenarios. If only engineers read th
 
 Rules: no assertions about business results hidden inside, no deep inheritance, methods named for intent. Do not build a page object for one use.
 
+### Common mistakes
+
+- One giant page class.
+- Hiding assertions so deeply that a test reads as doing nothing.
+
 ### Say it in an interview
 
 "Page objects hide how the screen is operated. I combine them with fixtures for setup and API helpers for data, and keep them thin."
@@ -565,6 +590,11 @@ Decide what result would make you *not* migrate, before you run the pilot.
 Criteria: browsers and platforms needed, team language, CI cost, parallelism, debugging, community, migration cost, lock-in.
 
 **"Would you migrate 2,000 Selenium tests to Playwright?"** Not by default. First measure the pain: flake rate, duration, maintenance hours. Many problems come from data and environments, and a new tool will not fix them. If the case holds: pilot on one painful area with success measures, write all new tests in the new tool, migrate by value and churn, delete tests that never find anything, run both for a while, and set an end date for the old suite.
+
+### Common mistakes
+
+- Deciding by popularity.
+- Planning a rewrite with no way to run both in parallel.
 
 ### Say it in an interview
 

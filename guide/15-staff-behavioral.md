@@ -91,9 +91,19 @@ A driving instructor does not ask what you know about braking. They watch what y
 | Honesty | "I work too hard" | A real mistake, and what changed afterwards |
 | Growing others | "I helped people" | "She now leads that area" |
 
+### Common mistakes
+
+- Describing how you usually work instead of one real event.
+- Telling a story where nothing was at stake.
+- Making the other person look foolish.
+
 ### Say it in an interview
 
 "Here is one specific example."
+
+Then they usually push:
+
+- **"What did *you* do?"** Name your own decisions and actions, then the team's.
 
 ## Structure: STAR plus two
 
@@ -148,9 +158,19 @@ pie title Where your speaking time goes
 
 Two to three minutes. Then stop and let them ask. Say "I" for your own actions and "we" for the team's.
 
+### Common mistakes
+
+- A two minute setup and a twenty second action.
+- A result with no way to check it.
+- A lesson so generic it fits any story, such as "communication matters".
+
 ### Say it in an interview
 
 "The headline is this; let me give you the short context and what I did."
+
+Then they usually push:
+
+- **"What else did you consider?"** Keep one rejected option per story, and why you rejected it.
 
 ## Example (invented, to show the level)
 
@@ -284,6 +304,15 @@ Good extra: something you *stopped* or decided not to build.
 
 One story can answer several questions. Map them in `stories/story-bank.md`.
 
+### Common mistakes
+
+- Using one story for every question.
+- A "failure" that is a success in disguise.
+
+### A second example
+
+Note each story on one card: *situation, what was at stake, my two hardest choices, result, what I would change, who can confirm it*. A card keeps the facts straight when a follow-up goes three levels deep.
+
 ### Say it in an interview
 
 "I have an example that shows both influence and a mistake I corrected."
@@ -345,9 +374,19 @@ flowchart LR
 7. **Disagree and commit**, unless it concerns safety or ethics.
 8. **Escalate** the decision together, not against a person.
 
+### Common mistakes
+
+- Arguing harder instead of asking what they are worried about.
+- A big-bang plan with no way back.
+- Taking the credit after others did the adoption work.
+
 ### Say it in an interview
 
 "I got agreement by making the first step small and showing the result in their own numbers."
+
+Then they usually push:
+
+- **"They still said no."** Say what you did next: record the risk, agree what would change the answer, and respect the decision.
 
 ## Writing a test strategy or proposal
 
@@ -387,9 +426,19 @@ The numbers are illustrations. Use yours.
 
 One or two pages: problem with data, goals and non-goals, options with trade-offs, recommendation, rollout, risks, measures, decision needed and by when. Practice by writing one for your current company, without confidential details in anything you share.
 
+### Common mistakes
+
+- Starting with a tool.
+- One option only, which reads as a decision already made.
+- No statement of what you will not test or do.
+
 ### Say it in an interview
 
 "I write one or two pages so people can disagree with something concrete."
+
+Then they usually push:
+
+- **"How will you know it failed?"** Name the measure and the date on which you would stop or change course.
 
 ## Your first 90 days
 
@@ -437,9 +486,18 @@ flowchart LR
 
 Do not arrive with "at my last company we...". Learn why things are as they are.
 
+### Common mistakes
+
+- Promising a rewrite before seeing the code.
+- Three months of meetings with nothing delivered.
+
 ### Say it in an interview
 
 "In the first month I would mostly learn, and fix one thing that hurts people daily."
+
+Then they usually push:
+
+- **"What if the biggest problem is not yours to fix?"** Show its cost to its owner, offer help, and take a smaller part you can own.
 
 ## Common questions, and what is behind them
 
@@ -491,6 +549,11 @@ Start with "We cut release checking from two days to half a day, and here is how
 - Prepare bullets, not a script.
 - Numbers you cannot share: use percentages or ranges.
 - If you do not remember, say so and estimate openly.
+
+### Common mistakes
+
+- Reciting a script word for word.
+- Carrying on while the interviewer is trying to ask something.
 
 ### Say it in an interview
 

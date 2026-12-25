@@ -107,9 +107,22 @@ function* inorder(root?: TreeNode) {
 
 As a generator it is also the "BST iterator" problem: O(h) memory, O(1) amortized per step.
 
+### Common mistakes
+
+- Using depth-first for "nearest" or "level" questions.
+- In level order, not recording the queue size before processing a level.
+
+### In testing work
+
+Setup and teardown follow tree orders: create parents before children (pre-order) and delete children before parents (post-order).
+
 ### Say it in an interview
 
 "The answer depends on both children, so post-order."
+
+Then they usually push:
+
+- **"Which needs less memory, depth or level order?"** Depth order uses the height, level order uses the widest row. A wide shallow tree favours depth.
 
 ## Information down: valid BST
 
@@ -158,6 +171,25 @@ flowchart TD
 ```
 
 Pass the allowed range down: 8 gets (5, ∞), so its left child gets (5, 8). 4 is outside.
+
+### In code
+
+```ts
+function isValid(n?: TreeNode, low = -Infinity, high = Infinity): boolean {
+  if (!n) return true;
+  if (n.value <= low || n.value >= high) return false;
+  return isValid(n.left, low, n.value) && isValid(n.right, n.value, high);
+}
+```
+
+### Common mistakes
+
+- Comparing only parent and child.
+- Using 0 or small numbers as the starting limits.
+
+### In testing work
+
+Inherited limits appear in permissions and config: a child setting must respect every level above it, not only its parent. Test a violation two levels down.
 
 ### Say it in an interview
 
@@ -212,9 +244,34 @@ function height(n: Node | null): number {
 
 Drop negative branches with `Math.max(0, …)`. Start "best" at −∞, for trees with only negative values.
 
+### A second example
+
+For the path sum question on `-10` with children `9` and `20` (which has `15` and `7`):
+
+| Node | Returns to parent | Records as a bend |
+|---|---|---|
+| 9, 15, 7 | itself | itself |
+| 20 | 35 | 42 |
+| -10 | 25 | 34 |
+
+The answer is 42, a path that never touches the root.
+
+### Common mistakes
+
+- Returning the bent path to the parent. A path cannot fork.
+- Keeping `best` outside the function, so a second call starts with the old value.
+
+### In testing work
+
+That second mistake is a test isolation bug: state that survives between calls. Running the same test twice in one process exposes it.
+
 ### Say it in an interview
 
 "The parent can only extend one side, but the best path may use both here."
+
+Then they usually push:
+
+- **"Remove the outer variable."** Return two values: the best downward path and the best path anywhere below.
 
 ## Lowest common ancestor
 
@@ -248,6 +305,25 @@ Return what you find: a, b, or nothing. If *both* sides report something, this n
 - **Many queries:** store the 2^k-th ancestor of each node (binary lifting): O(log n) per query.
 - **What if one is missing?** The simple version then lies. Count the hits. Ask about it first.
 
+### In code
+
+```ts
+function lca(n: TreeNode | undefined, a: TreeNode, b: TreeNode): TreeNode | undefined {
+  if (!n || n === a || n === b) return n;
+  const l = lca(n.left, a, b), r = lca(n.right, a, b);
+  return l && r ? n : l ?? r;
+}
+```
+
+### Common mistakes
+
+- Matching by value when values repeat.
+- Forgetting that one target may be the ancestor of the other. Then it is the answer.
+
+### In testing work
+
+Two failing UI tests that share a common ancestor component point you to the likely cause: look at the closest thing both depend on.
+
 ### Say it in an interview
 
 "The split point of the two targets is the answer."
@@ -280,6 +356,32 @@ Pre-order says *what the root is*; in-order says *what is left of it*. A map fro
 
 One order alone is not unique, unless you also write down the empty places. This is why `1,2,#,#,3,#,#` is enough. *SDET follow-up:* test it with the property `deserialize(serialize(t))` equals `t`, on random trees, including one-sided ones, negative values and depth 10,000 (recursion!).
 
+### In code
+
+```ts
+const write = (n?: TreeNode): string =>
+  n ? `${n.value},${write(n.left)},${write(n.right)}` : '#';
+
+function read(text: string): TreeNode | undefined {
+  const parts = text.split(',');
+  let i = 0;
+  const build = (): TreeNode | undefined => {
+    const p = parts[i++];
+    return p === '#' ? undefined : { value: Number(p), left: build(), right: build() };
+  };
+  return build();
+}
+```
+
+### Common mistakes
+
+- No separator, so 1, 2 and 12 look the same.
+- Using `filter(Boolean)` on the parts, which can drop real values.
+
+### In testing work
+
+Any save-and-load feature deserves the round-trip property: what you read back equals what you wrote. Include unusual values such as the separator itself, if values can be text.
+
 ### Say it in an interview
 
 "The marks let one traversal rebuild the tree exactly."
@@ -311,9 +413,22 @@ Insert 1, 2, 3, 4 in order and every node goes right: the "tree" is a list and s
 - **k-th smallest:** in-order, stop at k. For many queries, store subtree sizes: O(h).
 - **Balanced?** A plain BST from sorted input becomes a list: O(n). AVL and red-black trees rotate to stay at O(log n). B-trees have many keys per node, because disks read pages. Know *why*; nobody asks you to write rotations.
 
+### Common mistakes
+
+- Forgetting to reattach the child returned by a recursive delete.
+- Assuming O(log n) on a tree nobody balances.
+
+### In testing work
+
+Database indexes are balanced trees. Explaining why a lookup stays fast with millions of rows, and why a query that cannot use the index does not, is a common SDET discussion.
+
 ### Say it in an interview
 
 "Balanced trees rotate to keep the height logarithmic."
+
+Then they usually push:
+
+- **"Why not a hash map?"** A map is faster for exact lookup, but a tree also answers "next larger" and "all between".
 
 ## Tries
 
@@ -364,6 +479,29 @@ Words `log`, `login`, `load`. Searching costs the word's length, however many wo
 - **Wildcard `.`:** try all children at this place.
 - **Many words in a letter grid:** walk the grid and the trie *together*, and stop as soon as no word begins this way. Remove found words, so that branches die. That is "Word Search II".
 
+### In code
+
+```ts
+type Trie = { end?: boolean; next: Map<string, Trie> };
+function insert(root: Trie, word: string): void {
+  let node = root;
+  for (const c of word) {
+    if (!node.next.has(c)) node.next.set(c, { next: new Map() });
+    node = node.next.get(c)!;
+  }
+  node.end = true;
+}
+```
+
+### Common mistakes
+
+- Reporting a prefix as a word.
+- Deleting a word by removing nodes another word uses.
+
+### In testing work
+
+Autocomplete tests need: no match, one match, more matches than the limit, a word that is also a prefix, and different letter case.
+
 ### Say it in an interview
 
 "Lookup depends on the word length, not the dictionary size."
@@ -405,6 +543,27 @@ class Fenwick {
 ```
 
 `i & -i` is the lowest set bit: the length of the piece that this place is responsible for. It is rare in SDET rounds. Knowing *when* it fits is usually enough.
+
+### A worked example
+
+Values `[3, 1, 4, 2]` stored as block totals:
+
+```text
+              10
+          4         6
+        3   1     4   2
+```
+
+Change the 1 to 5: update the leaf, then 4 becomes 8 and 10 becomes 14. Three writes, not a new table.
+
+### Common mistakes
+
+- Using them when the data never changes.
+- Mixing "count of items" and "index" in the query.
+
+### In testing work
+
+Compare against a plain loop with random updates and queries mixed. Bugs hide at the last index and when the size is not a power of two.
 
 ### Say it in an interview
 
@@ -456,6 +615,15 @@ const levels = (node?: TreeNode): number => (node ? 1 + Math.max(levels(node.lef
 4. *Combine:* one more than the higher side.
 
 If step 1 is a clear sentence, the rest is nearly automatic. If you cannot say it, no code will help.
+
+### Common mistakes
+
+- Saying a BST search is O(log n) without "if balanced".
+- Confusing full, complete and balanced.
+
+### In testing work
+
+The page's DOM and a JSON response are trees. "Find the first element", "compare two structures" and "how deep is it?" are the walks above.
 
 ### Say it in an interview
 

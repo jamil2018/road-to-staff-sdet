@@ -391,10 +391,6 @@ These are the sentences of a good incident update: what I know, what I assume, w
 
 ### Say it in an interview
 
-"Here is my plan and its cost. If that sounds reasonable, I'll code it and then trace an example."
-
-### Say it in an interview
-
 "I will write the simple version first and then remove the repeated scan."
 
 ## Test like an SDET

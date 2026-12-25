@@ -160,6 +160,11 @@ HTTP is **stateless**: the server does not remember the previous request. That i
 
 **Caching.** `Cache-Control: max-age=60` lets a client reuse the answer for 60 s. An `ETag` is a version label: the client sends `If-None-Match`, and the server replies 304 with no body if nothing changed. The same label prevents lost updates: `If-Match: "v7"` makes the server refuse with 412 when someone else changed the object. The dangerous bug: a *shared* cache stores a personal response, and Bob sees Ana's page. Test that personal responses carry `private` or `no-store`.
 
+### Common mistakes
+
+- Asserting only the status code.
+- Retrying a non-repeatable request automatically.
+
 ### Say it in an interview
 
 "HTTP is a stateless request and response. I care about method semantics, especially which calls are safe to retry, status codes, headers for auth and caching, and timeouts."
@@ -213,6 +218,11 @@ test('a member cannot read another member\'s invoice', async ({ api }) => {
 ```
 
 Validate the shape with a schema and the important values with explicit assertions. A schema alone accepts a wrong total.
+
+### Common mistakes
+
+- Testing only valid input with one user.
+- Never checking that user A cannot read user B's data.
 
 ### Say it in an interview
 
@@ -335,6 +345,11 @@ A GraphQL test that checks only the status passes while the query fails.
 - **gRPC:** binary Protocol Buffers over HTTP/2, streaming. Never reuse a field number. Test deadlines and status codes.
 - **WebSocket:** test reconnect, ordering, missed messages and authentication expiry.
 
+### Common mistakes
+
+- Trusting a GraphQL 200 without reading `errors`.
+- Changing a gRPC field number.
+
 ### Say it in an interview
 
 "The testing idea is the same for all three; what differs is where the contract lives and how errors are reported."
@@ -401,6 +416,11 @@ Contracts verify the *shape and meaning of messages*, not whole business flows. 
 **Breaking:** removing or renaming a field, new required input, narrower types, changed meaning. **Usually safe:** new optional input, new output field, if clients ignore unknown fields.
 
 **Expand and contract:** add the new field, move consumers, then remove the old one.
+
+### Common mistakes
+
+- Treating it as a replacement for functional tests.
+- Contracts that demand exact values where only the shape matters.
 
 ### Say it in an interview
 
@@ -513,6 +533,11 @@ Alternatives: `SELECT ... FOR UPDATE` (pessimistic lock) or a version column (op
 
 **NoSQL:** designed around access patterns. Test for stale reads and items with old shapes.
 
+### Common mistakes
+
+- A `WHERE` on the right table of a `LEFT JOIN`, which drops the unmatched rows.
+- Comparing with `= NULL`.
+
 ### Say it in an interview
 
 "I use SQL to verify effects and find bad data: joins, grouping, finding duplicates and orphans, and I read a query plan to see whether an index is used."
@@ -582,6 +607,11 @@ Careful: this can pass before the duplicate is processed. Send a marker event af
 
 **CAP:** during a network partition a distributed system must choose between consistency and availability. **Eventual consistency** means reads can be old for a while: poll with a limit, and agree on what that limit is.
 
+### Common mistakes
+
+- Assuming order and single delivery.
+- A fixed sleep before checking the effect.
+
 ### Say it in an interview
 
 "With queues I test duplicates, reordering, failure in the middle and the dead-letter path, and I assert the final state with a bounded wait."
@@ -611,6 +641,11 @@ Careful: this can pass before the duplicate is processed. Send a marker event af
 ### In detail
 
 Testcontainers starts a real database or broker in Docker for a test run. It finds problems that in-memory fakes miss, such as SQL dialect and constraints. Costs: a container runtime and start time. Reuse one container per suite and isolate by schema or transaction.
+
+### Common mistakes
+
+- Sharing one database between parallel tests.
+- Using an in-memory substitute that behaves differently from the real one.
 
 ### Say it in an interview
 

@@ -56,6 +56,19 @@ flowchart TD
 - Different *sites* run in different processes (site isolation). This is why cross-site iframes are special, and why a tool that lives inside the page finds them hard.
 - Rendering: DOM + CSS → style → layout → paint → composite. Reading `offsetHeight` after a style change forces a layout at once ("layout thrashing").
 
+### Picture it
+
+A small workshop with one worker at the main bench. While they run a long script, nobody answers the doorbell, which is your click.
+
+### Common mistakes
+
+- Blaming the tool for slowness that is the page's own long task.
+- Assuming the element you found is the same object after a re-render.
+
+### In testing work
+
+When clicks time out only on slow machines, record a trace and look for long tasks. That is a product problem that real users on weak phones also feel.
+
 ### Say it in an interview
 
 "One main thread does script, layout and input, so heavy script delays everything."
@@ -106,6 +119,15 @@ Three things to take from this:
 1. The input is **real** (`isTrusted: true`), so focus, default actions and user activation behave as for a person. `element.click()` from script skips all visibility checks and can pass on a button that no user can reach.
 2. It finishes when the *input* is done, not when *your app* is done.
 3. Between "find" and "click", the page can re-render. Playwright notices a detached element and tries again. Selenium gives you `StaleElementReferenceException`.
+
+### Common mistakes
+
+- `force: true` to get past an overlay.
+- Adding a sleep before the click instead of asserting the state you need.
+
+### In testing work
+
+"Element intercepts pointer events" names the thing that covers your target. Read it: it is often a toast or a cookie banner that a user would also have to close.
 
 ### Say it in an interview
 
@@ -158,9 +180,18 @@ await expect(async () => {
 
 Only do this for actions that are safe to repeat. For a toggle, the second click closes it again.
 
+### Common mistakes
+
+- Wrapping a non-repeatable action, such as "Pay", in a retry block.
+- Waiting for network silence, which many apps never reach.
+
 ### Say it in an interview
 
 "The button was painted before it was wired."
+
+Then they usually push:
+
+- **"What would you ask developers for?"** A visible ready state: the control stays disabled until it works.
 
 ## Races on the client
 
@@ -221,6 +252,19 @@ releaseSlow.resolve();                 // now let the old one arrive
 
 After the release, you must give the late response the chance to do damage before checking again. If the app cancels it, nothing more arrives; if it does not, wait for that response, then assert. This is the difference between "passed" and "passed for the right reason". (`Promise.withResolvers` needs Node 22 or newer.)
 
+### Picture it
+
+You ask two shops for a price. The one you asked first answers last, and you write down the old price.
+
+### Common mistakes
+
+- Running the test many times and hoping to hit the bad order.
+- Releasing the held reply and asserting before it has had time to arrive.
+
+### In testing work
+
+Anywhere the newest request should win: search boxes, filters, tab switches, autosave.
+
 ### Say it in an interview
 
 "I hold the first response and release it after the second."
@@ -271,6 +315,15 @@ await page.clock.fastForward('02:00');
 
 It controls time in the *page* only. The server has its own clock. Mixing a fake browser date with a real server date causes confusing failures, for example with token expiry.
 
+### Common mistakes
+
+- Installing the clock after the page has already started its timers.
+- Faking time in the page while the server still uses the real one.
+
+### In testing work
+
+Time boundaries are ordinary boundaries: one second before, exactly at, one second after. Month ends and daylight saving changes belong on the list.
+
 ### Say it in an interview
 
 "I move the clock instead of waiting 15 minutes."
@@ -304,6 +357,15 @@ A context separates cookies, storage, cache and permissions. It does **not** sep
 - third parties
 
 So "each test has a new context" does not mean that tests are independent.
+
+### Common mistakes
+
+- Two workers sharing one account and changing its settings.
+- Cleanup that deletes data another test created.
+
+### In testing work
+
+A test that passes alone and fails in parallel points at something shared. List the shared things before reading the code.
 
 ### Say it in an interview
 
@@ -347,9 +409,18 @@ Start from CPU, not hope. A browser test uses the test process, a browser and at
 
 Past this point each test gets slower, timeouts appear at random, and people blame the tool.
 
+### Common mistakes
+
+- Copying the number from a developer laptop to a small CI runner.
+- Raising retries to hide the timeouts that too many workers cause.
+
 ### Say it in an interview
 
 "I choose the number from a measurement, not from the core count alone."
+
+Then they usually push:
+
+- **"It is still too slow at the best number."** Shard across machines, or move checks to the API layer.
 
 ## Tool comparison at depth
 
@@ -378,6 +449,15 @@ Past this point each test gets slower, timeouts appear at random, and people bla
 | Lock-in | Runner, fixtures | High: own command chain | Low: a W3C standard |
 
 **BiDi** (WebDriver BiDirectional) is the emerging W3C standard: two-way messages, so events such as console logs and network traffic work across browsers. Support is growing; check its state before you quote it.
+
+### Common mistakes
+
+- Comparing feature lists that change every month.
+- Recommending a move without the cost of moving.
+
+### In testing work
+
+The interview question is rarely "which tool is best". It is "which fits this team", so ask about browsers, language and existing tests first.
 
 ### Say it in an interview
 
@@ -411,9 +491,18 @@ Past this point each test gets slower, timeouts appear at random, and people bla
 - **Keyboard** covers elements.
 - **Device state:** language, battery, storage. Reset to a known state, and quarantine *devices* as well as tests.
 
+### Common mistakes
+
+- Long XPath selectors that walk the whole screen.
+- Reusing a device that the last run left in an odd state.
+
 ### Say it in an interview
 
 "I first ask whether the command reached the device."
+
+Then they usually push:
+
+- **"Real devices or emulators?"** Emulators for most checks, real devices for hardware, performance and the few models your users hold.
 
 ## Ladders
 

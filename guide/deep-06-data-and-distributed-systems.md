@@ -71,6 +71,18 @@ sequenceDiagram
 
 The client cannot tell these apart. Not retrying may lose the payment; retrying may charge twice. The answer: retry **and** make repeating harmless.
 
+### Picture it
+
+You post a letter asking for money to be sent, and no answer comes. The letter may be lost, or the money sent and the reply lost.
+
+### Common mistakes
+
+- Turning a timeout into "failed" on screen, so the user pays again.
+
+### In testing work
+
+Drop the *reply* after the work is done, not only the request. It is the case most suites miss.
+
 ### Say it in an interview
 
 "A timeout tells me about my patience, not about the server."
@@ -122,6 +134,15 @@ flowchart TD
 - An *external* call cannot be in your transaction. Pass your key to the provider, or record "started" first and reconcile later.
 
 **Tests:** same key twice in sequence; 20 at the same time; a different body; crash after the work and before the response; expiry.
+
+### Common mistakes
+
+- A new key on each retry.
+- Saving the key after the work, so a crash in between repeats it.
+
+### In testing work
+
+Send twenty copies at once and assert one row and one charge. Sequential repeats do not find the race.
 
 ### Say it in an interview
 
@@ -183,6 +204,15 @@ await a.query('UPDATE ...'); await a.query('COMMIT');
 await b.query('UPDATE ...');                                // must fail or see the new state
 ```
 
+### Picture it
+
+Two people editing a paper form, each from a photocopy made this morning. Whoever hands theirs in last wipes out the other.
+
+### Common mistakes
+
+- Assuming a transaction alone prevents lost updates.
+- Not retrying the transaction the database aborted.
+
 ### Say it in an interview
 
 "For stock I use an atomic conditional update."
@@ -218,6 +248,22 @@ A B-tree index is a sorted tree. Finding one row in a billion takes only a few p
 It is not used, or not helpful, when: a function wraps the column (`LOWER(email)`, unless there is an index on that expression), the pattern starts with a wildcard (`LIKE '%x'`), or most rows match anyway.
 
 **As a test:** run the critical queries on production-like volume and check the *plan* or the rows examined. Timing alone is noisy, and with 100 test rows a full scan is always fast. This is why N+1 and missing indexes escape: the test data is too small. Count queries per request instead: "loading 50 orders runs at most 3 queries".
+
+### A worked example
+
+```sql
+EXPLAIN SELECT * FROM orders WHERE user_id = 7 ORDER BY created_at DESC LIMIT 10;
+-- before: a sequential scan, then a sort
+CREATE INDEX ON orders (user_id, created_at);
+-- after: an index scan that reads the ten rows
+```
+
+The exact plan wording depends on the database, and with very few rows it may scan anyway.
+
+### Common mistakes
+
+- Testing performance with a hundred rows.
+- Indexing each column alone when the query filters on two together.
 
 ### Say it in an interview
 
@@ -262,6 +308,15 @@ Typical bug: save the profile, reload, old name. The write went to the primary a
 
 **CAP in one honest sentence:** *while* the network is split, a system either refuses some requests or risks giving inconsistent answers. **PACELC** adds: *else*, in normal operation, you still trade latency against consistency. The second is the daily choice.
 
+### Common mistakes
+
+- A fixed sleep for replication.
+- Calling every stale read a bug without knowing the promise.
+
+### In testing work
+
+Delay the replica on purpose and walk the user journey that writes and then reads.
+
 ### Say it in an interview
 
 "After saving, the author must see their own change; others can wait a few seconds."
@@ -299,6 +354,15 @@ expect(await stateOf(orderId)).toBe('paid');
 ```
 
 **Property test for consumers:** take a valid list of events. Shuffle it, duplicate some at random, and process it. The final state must equal the clean run. One test, and it covers a whole class of bugs.
+
+### A worked example
+
+"Email changed to A" then "email changed to B". Worker 2 finishes B before worker 1 finishes A, and the account ends with the old address. A version on each message lets the consumer drop A.
+
+### Common mistakes
+
+- Assuming exactly-once delivery.
+- A dead-letter queue nobody watches.
 
 ### Say it in an interview
 
@@ -356,6 +420,14 @@ sequenceDiagram
 
 The number is a **fencing token**. The *storage* must check it; the lock alone cannot protect you.
 
+### Picture it
+
+A hotel key card that stops working when a new one is issued for the room. The old guest may still walk up to the door; the door refuses.
+
+### Common mistakes
+
+- Checking "do I still hold the lock?" and then writing. The pause can happen between the two.
+
 ### Say it in an interview
 
 "Fencing is checked where the effect happens."
@@ -393,9 +465,18 @@ A service slows down. Each of 3 layers tries 3 times: 27 calls for one user acti
 
 Retry at **one** layer, with backoff, jitter and a budget (for example at most 10% extra traffic). Test it: make a dependency fail and *count the calls* it receives.
 
+### Common mistakes
+
+- Retrying errors that will never succeed, such as a validation failure.
+- No overall deadline.
+
 ### Say it in an interview
 
 "Three layers with three tries each can become 27 calls."
+
+Then they usually push:
+
+- **"What is a circuit breaker?"** After many failures it stops calling for a while and fails at once, then lets a few requests through to see whether the service is back.
 
 ## Ladders
 

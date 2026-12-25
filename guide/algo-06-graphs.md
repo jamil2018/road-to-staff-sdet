@@ -84,9 +84,23 @@ const graph = new Map<string, string[]>([['build', ['test']], ['test', ['deploy'
 
 The last line is the most important trick in hard problems: **put into the state everything that changes what you may do next.** The same cell with a new key is a new node.
 
+### Common mistakes
+
+- Choosing the node too small. If a key or a remaining budget changes what you may do, it belongs in the node.
+- Adding an edge in one direction only when the relation goes both ways.
+- Forgetting nodes that have no edges.
+
+### In testing work
+
+Test dependencies, service calls and page navigation are all graphs. Drawing one shows which tests a change can affect.
+
 ### Say it in an interview
 
 "Each word is a node and a one-letter change is an edge."
+
+Then they usually push:
+
+- **"How big is this graph?"** Count the nodes and edges aloud; the cost follows from them.
 
 ## BFS, correct
 
@@ -139,6 +153,16 @@ minute 0    minute 1    minute 2    minute 4
 
 **From both ends:** when start and goal are known, search from both and meet in the middle. With branching b and depth d: b^(d/2) twice instead of b^d.
 
+### Common mistakes
+
+- Marking nodes when they are taken out, so one node is queued many times.
+- Using BFS when edges have different costs.
+- Using DFS for "fewest steps".
+
+### In testing work
+
+A crawler that explores an application breadth first finds the shortest route to each page, which makes the shortest reproduction steps. It needs the visited set, or it loops between two pages.
+
 ### Say it in an interview
 
 "I mark on enqueue so no node is queued twice."
@@ -185,9 +209,22 @@ function hasCycle(graph: number[][]): boolean {
 }
 ```
 
+### Common mistakes
+
+- One visited flag in a directed graph, which calls a diamond (two paths to the same node) a cycle.
+- Starting from one node only and missing a cycle in another part.
+
+### In testing work
+
+Circular dependencies between test fixtures or packages show up as hangs or strange undefined imports. A check in CI can reject them and print the loop.
+
 ### Say it in an interview
 
 "Three colours separate "on the current path" from "finished"."
+
+Then they usually push:
+
+- **"Print the cycle."** Keep the current path in a list; when you meet a node on it, cut the list from that node.
 
 ## Topological sort
 
@@ -224,6 +261,29 @@ Take away what has no open dependency, and repeat. If something is left: a cycle
 **Alien alphabet:** the difficulty is to *find the edges*. Compare neighbors in the list; only the **first** different letter tells you something. And `abc` before `ab` is impossible.
 
 **How long with unlimited machines?** The longest path: `finish[job] = duration + max(finish[dependencies])`. That is the critical path of a CI pipeline: a nice link to your work.
+
+### In code
+
+```ts
+function order(n: number, edges: [number, number][]): number[] | null {
+  const next: number[][] = Array.from({ length: n }, () => []);
+  const need = new Array(n).fill(0);
+  for (const [a, b] of edges) { next[a].push(b); need[b]++; }   // a before b
+  const ready = need.flatMap((c, i) => (c === 0 ? [i] : []));
+  for (let head = 0; head < ready.length; head++)
+    for (const m of next[ready[head]]) if (--need[m] === 0) ready.push(m);
+  return ready.length === n ? ready : null;                     // null means a cycle
+}
+```
+
+### Common mistakes
+
+- Reading the edge direction backwards. Say "a must come before b" aloud.
+- Asserting one exact order in a test when several are valid. Check that every edge is respected.
+
+### In testing work
+
+This is how a pipeline orders jobs: everything with no open need can run in parallel.
 
 ### Say it in an interview
 
@@ -271,6 +331,16 @@ Always settle the nearest open node. Why may you? Every other way to it leads ov
 - **A\*:** Dijkstra plus an estimate of the rest. Correct if the estimate is never too high.
 - **All pairs:** Floyd-Warshall, three loops, O(V³). The middle node must be the *outer* loop.
 
+### Common mistakes
+
+- Marking a node final when it is pushed, not when it is popped.
+- Not skipping old heap entries.
+- Using it with negative costs.
+
+### In testing work
+
+Good cases: unreachable target, start equals target, two routes of equal cost, and a cheap long route against an expensive short one.
+
 ### Say it in an interview
 
 "Once popped with the smallest cost, a node cannot be improved."
@@ -317,6 +387,23 @@ Each group has a representative. `find` walks up and shortens the way. Best when
 
 **Minimum spanning tree (Kruskal):** sort edges by cost; take each one that connects two different groups. Union-find does the check. O(E log E).
 
+### In code
+
+```ts
+const parent = Array.from({ length: n }, (_, i) => i);
+const find = (x: number): number => (parent[x] === x ? x : (parent[x] = find(parent[x])));
+const union = (a: number, b: number) => { parent[find(a)] = find(b); };
+```
+
+### Common mistakes
+
+- Joining the items instead of their roots.
+- Comparing `parent[a] === parent[b]` instead of `find(a) === find(b)`.
+
+### In testing work
+
+Grouping failures: if test A shares an error with B, and B with C, all three belong to one investigation.
+
 ### Say it in an interview
 
 "With compression and union by size, operations are almost constant."
@@ -347,6 +434,27 @@ Bipartite check: colour A red, neighbours blue, their neighbours red. In a trian
 - **Clone a graph:** map from old to new. Put the copy into the map *before* visiting neighbors, or cycles never end.
 - **Bipartite** (two groups, no edge inside a group): color in turns with BFS. Two neighbors with the same color: impossible. Do not forget separate parts.
 - **Bridges** (connections whose loss splits the network): DFS with entry times and "lowest reachable time" (Tarjan). Rare; know that it exists and is O(V + E).
+
+### In code
+
+```ts
+function clone(n: GraphNode, made = new Map<GraphNode, GraphNode>()): GraphNode {
+  if (made.has(n)) return made.get(n)!;
+  const copy: GraphNode = { value: n.value, next: [] };
+  made.set(n, copy);                                   // before visiting neighbours
+  copy.next = n.next.map(m => clone(m, made));
+  return copy;
+}
+```
+
+### Common mistakes
+
+- Returning the original node inside the copy, so the two graphs stay linked.
+- Checking bipartiteness from one start when the graph has several parts.
+
+### In testing work
+
+Test a copy by changing it and asserting the original did not change. Equality alone passes for a shared reference. A bridge is a single point of failure, which is where a resilience test belongs.
 
 ### Say it in an interview
 
@@ -408,6 +516,15 @@ function buildGraph(n: number, edges: [number, number][], directed: boolean): nu
 **Why O(V + E) and not O(V × E)?** Each node is processed once, and each connection is looked at once (twice if undirected). You *add*, because the inner loop runs over the neighbors of this node, not over all edges.
 
 **Why does BFS find the shortest path?** It visits everything at distance 1, then everything at distance 2, and so on. When it reaches the goal for the first time, all shorter distances have already been checked. DFS may reach the goal by a long detour first.
+
+### Common mistakes
+
+- Saying DFS finds the shortest path.
+- Quoting O(n²) for a walk over an adjacency list, which is O(V + E).
+
+### In testing work
+
+When someone asks "what else can this change break?", they are asking for everything reachable in the reversed dependency graph.
 
 ### Say it in an interview
 

@@ -258,6 +258,12 @@ await expect(page.getByRole('button', { name: 'Delete' })).toBeFocused();
 
 **What does axe find?** Missing labels, contrast, invalid ARIA. Not: whether "image123" is a useful description, whether the order makes sense, or whether the process can be completed. Studies give different shares, often between a third and a half of the problems. So say "part of them", not a precise number.
 
+### Common mistakes
+
+- Trusting an automated scan as proof.
+- Never trying the keyboard alone.
+- `aria` labels added where a native element would do.
+
 ### Say it in an interview
 
 "I automate what rules can detect, check keyboard and screen reader by hand on key flows, and role-based locators make tests push for better markup."
@@ -337,6 +343,11 @@ You cannot roll back an installed app. So use server-side flags, staged rollout,
 | Native (Swift, Kotlin) | Two code bases: business rules are tested twice, or shared through the API |
 | React Native, Flutter | Logic once. Flutter draws its own controls, so check that identifiers reach the accessibility tree |
 | WebView | Switch the context in Appium. The browser version depends on the device |
+
+### Common mistakes
+
+- Testing on one new phone and fast wifi.
+- Never interrupting the app with a call, a lock or lost network.
 
 ### Say it in an interview
 

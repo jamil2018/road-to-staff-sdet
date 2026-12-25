@@ -518,7 +518,7 @@ for (const [dr, dc] of dirs) {
 - **Diagonals:** `r − c` is constant in one direction, `r + c` in the other.
 - **Mark in place:** use the first row and column as notes, for O(1) memory.
 
-### A worked example
+### Rotating a grid
 
 Rotate 90° clockwise, in two moves:
 
@@ -600,10 +600,6 @@ function nextPermutation(a: number[]): void {
 ### In testing work
 
 It generates orderings one at a time without storing them all, which is how you can try every order of a few events to expose an order dependency. Past 8 events the count is too large (8! = 40,320), so sample instead.
-
-### Say it in an interview
-
-"I find the rightmost place that can grow, grow it as little as possible, and make the rest as small as possible."
 
 ### Say it in an interview
 

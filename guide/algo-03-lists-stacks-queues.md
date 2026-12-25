@@ -77,9 +77,36 @@ Four tools solve nearly all list problems:
 
 **Combined:** *Is the list a palindrome, with O(1) memory?* Find the middle, reverse the second half, compare, and restore it. Mention the restoring: changing the caller's data is a side effect.
 
+### A worked example
+
+Remove the value 2 from `1 → 2 → 3`, with a dummy in front:
+
+| Step | List | What happens |
+|---|---|---|
+| start | `D → 1 → 2 → 3` | `prev` is D |
+| 1 | `prev` moves to 1 | the next value is 2 |
+| 2 | `D → 1 → 3` | `prev.next = prev.next.next` |
+
+Return `dummy.next`. The same code removes the first node with no special case.
+
+### Common mistakes
+
+- Overwriting `next` before saving it.
+- Returning the old head after it moved or was removed.
+- Comparing values where identity is meant: two nodes can both hold 5.
+- Not testing a list of one node.
+
+### In testing work
+
+Test data for lists should include: empty, one, two, the target first, the target last, and a loop if the code claims to handle one. A test that walks the result needs a step limit, or a bug that creates a loop hangs the run instead of failing it.
+
 ### Say it in an interview
 
 "Let me draw three nodes and move the pointers once."
+
+Then they usually push:
+
+- **"Array or linked list here?"** An array unless you must insert or remove next to a node you already hold. Arrays are faster to read in practice.
 
 ## Why Floyd's cycle trick works
 
@@ -110,6 +137,46 @@ Distance head → cycle start: a. Start → meeting point: b. Rest of the cycle:
 - So walking **a** steps from the head, or from the meeting point, ends at the same node: the cycle start.
 
 The same trick finds a duplicate in an array of n + 1 numbers from 1 to n, with `i → nums[i]` as the "next" pointer.
+
+### A worked example
+
+`1 → 2 → 3 → 4 → 5 → 3` (5 points back to 3):
+
+| Turn | Slow | Fast |
+|---|---|---|
+| start | 1 | 1 |
+| 1 | 2 | 3 |
+| 2 | 3 | 5 |
+| 3 | 4 | 4 |
+
+They meet at 4. Now one walker from the head and one from 4, one step each: 1 and 4, then 2 and 5, then 3 and 3. The loop starts at 3.
+
+### In code
+
+```ts
+function cycleStart(head: ListNode | null): ListNode | null {
+  let slow = head, fast = head;
+  while (fast?.next) {
+    slow = slow!.next;
+    fast = fast.next.next;
+    if (slow === fast) {
+      let p = head;
+      while (p !== slow) { p = p!.next; slow = slow!.next; }
+      return p;
+    }
+  }
+  return null;
+}
+```
+
+### Common mistakes
+
+- Comparing before moving, so both walkers are equal at the start.
+- Checking `fast` but not `fast.next`, which crashes on a list without a loop.
+
+### In testing work
+
+The same problem is a circular dependency: a fixture that needs a fixture that needs the first one, or redirects that lead back to each other. Detect it and fail with the path, instead of timing out.
 
 ### Say it in an interview
 
@@ -178,9 +245,40 @@ Two ideas are enough. (1) Keep finished terms on a stack; `*` and `/` change the
 
 *What an SDET adds:* compare against a trusted evaluator with random valid expressions.
 
+### In code
+
+```ts
+function warmer(t: number[]): number[] {
+  const wait = new Array(t.length).fill(0);
+  const stack: number[] = [];                    // days still waiting, temperatures falling
+  for (let i = 0; i < t.length; i++) {
+    while (stack.length && t[stack.at(-1)!] < t[i]) {
+      const day = stack.pop()!;
+      wait[day] = i - day;
+    }
+    stack.push(i);
+  }
+  return wait;
+}
+```
+
+### Common mistakes
+
+- Popping or peeking an empty stack. In bracket matching, `")("` is the case that finds it.
+- Returning true while openers are still on the stack.
+- `<=` instead of `<`, which treats an equal day as warmer.
+
+### In testing work
+
+Stack traces are this structure: the top line is where it failed, the lines below are who called. Checking that every "open" has a matching "close", in reverse order, is how you validate nested logs or setup and teardown order.
+
 ### Say it in an interview
 
 "A monotonic stack keeps only candidates that can still matter."
+
+Then they usually push:
+
+- **"Why is it O(n) with a loop inside?"** Each index is pushed once and popped at most once.
 
 ## Queues
 
@@ -217,9 +315,33 @@ nums 1 3 -1 -3 5, k = 3        (values in the queue)
 
 **Ring buffer:** fixed array, start index and count. O(1) and no growing memory. Used for logs and "last n events".
 
+### A worked example
+
+A rate limit of 3 requests per 10 seconds, with requests at 1, 2, 3, 4 and 12:
+
+| Time | Queue after dropping old entries | Allowed? |
+|---|---|---|
+| 1, 2, 3 | 1 2 3 | yes, yes, yes |
+| 4 | 1 2 3 | no, already full |
+| 12 | 3 | yes: 1 and 2 are older than 10 s |
+
+### Common mistakes
+
+- `shift()` on a long queue inside a loop.
+- In a sliding maximum, storing values instead of indexes, so you cannot tell when one leaves.
+- Forgetting that a real job queue can deliver the same job twice.
+
+### In testing work
+
+Work queues are everywhere in test infrastructure. Test order, an empty queue, a job that fails and returns, two consumers at once, and what happens when the queue grows faster than it drains.
+
 ### Say it in an interview
 
 "A deque of indexes in falling value order gives the window maximum in O(n)."
+
+Then they usually push:
+
+- **"Make it safe with several workers."** In one process, take the item with no `await` between the check and the removal. Across machines, you need a broker that hides a taken message until it is acknowledged.
 
 ## Design problems in this family
 
@@ -253,9 +375,42 @@ nums 1 3 -1 -3 5, k = 3        (values in the queue)
 
 Idea behind all: *each structure repairs the weakness of the other.*
 
+### A worked example
+
+LRU cache of size 2, newest first:
+
+| Operation | Order | Result |
+|---|---|---|
+| put a, put b | b, a | |
+| get a | a, b | hit, a becomes newest |
+| put c | c, a | b is evicted |
+| get b | c, a | miss |
+
+In JavaScript a `Map` keeps insertion order, so delete and re-insert gives the same behaviour in a few lines:
+
+```ts
+get(k) { if (!m.has(k)) return; const v = m.get(k); m.delete(k); m.set(k, v); return v; }
+```
+
+(Inside a class, with `m` as its field.) Say that you know this shortcut, and offer the linked list version if they want the structure itself.
+
+### Common mistakes
+
+- Updating one structure and not the other.
+- Counting an update of an existing key as a new entry and evicting wrongly.
+- Forgetting that reading also counts as use.
+
+### In testing work
+
+Test a cache by sequences, not single calls: fill to capacity, touch the oldest, add one more, check who left. Compare random sequences against a slow model built from a plain array.
+
 ### Say it in an interview
 
 "A map gives the node at once, and a doubly linked list moves it to the front in O(1)."
+
+Then they usually push:
+
+- **"Add an expiry time."** Store the time with each entry, treat an expired one as missing on read, and pass the clock in so a test can move it.
 
 ## Basics you must be able to explain
 
@@ -309,6 +464,15 @@ function reverse(head: ListNode | null): ListNode | null {
 **Why a dummy node?** To delete a node you need the one *before* it. The first node has none, so you would need a special case. With a dummy in front, each real node has a predecessor. Return `dummy.next`.
 
 **What is a stack for, really?** For things that must be finished in reverse order. When function A calls B, and B calls C, then C must finish first. That is why recursion uses a stack, and why you can turn each recursion into a loop with your own stack.
+
+### Common mistakes
+
+- Saying a linked list is "faster for insertion" without adding "once you hold the node". Finding it is O(n).
+- Mixing up the two orders: a stack is last in, first out; a queue is first in, first out.
+
+### In testing work
+
+Undo features are stacks and notification delivery is a queue. Knowing which one a feature claims to be tells you which order to assert.
 
 ### Say it in an interview
 
