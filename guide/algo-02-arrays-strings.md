@@ -87,9 +87,39 @@ L=0(1)           R=8(7)   area 8*1 = 8     move L (lower)
 
 **threeSum** = sort + fix one + two pointers. The difficulty is duplicates: skip equal values for the first number, and after a hit for the second.
 
+### In code
+
+```ts
+function pairWithSum(a: number[], target: number): [number, number] | undefined {
+  let left = 0, right = a.length - 1;       // a is sorted
+  while (left < right) {                    // one item cannot pair with itself
+    const sum = a[left] + a[right];
+    if (sum === target) return [left, right];
+    if (sum < target) left++;               // a[left] is too small for every partner
+    else right--;                           // a[right] is too big for every partner
+  }
+}
+```
+
+O(n) time and O(1) extra memory. A `Map` also gives O(n) and works unsorted, at the price of O(n) memory.
+
+### Common mistakes
+
+- Using this on unsorted input. The argument for dropping a side is gone.
+- `left <= right`, which pairs an item with itself.
+- Sorting numbers without a comparator.
+
+### In testing work
+
+Matching two sorted streams works the same way: expected events and actual events by timestamp, advancing whichever is behind, and reporting what was skipped.
+
 ### Say it in an interview
 
 "If even the smallest partner is too big for this value, no pair with it can work, so I drop it."
+
+Then they usually push:
+
+- **"What if you need all pairs?"** After a hit, move both pointers and skip equal values so a pair is reported once.
 
 ## Trapping rain water, three levels
 
@@ -133,9 +163,42 @@ Water above bar i = min(highest to the left, highest to the right) − height.
 
 Presenting this development is better than writing version 3 from memory.
 
+### In code
+
+```ts
+function trap(h: number[]): number {
+  let left = 0, right = h.length - 1;
+  let leftMax = 0, rightMax = 0, water = 0;
+  while (left < right) {
+    if (h[left] < h[right]) {              // the left side decides
+      leftMax = Math.max(leftMax, h[left]);
+      water += leftMax - h[left++];
+    } else {
+      rightMax = Math.max(rightMax, h[right]);
+      water += rightMax - h[right--];
+    }
+  }
+  return water;
+}
+```
+
+### Common mistakes
+
+- Using the nearest taller wall instead of the highest one on that side.
+- Adding a negative amount because the maximum is updated *after* subtracting.
+- Forgetting that the two end positions can never hold water.
+
+### In testing work
+
+The cases to name are a flat line, one wall, steadily rising heights and steadily falling heights, all of which hold nothing, then one valley with a known answer. It is a clean example of using inputs whose result you know without running the code.
+
 ### Say it in an interview
 
 "I can go from O(n²) to O(n) time and then to O(1) memory."
+
+Then they usually push:
+
+- **"Why is it safe when you do not know the true right maximum?"** On the side you process, the other side is already known to be at least as high, so it cannot be the limit.
 
 ## Sliding window: one template
 
@@ -143,8 +206,6 @@ Presenting this development is better than writing version 3 from memory.
 
 
 <!-- sim: sliding-window -->
-
-### A worked example
 
 ### Step by step
 
@@ -184,9 +245,35 @@ The trick: allow *negative* counts for spare copies. A letter becomes "missing" 
 
 **When a window fails:** negative numbers. Growing no longer means more. Use prefix sums.
 
+### A worked example
+
+Longest part without a repeated character in `abcab`:
+
+| Right | Window before fixing | Fix | Length |
+|---|---|---|---|
+| a, b, c | `abc` | none | 3 |
+| a | `abca` | drop `a` | 3 |
+| b | `bcab` | drop `b` | 3 |
+
+The window only moves forward, so each character enters once and leaves once.
+
+### Common mistakes
+
+- `if` where `while` is needed: one removal may not be enough.
+- Recording the best while the window is still invalid.
+- Removing an item from the array but not from the counts.
+
+### In testing work
+
+Rate limits and alerts are windows over time: "more than 5 failures within 60 seconds". Keep the timestamps in a queue, add the new one, drop those older than 60 seconds, check the size. Test exactly 60 seconds, because that edge is where the rule is usually wrong.
+
 ### Say it in an interview
 
 "Longest: shrink until valid. Shortest: shrink while valid."
+
+Then they usually push:
+
+- **"Why is it O(n) with a loop inside a loop?"** `left` only increases, so the inner loop runs at most n times in total.
 
 ## Prefix sums
 
@@ -220,9 +307,47 @@ In 2D: `sum(r1..r2, c1..c2) = P[r2][c2] − P[r1−1][c2] − P[r2][c1−1] + P[
 
 **Difference array:** the reverse. To add v to l..r: `d[l] += v`, `d[r+1] -= v`. After all updates, one running sum gives the result.
 
+### A worked example
+
+"How many failures between run 2 and run 4?" with failures per run `[3, 0, 2, 5, 1]`:
+
+| Index | 0 | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|---|
+| prefix | 0 | 3 | 3 | 5 | 10 | 11 |
+
+Runs at positions 1 to 3 (counting from 0) are `prefix[4] − prefix[1] = 10 − 3 = 7`.
+
+### In code
+
+```ts
+function countRanges(a: number[], k: number): number {
+  const seen = new Map([[0, 1]]);          // the empty prefix
+  let sum = 0, count = 0;
+  for (const x of a) {
+    sum += x;
+    count += seen.get(sum - k) ?? 0;       // query first
+    seen.set(sum, (seen.get(sum) ?? 0) + 1);
+  }
+  return count;
+}
+```
+
+### Common mistakes
+
+- Off by one between `prefix` (length n + 1) and the array (length n).
+- Updating the map before querying, which counts an empty stretch when k is 0.
+
+### In testing work
+
+Dashboards answer "errors between 10:00 and 11:00" from running counters: subtract two readings. A counter that resets on restart breaks the subtraction, which is worth a test.
+
 ### Say it in an interview
 
 "A range with sum k ends here if an earlier prefix equals the current one minus k."
+
+Then they usually push:
+
+- **"Why not a sliding window?"** With negative numbers, growing the window does not always raise the sum, so the window rule fails.
 
 ## Kadane
 
@@ -264,9 +389,36 @@ At 4 it starts again, because a total of -3 only hurts.
 
 Start with the first number, not with 0, or all-negative input gives a wrong 0. It is dynamic programming with one variable.
 
+### In code
+
+```ts
+function maxSubarray(a: number[]): number {
+  let here = a[0], best = a[0];            // assumes at least one item
+  for (let i = 1; i < a.length; i++) {
+    here = Math.max(a[i], here + a[i]);    // start again, or extend
+    best = Math.max(best, here);
+  }
+  return best;
+}
+```
+
+### Common mistakes
+
+- Starting `best` at 0.
+- Resetting `here` to 0 and losing the all-negative case.
+- Reading "subarray" as "subsequence". For a subsequence you would just add all positive numbers.
+
+### In testing work
+
+Good cases: one item, all negative, all positive, and a big negative in the middle where the answer should *not* cross it. Comparing with a two-loop brute force on random arrays finds mistakes quickly.
+
 ### Say it in an interview
 
 "At each position I only need the best sum ending there."
+
+Then they usually push:
+
+- **"Return the stretch itself."** Remember the start index whenever you restart, and copy start and end whenever `best` improves.
 
 ## Hashing with an invariant
 
@@ -295,9 +447,39 @@ Count stretches with sum 3 in `[1, 2, 1, 2]`. Start with `{0: 1}`. Running sums 
 
 **longestConsecutive:** put all in a set. Start counting only at numbers *without* a predecessor. The inner loop then touches each number once in total: O(n), although it looks nested.
 
+### In code
+
+```ts
+function longestConsecutive(a: number[]): number {
+  const all = new Set(a);
+  let best = 0;
+  for (const x of all) {
+    if (all.has(x - 1)) continue;          // not the start of a run
+    let end = x;
+    while (all.has(end + 1)) end++;
+    best = Math.max(best, end - x + 1);
+  }
+  return best;
+}
+```
+
+### Common mistakes
+
+- Looping over the original array, so duplicated starts repeat the same walk.
+- A map entry set before the query, so an item pairs with itself.
+- Using arrays or objects as keys. They compare by identity, so build a string key.
+
+### In testing work
+
+The habit of writing the invariant transfers directly to assertions: "every order in the list appears exactly once in the export" is a map of counts and one check.
+
 ### Say it in an interview
 
 "The map holds how often each prefix sum has occurred before this index."
+
+Then they usually push:
+
+- **"What is the worst case of a hash map?"** O(n) per lookup if everything collides. In interviews we assume average O(1) and say so.
 
 ## Matrices
 
@@ -336,9 +518,33 @@ for (const [dr, dc] of dirs) {
 - **Diagonals:** `r − c` is constant in one direction, `r + c` in the other.
 - **Mark in place:** use the first row and column as notes, for O(1) memory.
 
+### A worked example
+
+Rotate 90° clockwise, in two moves:
+
+```text
+1 2 3    transpose    1 4 7    reverse rows    7 4 1
+4 5 6    ───────►     2 5 8    ───────►        8 5 2
+7 8 9                 3 6 9                    9 6 3
+```
+
+### Common mistakes
+
+- Using the number of rows as the number of columns. Test with a 2 × 3 grid, not only a square one.
+- Transposing the whole square twice: the inner loop must start at the diagonal.
+- Reading `grid[r][c]` before checking that row `r` exists.
+
+### In testing work
+
+Test matrices are grids too: browsers by operating systems by roles. Walking them, and leaving out combinations that cannot exist, is the same bounds-and-rules code.
+
 ### Say it in an interview
 
 "I treat each cell as a node with up to four neighbours."
+
+Then they usually push:
+
+- **"Can you do it without extra memory?"** Say what you would overwrite, and ask whether the caller allows the input to change.
 
 ## Next permutation
 
@@ -370,6 +576,34 @@ for (const [dr, dc] of dirs) {
 1. From the right, find the first drop: 3 < 5. The tail `5 4 2` is already the largest arrangement.
 2. Swap 3 with the *smallest larger* one in the tail: 4. → `1 4 5 3 2`
 3. Reverse the tail: `1 4 2 3 5`.
+
+### In code
+
+```ts
+function nextPermutation(a: number[]): void {
+  let i = a.length - 2;
+  while (i >= 0 && a[i] >= a[i + 1]) i--;          // find the first that can grow
+  if (i >= 0) {
+    let j = a.length - 1;
+    while (a[j] <= a[i]) j--;                      // smallest larger one
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  for (let l = i + 1, r = a.length - 1; l < r; l++, r--) [a[l], a[r]] = [a[r], a[l]];
+}
+```
+
+### Common mistakes
+
+- `>` instead of `>=`, which breaks on equal values such as `1 5 5`.
+- Sorting the tail, which works but costs n log n for something already in falling order.
+
+### In testing work
+
+It generates orderings one at a time without storing them all, which is how you can try every order of a few events to expose an order dependency. Past 8 events the count is too large (8! = 40,320), so sample instead.
+
+### Say it in an interview
+
+"I find the rightmost place that can grow, grow it as little as possible, and make the rest as small as possible."
 
 ### Say it in an interview
 
@@ -407,9 +641,38 @@ Simple and O(n log n). With counts it is O(n). Say both.
 - **Anagram in a window:** fixed-size counts, and one number for "letters that match".
 - **Pattern search:** brute force O(nm). KMP is O(n + m): the table stores, for each position, the longest prefix that is also a suffix, so the text pointer never goes back. Rabin-Karp uses a rolling hash and must verify hits. Know the ideas; writing KMP is rarely asked.
 
+### In code
+
+```ts
+function sameLetters(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  const count = new Map<string, number>();
+  for (const c of a) count.set(c, (count.get(c) ?? 0) + 1);
+  for (const c of b) {
+    const left = count.get(c);
+    if (!left) return false;               // missing or used up
+    count.set(c, left - 1);
+  }
+  return true;
+}
+```
+
+### Common mistakes
+
+- Indexing `s[i]` over emoji, which splits them. `for (const c of s)` reads whole code points.
+- Forgetting case, spaces and accents until the interviewer asks.
+
+### In testing work
+
+Text bugs are a rich test area: very long names, emoji, right-to-left text, leading spaces, and two Unicode spellings of the same letter (`normalize('NFC')` makes them equal).
+
 ### Say it in an interview
 
 "Are the characters only lowercase letters? Then an array of 26 counts is enough."
+
+Then they usually push:
+
+- **"And if the text is a 10 GB file?"** Count while reading it in chunks. Memory depends on the number of different characters, not on the file size.
 
 ## Basics you must be able to explain
 
@@ -454,6 +717,16 @@ function moveZeroes(a: number[]): void {
 ```
 
 The comment is the *invariant*. If you can say it, you can prove the code.
+
+### Common mistakes
+
+- Saying "array lookup is O(1)" and then using `find`, which searches and is O(n).
+- Mixing up subarray and subsequence.
+- Calling an algorithm in place while it builds a copy with `slice` or spread.
+
+### In testing work
+
+"Contiguous or not" also matters when asserting on logs: "these three lines appear in order" allows gaps (a subsequence), while "these three lines appear together" does not.
 
 ### Say it in an interview
 

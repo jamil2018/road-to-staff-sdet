@@ -76,9 +76,35 @@ flowchart TD
 
 **If you know the problem already, say so.** Pretending is easy to notice.
 
+### A worked example
+
+"Return the first test name that appears twice." A strong first five minutes:
+
+| You say | Why it helps |
+|---|---|
+| "First *second occurrence* while reading left to right?" | `[a, b, b, a]` gives `b` or `a` depending on the reading |
+| "What if nothing repeats? I'd return `undefined`." | Settles the output before code |
+| "One pass with a set, O(n) time and memory. Shall I code that?" | Gives a chance to redirect you early |
+
+### Common mistakes
+
+- Starting to type before agreeing on what the input and output are.
+- Going silent for ten minutes. Say what you are trying, even when it fails.
+- Saying "done" without tracing one input.
+- Defending an idea after the interviewer has hinted it is wrong. A hint is information.
+
+### In testing work
+
+An interview round is a small version of clarifying a ticket: restate it, ask about limits and failure cases, agree on the approach, then check your own result. SDET rounds often end with "how would you test it?", so keep five cases ready.
+
 ### Say it in an interview
 
 "Let me restate it to be sure, then ask about the input size."
+
+Then they usually push:
+
+- **"Can you do better?"** Name the repeated work and the current cost before proposing anything.
+- **"What if the input does not fit in memory?"** Process it in chunks or as a stream, and say which parts of your state still grow.
 
 ## Let the input size choose for you
 
@@ -125,9 +151,23 @@ flowchart TD
 
 Roughly 10⁸ simple steps take about a second. So ask "how large can n be?" It is a hint you are allowed to request.
 
+### Common mistakes
+
+- Judging cost by the number of loops you can see, while `includes` or `slice` hides another loop inside one.
+- Optimising a problem where `n` is 20. Plain backtracking is expected there.
+- Forgetting memory: an `n × n` table for `n = 100,000` is 10¹⁰ cells and cannot exist.
+
+### In testing work
+
+The same sum tells you when a test helper will hurt. Comparing every report row with every expected row is fine for 100 rows and takes minutes for 100,000. Index one side in a `Map` first.
+
 ### Say it in an interview
 
 "With n up to 100,000, a quadratic solution is about 10 billion steps, so I need n log n or better."
+
+Then they usually push:
+
+- **"What if n were 10 times larger?"** Put the new value into each cost. O(n log n) grows about tenfold, O(n²) grows a hundredfold.
 
 ## Complexity you must be able to derive
 
@@ -168,9 +208,24 @@ Total O(n log n). The outer loop doubles, so it is not n times.
 - **Memoized recursion:** number of states × work per state.
 - **Space** includes the recursion depth: O(h) for a tree. That is O(n) for a tree shaped like a list.
 
+### Common mistakes
+
+- Calling a sliding window O(n²) because one loop is inside another. Count how often each element moves: at most twice.
+- Forgetting that sorting inside a loop costs `n log n` *each time*.
+- Reporting time and leaving out extra memory.
+- Using one letter for two inputs. Two lists of size `a` and `b` give O(a × b), not O(n²).
+
+### In testing work
+
+A suite that takes four times as long when the data doubles has a quadratic part. Timing a helper at two sizes is a quick way to find it without reading all the code.
+
 ### Say it in an interview
 
 "There are 2^n subsets and copying each costs n, so O(n·2^n)."
+
+Then they usually push:
+
+- **"Is `push` really O(1)?"** On average. Now and then the array is copied to a bigger block, and spread over all pushes that is constant per push.
 
 ## Recursion you can trust
 
@@ -213,9 +268,24 @@ Do not trace every call. Think like this:
 
 If you cannot write sentence 1, the code will not work.
 
+### Common mistakes
+
+- A base case that the input can jump over, such as stopping at `n === 0` when `n` steps by 2 from an odd number.
+- Changing a shared array in one branch and not undoing it before the next.
+- Forgetting to `return` the recursive result, which gives `undefined`.
+- Deep recursion on a long chain. JavaScript throws "Maximum call stack size exceeded" after some thousands of frames.
+
+### In testing work
+
+Recursion appears when you walk nested things: a JSON response, a DOM tree, folders of test files. A deep compare of two responses is the classic one: base case for plain values, recurse for objects and arrays.
+
 ### Say it in an interview
 
 "`height(node)` returns the height of this subtree: zero if empty, otherwise one plus the taller child."
+
+Then they usually push:
+
+- **"Do it without recursion."** Keep your own stack in an array: push the start, pop, handle, push the children. The memory is the same, but it lives on the heap.
 
 ## When you are stuck
 
@@ -258,9 +328,23 @@ flowchart TD
 
 A precise question: "I have O(n²), and the repeated work is finding the maximum of the window. I'm looking for a structure that keeps it. Am I on the right track?"
 
+### Common mistakes
+
+- Trying patterns at random without saying what you are missing.
+- Looking only at the sample given. Make your own small case with a duplicate or a negative number.
+- Throwing away the brute force. A working O(n²) answer beats an unfinished clever one.
+
+### In testing work
+
+The same moves debug a flaky test: reproduce it in the smallest case, write down what you know, and ask which step repeats or depends on order.
+
 ### Say it in an interview
 
 "I am stuck on doing this without the inner loop. What I am recomputing is the sum, so maybe prefix sums."
+
+Then they usually push:
+
+- **"Here is a hint: think about sorting."** Take it aloud: "If it were sorted, the pairs I need would move in one direction, so I could use two pointers."
 
 ## Sentences that keep you in control
 
@@ -294,6 +378,20 @@ A precise question: "I have O(n²), and the repeated work is finding the maximum
 - "I'm choosing the map because lookups are the repeated work. It costs O(n) memory."
 - "Before I say it's finished, I'd like to trace this input."
 - "I see a bug: with an empty input, this line fails. I'll fix it."
+
+### Common mistakes
+
+- Reading code aloud symbol by symbol. Say the intent: "this loop drops items that left the window".
+- Asking "is that right?" after every line. Check at the plan and at the end.
+- Filling silence with apologies. "Let me think for half a minute" is enough.
+
+### In testing work
+
+These are the sentences of a good incident update: what I know, what I assume, what I am doing next.
+
+### Say it in an interview
+
+"Here is my plan and its cost. If that sounds reasonable, I'll code it and then trace an example."
 
 ### Say it in an interview
 
@@ -334,9 +432,23 @@ The third case is the one that finds the bug.
 
 Always try: empty, one element, two elements, all equal, sorted, reversed, negative, zero, maximum size, answer at the first and at the last position, no answer. Choose the three that threaten *your* code, and say why.
 
+### Common mistakes
+
+- Testing only the example from the statement, which your code was written around.
+- Tracing what you meant instead of what the line says.
+- Fixing a bug with a special case before understanding why it happens.
+
+### In testing work
+
+This is boundary and partition testing applied to your own code: one case per kind of input, plus the edges. In an SDET interview, name those words, because it is your home ground.
+
 ### Say it in an interview
 
 "Let me check empty input, one element and all-equal values."
+
+Then they usually push:
+
+- **"How would you test it in a real project?"** A table of fixed cases, plus random inputs compared against a slow version that is obviously correct.
 
 ## In depth: deriving complexity, with the working shown
 
@@ -479,6 +591,17 @@ const top = [...count].sort((a, b) => b[1] - a[1])[0];
 | Key of a pair | `` `${r},${c}` `` or `r * cols + c` | Arrays as Map keys compare by identity |
 
 Languages: use the one you think in. TypeScript is generally accepted, but check. If you often need heaps and sorted structures, Python has a shorter toolbox.
+
+### Common mistakes
+
+- Using an object as a map and meeting keys such as `"constructor"`. Use `Map`.
+- `sort` changes the array it is given. Copy first with `[...a]` if the caller needs the order.
+- `Math.max(...hugeArray)` can fail with a stack error. Loop instead.
+- `indexOf` or `includes` inside a loop, which makes it quadratic.
+
+### In testing work
+
+These are the everyday tools of test code: `Set` to find duplicate IDs, `Map` to group results by test, a comparator to rank the slowest tests.
 
 ### Say it in an interview
 
