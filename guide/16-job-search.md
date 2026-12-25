@@ -76,6 +76,11 @@ Read the duties, not the title. "Staff" at a 30-person startup may be senior els
 
 Given your profile, also search **developer productivity** and **AI quality or evaluation** roles. Test infrastructure plus agents is an unusual combination.
 
+### Common mistakes
+
+- Skipping adverts because the title differs.
+- Applying to "staff" roles that describe manual execution.
+
 ### Say it in an interview
 
 "What does success look like in this role after a year?"
@@ -131,6 +136,12 @@ Summary example:
 
 > Test infrastructure engineer with 8 years of experience, 5 in automation platforms and CI/CD. Builds TypeScript and Playwright systems used across teams, and AI agent workflows with measured evaluation. Looking for staff scope in quality or developer productivity.
 
+### Common mistakes
+
+- A list of tools where results should be.
+- Numbers you cannot explain.
+- "We" lines that hide what you did.
+
 ### Say it in an interview
 
 "Reduced [measure] for [who] by [action]."
@@ -184,6 +195,11 @@ flowchart TD
 
 **Remote and international:** ask early about location rules, contract type (employee, employer of record, contractor), currency, working hours and visa. Compare net income after tax, benefits, leave and insurance.
 
+### Common mistakes
+
+- Waiting to feel ready before any application.
+- Asking a stranger for a referral with no context.
+
 ### Say it in an interview
 
 "I saw your team is working on [thing]; I have done [relevant thing]. Could we talk?"
@@ -217,6 +233,11 @@ flowchart TD
 **Expected salary?** "I'd like to understand the scope and level first. What range is budgeted?" If pressed, give a researched range whose lower end you would accept.
 
 Ask: level, rounds, language, AI policy, timeline, reason for the opening.
+
+### Common mistakes
+
+- Criticising your current employer.
+- Naming a salary before knowing the level.
 
 ### Say it in an interview
 
@@ -267,6 +288,12 @@ flowchart LR
 5. Make one clear request with a reason: "If we can reach X, I'm ready to sign."
 6. Never invent another offer.
 7. Get every promise in the written contract. Resign only after signing.
+
+### Common mistakes
+
+- Accepting on the call.
+- Inventing a competing offer.
+- Asking for many small things one after another.
 
 ### Say it in an interview
 
@@ -362,6 +389,11 @@ After three loops, write the hardest question from each. If two were about syste
 
 Ask for feedback once, politely. Look for patterns: no replies means resume or targeting; failing screens means pitch or fundamentals; failing finals means depth, scope or stories. Change one thing and continue.
 
+### Common mistakes
+
+- Arguing with the feedback.
+- Changing everything after a single result.
+
 ### Say it in an interview
 
 "Thank you. Is there one area you would suggest I work on?"
@@ -397,6 +429,11 @@ A card beside your screen: clarify first, say the plan, check in, test the answe
 - Test camera, microphone, editor and screen sharing. Keep water, paper and your story bullets ready.
 - Join 5 minutes early. Have two questions prepared per interviewer.
 - A bad round does not decide the day. Start the next one fresh.
+
+### Common mistakes
+
+- Studying something new that morning.
+- Carrying a bad round into the next one.
 
 ### Say it in an interview
 

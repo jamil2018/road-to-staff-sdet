@@ -631,19 +631,112 @@ With one server, check and change without an `await` between them (reserve first
 
 ## Arrays, maps, iteration
 
-- `map` transforms, `filter` selects, `reduce` folds, `some`/`every` test, `find` returns the first match.
-- `sort` mutates and compares as **strings** by default: `[10, 9].sort()` gives `[10, 9]`. Pass `(a, b) => a - b`, or use `toSorted` for a copy.
-- `Map` allows any key type, keeps insertion order and has `size`. Prefer it over an object for dynamic keys.
-- `Set` for uniqueness and O(1) average lookups.
-- `WeakMap` keys do not prevent garbage collection.
-- Generators (`function*`) produce values lazily. `for await` consumes async streams.
+### What it is
+
+The built-in ways to hold a collection and walk through it. An **array** keeps items in order, a **Map** finds a value by key, a **Set** remembers which values it has seen.
+
+### The pieces
+
+| Piece | Use it for | Example |
+|---|---|---|
+| `map`, `filter` | a new list from an old one | names of the failed tests |
+| `some`, `every`, `find` | a yes/no answer, or the first match | is any test flaky? |
+| `reduce` | one result from many items | total duration |
+| `Map` | lookup by any key | test name to results |
+| `Set` | uniqueness | order ids already seen |
+
+### A worked example
+
+```ts
+const results = [
+  { name: 'login', ok: true, ms: 900 },
+  { name: 'pay', ok: false, ms: 4200 },
+  { name: 'cart', ok: true, ms: 1500 },
+];
+const failed = results.filter(r => !r.ok).map(r => r.name);          // ['pay']
+const total = results.reduce((sum, r) => sum + r.ms, 0);             // 6600
+const slowest = [...results].sort((a, b) => b.ms - a.ms)[0].name;    // 'pay'
+```
+
+`[...results]` copies before sorting, because `sort` changes the array it is called on.
+
+### How it works, step by step
+
+1. `filter` calls your function once per item and keeps those that return true.
+2. `map` calls it once per item and collects what it returns.
+3. A chain makes a new array at each step, so the original stays as it was.
+4. A generator (`function*`) is different: it produces one value only when asked, and `for await` does the same for async streams.
+
+### The key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | `sort` compares as text by default | `[10, 9].sort()` gives `[10, 9]`. Pass `(a, b) => a - b`, or use `toSorted` for a copy |
+| 2 | `map` does not wait | `items.map(async ...)` gives promises. Wrap it in `await Promise.all(...)` |
+| 3 | `forEach` ignores returned promises | Use `for...of` with `await`, or `Promise.all` |
+| 4 | `Map` keeps insertion order and has `size` | Prefer it to an object for keys that come from data |
+| 5 | `WeakMap` keys can be collected | Good for notes attached to objects you do not own |
+
+### What this means for your tests
+
+Comparing lists is where tests go wrong: decide whether order matters, and sort a copy when it does not. An `every` over an empty list is `true`, so assert the length too, or a test passes while checking nothing.
+
+### Say it in an interview
+
+"I use a Map for lookups and a Set for uniqueness, both O(1) on average. I copy before sorting, and I never rely on `forEach` to await anything."
 
 ## Modules and errors
 
-- **ESM** (`import`): static structure, live bindings, top-level `await`, strict mode.
-- **CommonJS** (`require`): synchronous, `module.exports`.
-- Throw `Error` objects, not strings. Keep the reason: `new Error('Seeding failed', { cause: err })`.
-- An unhandled promise rejection ends a Node process by default.
+### What it is
+
+A **module** is one file that chooses what other files may use. An **error** is an object that travels up through the callers until something catches it.
+
+### The pieces
+
+| | ESM | CommonJS |
+|---|---|---|
+| Syntax | `import` / `export` | `require` / `module.exports` |
+| Loaded | analysed before running | when the line runs |
+| Imports are | live views of the export | the value you were given |
+| Top-level `await` | yes | no |
+
+### A worked example
+
+```ts
+async function seed(api: Api) {
+  try {
+    await api.createUser();
+  } catch (err) {
+    throw new Error('Seeding failed', { cause: err });   // add context, keep the reason
+  }
+}
+```
+
+The report now says what the test was doing **and** why it failed, for example a refused connection.
+
+### How it works, step by step
+
+1. A `throw` stops the current function.
+2. The error moves to the caller, then its caller, until a `catch` is found.
+3. In async code it travels as a rejected promise, so it is caught only where the promise is awaited.
+4. If nothing catches it, Node ends the process by default.
+
+### The key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Throw `Error` objects, not strings | Strings have no stack |
+| 2 | Catch only what you can handle | Otherwise let it through |
+| 3 | Keep the `cause` | The first failure is usually the useful one |
+| 4 | `try` does not catch a promise you did not await | A missing `await` escapes the block |
+
+### What this means for your tests
+
+An empty `catch` in a helper turns a real failure into a later, confusing one. To test that something fails, use `await expect(fn()).rejects.toThrow('message')`, and check the message so that a different error does not count as success.
+
+### Say it in an interview
+
+"I add context when I rethrow and keep the original as the cause. I only catch where I can recover or add information."
 
 ## TypeScript
 
@@ -755,10 +848,51 @@ envs.dev;   // still known to have exactly dev and prod
 
 ## Node facts for SDETs
 
-- Streams process large files without loading them fully into memory.
-- `child_process.spawn` streams output; `exec` buffers it. Pass arguments as an array to avoid shell injection.
-- `package-lock.json` pins the tree. Use `npm ci` in CI: it installs exactly the lock file and fails on mismatch.
-- `dependencies` are needed at runtime, `devDependencies` for development, `peerDependencies` must be provided by the consumer. A shared test framework often declares Playwright as a peer.
+### What it is
+
+The parts of Node that test tooling touches: streams, child processes and packages.
+
+### The pieces
+
+| Piece | Plain meaning |
+|---|---|
+| Stream | data handled chunk by chunk, so a large file never sits in memory whole |
+| `spawn` | runs a program and streams its output |
+| `exec` | runs a command through a shell and buffers all output |
+| `package-lock.json` | the exact versions of the whole dependency tree |
+
+### A worked example
+
+```ts
+import { spawn } from 'node:child_process';
+const child = spawn('git', ['log', '--oneline', branch], { stdio: 'inherit' });
+child.on('close', code => console.log('exit', code));
+```
+
+`branch` is passed as one argument. Built into an `exec` string, a branch name such as `main; rm -rf .` would be run by the shell.
+
+### How it works, step by step
+
+1. `npm ci` removes `node_modules`.
+2. It installs exactly what the lock file lists.
+3. It fails if the lock file and `package.json` disagree, so CI runs what you tested.
+
+### The key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Use `npm ci` in CI | Repeatable installs |
+| 2 | Pass arguments as an array | No shell injection |
+| 3 | `dependencies` are for runtime, `devDependencies` for development | Smaller production installs |
+| 4 | A shared test framework declares Playwright as a `peerDependency` | The consumer provides one copy, not two |
+
+### What this means for your tests
+
+A reporter that reads a huge result file at once can run out of memory on CI only. Stream it. When you start an application under test, wait until it answers, and stop it when the run ends, or ports stay taken.
+
+### Say it in an interview
+
+"In CI I install with `npm ci`, I stream large files, and I start processes with an argument list rather than a shell string."
 
 ## In depth: an async bug from start to end
 
