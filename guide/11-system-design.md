@@ -25,6 +25,18 @@ mindmap
 > [!TIP]
 > **Remember:** I choose A over B because of X. It costs C. I would switch if D.
 
+## How to study this chapter
+
+First the method, then the parts you can use, then full designs.
+
+```mermaid
+flowchart LR
+  A["The method"]:::key --> B["Building blocks"]:::sys --> C["Worked designs"]:::sys --> D["What makes it staff"]:::good
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
 ## Start by designing for two engineers
 
 | Requirement | First decision | How you check it |
@@ -39,6 +51,22 @@ mindmap
 Trace one request from submit to report. Then remove one box. If a worker disappears, who knows what remains unfinished? A queue can let another worker take over, but two attempts may overlap. Decide which attempt can publish the final result before talking about adding workers.
 
 ## The structure
+
+**What it is.** System design means deciding which parts a system has, what each does and how they talk, so that it meets stated needs.
+
+**How it works.** Always in this order: what it must do, how well (speed, size, safety), rough numbers, a simple drawing, then depth on the risky part and how it fails.
+
+```mermaid
+flowchart LR
+  R["Requirements"]:::key --> N["Numbers"]:::sys --> S["Simple design"]:::sys --> D["Deep dive"]:::sys --> F["Failures and trade-offs"]:::bad
+  classDef bad fill:#ffe0e0,stroke:#c92a2a,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
+**Rules.** There is no single right answer. Every choice has a price, and you must name it.
+
+### Going further
 
 ```mermaid
 flowchart TD
@@ -64,6 +92,21 @@ You lead. After each step say: "I'll go deeper on X because it's the riskiest, u
 Trade-off formula: **"I choose A over B because of [requirement]. The cost is C. I would switch if D."**
 
 ## Building blocks
+
+**What it is.** A small set of parts that most systems are made of.
+
+| Block | Job | Price you pay |
+|---|---|---|
+| Load balancer | spreads requests over servers | one more hop |
+| Database | keeps the truth | hardest part to scale |
+| Cache | keeps copies close and fast | may be out of date |
+| Queue | absorbs bursts, decouples | delay, duplicates |
+| Object storage | holds large files | not for queries |
+| Scheduler | decides who does what when | must survive crashes |
+
+**Rules.** Add a block only when a requirement or a number asks for it.
+
+### Going further
 
 | Need | Start with | What you must explain |
 |---|---|---|
@@ -153,6 +196,12 @@ The answer: partition by run ID, and keep a second table by test ID for the hist
 
 ## Design 1: distributed test execution platform
 
+**What it is.** A service that takes a test run, splits it over many machines and reports one result.
+
+**How it works.** Accept the run, store it, put test groups on a queue, workers take them, upload results, the service combines them. The hard parts are lost workers and slow shards.
+
+### Going further
+
 | Failure point | What the next worker sees | Check |
 |---|---|---|
 | Worker crashes before saving | A job with no finished result | Retry can do the work |
@@ -208,6 +257,12 @@ flowchart TD
 
 ## Design 2: flaky test management
 
+**What it is.** A system that finds tests that change result on the same code, and makes someone fix them.
+
+**How it works.** Collect every result with its commit and environment, detect flips, assign an owner, quarantine with an expiry date.
+
+### Going further
+
 | Observation | Next decision |
 |---|---|
 | Same commit, same environment, one fail then one pass | Mark suspected and group the evidence |
@@ -236,6 +291,12 @@ stateDiagram-v2
 - **Risk to name:** a real race in the product may be hidden. Report quarantined failures and require a cause when closing.
 
 ## Design 3: test data service
+
+**What it is.** An API that gives each test its own ready data and takes it back.
+
+**How it works.** A test asks for "a user with a paid order", gets a lease with an expiry, and releases it. Expired leases are cleaned up.
+
+### Going further
 
 | Time | Lease state | Safe behavior |
 |---|---|---|
@@ -267,6 +328,12 @@ Needs: valid users, orders and tenants on demand, in seconds, isolated, safe.
 - Templates are versioned and owned by product teams.
 
 ## Design 4: an ordinary product, notifications
+
+**What it is.** A product design with no testing theme, to show you can design anything.
+
+**How it works.** A request is accepted, stored, queued, sent by a worker through an email or push provider, and tracked. The hard parts are duplicates and provider failures.
+
+### Going further
 
 | Message | If delayed | Scheduling consequence |
 |---|---|---|

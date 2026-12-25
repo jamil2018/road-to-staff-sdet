@@ -24,6 +24,18 @@ mindmap
 > [!TIP]
 > **Remember:** Metrics say that. Traces say where. Logs say why.
 
+## How to study this chapter
+
+First the measurements, then how to create load, then how to watch a live system and react.
+
+```mermaid
+flowchart LR
+  A["Measure"]:::key --> B["Load tests"]:::sys --> C["Observe"]:::sys --> D["Targets: SLO"]:::key --> E["Production and incidents"]:::good
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
 ## Start with 100 checkout requests
 
 | Requests | Time each |
@@ -39,6 +51,16 @@ Define “good” as a correct response within 500 ms. If every request succeeds
 In a load test, check offered load, finished requests, slow requests, and errors together. Finished requests per second can level off while the waiting line grows.
 
 ## Performance terms
+
+**What it is.** **Latency** is how long one request takes. **Throughput** is how many finish per second. **Errors** are the share that fail. **Saturation** is how full a resource is.
+
+**How it works.** Sort all latencies. **p95** is the value that 95 % of requests are at or below. The average hides the slow ones.
+
+`10, 10, 10, 10, 10, 10, 10, 10, 10, 1000 ms` has an average of 109 ms, but most users saw 10 ms and one saw a full second.
+
+**Rules.** When a resource gets close to full, waiting time grows sharply, long before 100 %. Never average percentiles.
+
+### Going further
 
 - **Latency:** time for one request. **Throughput:** requests per second. **Concurrency:** requests in progress. **Saturation:** how full a resource is.
 - **Percentiles:** p95 = 300 ms means 95% finished within 300 ms. Averages hide pain: 99 requests at 100 ms and one at 10 s average about 200 ms.
@@ -70,6 +92,17 @@ Real systems differ, but the shape is right: from 50% to 80% almost nothing seem
 
 ## Types of test
 
+| Type | Question it answers |
+|---|---|
+| Load | does it meet targets at expected traffic? |
+| Stress | where and how does it break? |
+| Spike | can it absorb a sudden jump? |
+| Soak | does it degrade over hours, for example a leak? |
+
+**How it works.** Choose the question first; the shape of the traffic follows from it.
+
+### Going further
+
 ```mermaid
 xychart-beta
   title "Load over time: spike rises suddenly, load ramps and holds"
@@ -91,6 +124,14 @@ The gradual line is a **load** test. The sudden peak is a **spike** test. A **so
 | Capacity | How much can we serve per unit of cost? |
 
 ## Open and closed models
+
+**What it is.** Two ways to create load.
+
+**How it works.** **Closed:** a fixed number of virtual users, each waits for a reply before sending again. **Open:** requests arrive at a set rate, whether or not earlier ones finished.
+
+**Rules.** In a closed model a slow server receives less load, which hides the problem. Real public traffic is usually closer to open.
+
+### Going further
 
 **Closed:** a fixed number of users, each waits for an answer before the next request. When the system slows, load *falls*. **Open:** requests arrive at a fixed rate regardless. Public traffic behaves like the open model.
 
@@ -119,6 +160,12 @@ export default function () {
 
 ## Planning a load test
 
+**What it is.** Writing down the question and the pass mark before running anything.
+
+**How it works.** Goal, traffic mix from real data, data volume, environment, target numbers, what you watch on the server, and when you stop.
+
+### Going further
+
 1. **Goal:** what decision will this support?
 2. **Model:** real mix and peak from production data, plus growth.
 3. **Targets:** p95, p99, error rate, throughput.
@@ -136,6 +183,18 @@ export default function () {
 **Web vitals:** LCP (loading), INP (response to input), CLS (layout shift). "Good" is commonly LCP ≤ 2.5 s, INP ≤ 200 ms, CLS ≤ 0.1, at the 75th percentile of real users. Lab tools find regressions; field data shows the truth.
 
 ## Observability
+
+**What it is.** Being able to ask new questions about a running system from the signals it sends.
+
+| Signal | Answers |
+|---|---|
+| Metrics | how many, how fast, over time |
+| Logs | what happened in one place |
+| Traces | where time went for one request across services |
+
+**Rules.** Put a request id on everything, so the three can be joined.
+
+### Going further
 
 ```mermaid
 flowchart LR
@@ -159,6 +218,14 @@ Monitoring tells you *that* something is wrong. Observability lets you ask *why*
 For tests: send a trace id with each test request, and link it in the failure report. Triage time drops sharply.
 
 ## SLI, SLO, SLA, error budget
+
+**What it is.** An **SLI** is a measurement (share of good requests). An **SLO** is your target for it (99.9 % over 30 days). An **SLA** is a promise to a customer with consequences. The **error budget** is the failure the SLO still allows.
+
+**How it works.** 99.9 % over 30 days allows 0.1 % of 43,200 minutes, about 43 minutes of full outage.
+
+**Rules.** Budget left: ship. Budget gone: spend effort on reliability.
+
+### Going further
 
 | Item | Worked example |
 |---|---|
@@ -190,9 +257,23 @@ You can treat your CI the same way: SLO "95% of pull request runs finish in 10 m
 
 ## Testing in production
 
+**What it is.** Checking behaviour where real users are, in a controlled way.
+
+**How it works.** Canaries, feature flags, synthetic checks that act like users, and monitoring.
+
+**Rules.** Limit who is affected, use clearly marked test data, and be able to switch it off.
+
+### Going further
+
 Canary releases, synthetic checks of critical journeys, shadow traffic, feature flags, real user monitoring. Rules: marked test accounts, no side effects on real users, excluded from business metrics, a quick stop switch.
 
 ## Chaos engineering
+
+**What it is.** Breaking something on purpose to learn whether the system copes.
+
+**How it works.** State what should stay normal, inject one failure, watch, stop at a limit you set in advance.
+
+### Going further
 
 ```mermaid
 flowchart LR
@@ -214,6 +295,14 @@ flowchart LR
 Start in staging. Without monitoring and a stop switch, you are not ready. Good first experiments: a slow dependency (often worse than a dead one), a killed instance, an expired certificate.
 
 ## Incidents
+
+**What it is.** An unplanned problem that hurts users and needs action now.
+
+**How it works.** Detect, declare, stop the harm (often roll back), then find the cause, then write a review.
+
+**Rules.** Restore service first, explain later. A review looks at the system, not at blame.
+
+### Going further
 
 ```mermaid
 flowchart LR

@@ -24,6 +24,18 @@ mindmap
 > [!TIP]
 > **Remember:** Readiness controls traffic. Liveness restarts.
 
+## How to study this chapter
+
+First the operating system, then how two machines talk, then containers, then running many of them.
+
+```mermaid
+flowchart LR
+  A["Linux"]:::sys --> B["Network"]:::key --> C["Containers"]:::key --> D["Kubernetes"]:::sys --> E["Environments as code"]:::good
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
 ## Start with a runner that cannot reach the app
 
 | Check from the runner | What success tells you | What to inspect on failure |
@@ -38,6 +50,19 @@ A **process** is a running program. A **container image** packages the program a
 A 401 response means something replied in HTTP. A connection timeout leaves the path uncertain. When explaining an outage, name the earliest step you can show failed. A connection from your laptop establishes a different path from the runner’s connection.
 
 ## Linux essentials
+
+**What it is.** Linux runs most servers and CI runners. It manages **processes** (running programs), **files** and **permissions**.
+
+**How it works.** A shell takes a command and starts a process. Every process has an id, a user, input (stdin), two outputs (stdout for results, stderr for errors) and an **exit code**.
+
+```bash
+npm test > results.log 2>&1   # send both outputs to a file
+echo $?                       # 0 means success, anything else is failure
+```
+
+**Rules.** CI decides pass or fail from the exit code alone. A pipe `a | b` returns the code of `b` unless `set -o pipefail` is on.
+
+### Going further
 
 | Need | Command |
 |---|---|
@@ -94,6 +119,35 @@ set -o pipefail             # now the failure counts
 | Network | `ss -s` | Thousands of connections |
 
 ## Networking: what happens when you open https://shop.test?
+
+**What it is.** Four things happen before you see a page, and each can fail in its own way.
+
+**How it works.**
+
+```mermaid
+sequenceDiagram
+  participant B as Browser
+  participant D as DNS
+  participant S as Server
+  B->>D: what is the address of shop.test?
+  D-->>B: 203.0.113.10
+  B->>S: open a TCP connection, port 443
+  B->>S: TLS: prove who you are, agree on keys
+  B->>S: GET /
+  S-->>B: 200 and the page
+```
+
+| Error you see | The step that failed |
+|---|---|
+| could not resolve host | DNS |
+| connection refused | nothing listens on that port |
+| connection timed out | a firewall or routing drops the packets |
+| certificate error | TLS |
+| 502 or 504 | a proxy could not get an answer from the app |
+
+**Rules.** Debug in this order. `localhost` always means "this machine", and in a container that is the container.
+
+### Going further
 
 ```mermaid
 sequenceDiagram
@@ -152,6 +206,23 @@ Every step can fail, and every step is a test idea.
 **CORS, step by step.** A page on `shop.example` calls `api.example`. For simple requests the browser *sends* the request and then hides the answer if the header `Access-Control-Allow-Origin` is missing. So the server may have done the work. For others (JSON body, special headers, DELETE), it first asks with an OPTIONS *preflight*. Your API tests never see CORS problems, because only browsers apply it.
 
 ## Docker
+
+**What it is.** A way to ship a program together with everything it needs, so it runs the same everywhere.
+
+**How it works.** A **Dockerfile** is the recipe, an **image** is the built package, a **container** is a running copy of it.
+
+```dockerfile
+FROM node:22            # start from a known base
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci              # cached until the lock file changes
+COPY . .
+CMD ["node", "server.js"]
+```
+
+**Rules.** A container is not a small virtual machine: it is a normal process that is isolated. What it writes is lost when it is removed, unless you use a volume.
+
+### Going further
 
 ```mermaid
 flowchart TD
@@ -220,6 +291,21 @@ Plain `depends_on` waits for *started*, not *ready*. That is a classic source of
 **Browsers in Docker:** use the official Playwright image with the same version as your package. Chromium may crash with small shared memory; use `--ipc=host` or a larger `--shm-size`.
 
 ## Kubernetes
+
+**What it is.** A system that runs containers on many machines and keeps them in the state you described.
+
+**How it works.** You declare "three copies of this". A controller compares the wish with reality and repairs the difference, again and again.
+
+| Object | Plain meaning |
+|---|---|
+| Pod | one or more containers that live together |
+| Deployment | keeps a number of identical pods running |
+| Service | one stable address in front of changing pods |
+| Ingress | routes traffic from outside to services |
+
+**Rules.** **Readiness** decides whether a pod gets traffic. **Liveness** decides whether it is restarted.
+
+### Going further
 
 | Term | Plain-language meaning | Test runner example |
 |---|---|---|
@@ -299,6 +385,14 @@ kubectl rollout undo deployment/app -n test
 
 ## Ephemeral environments
 
+**What it is.** A temporary copy of the system, created for one change and destroyed afterwards.
+
+**How it works.** A pull request opens, automation creates the services and test data, tests run, the environment is removed on close or after a time limit.
+
+**Rules.** Always have an automatic expiry, or forgotten environments cost money.
+
+### Going further
+
 One short-lived environment per pull request, usually a namespace.
 
 - **Good:** isolation, realistic tests, easy demos.
@@ -306,6 +400,14 @@ One short-lived environment per pull request, usually a namespace.
 - **Make it work:** deploy only changed services and route the rest to a shared baseline, seed small data, set a time to live, limit quotas, and show the cost per team.
 
 ## Infrastructure as code
+
+**What it is.** Describing servers, networks and databases in files instead of clicking in a console.
+
+**How it works.** A tool compares the files with what exists and shows a **plan** of changes before applying them.
+
+**Rules.** Review the plan, especially anything it wants to destroy or replace. Manual changes cause **drift**.
+
+### Going further
 
 Terraform keeps *state* that maps code to real resources. `plan` shows the change; `apply` makes it. Store state remotely with locking. **Drift** is manual change outside the code. Test with format and validate, policy checks on the plan, and a real deployment in a sandbox account for important modules.
 

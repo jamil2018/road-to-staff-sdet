@@ -21,6 +21,10 @@ mindmap
 
 Only test the security of systems you own or have written permission to test.
 
+## How to study this chapter
+
+Three separate risks that share one habit: think of a user you did not design for, such as an attacker, a person using a keyboard only, or a person on a weak phone network.
+
 ## Start with three ways checkout can fail
 
 | Risk | Check | Expected result |
@@ -34,6 +38,21 @@ Only test the security of systems you own or have written permission to test.
 The checks need different evidence. Inspect focus and accessible names for the keyboard journey. For mobile recovery, verify both what the shopper sees and how many orders the server stored.
 
 ## Security
+
+**What it is.** Making sure people can only do and see what they are allowed to, even when they try not to follow the rules.
+
+**How it works.** Never trust what comes from the client. The server checks identity, rights and input on every request.
+
+| Weakness | In plain words | A test |
+|---|---|---|
+| Broken access control | user A reaches user B's data | change the id in the request |
+| Injection | input is run as a command | send quotes and code as data |
+| XSS | your page runs another person's script | store `<img onerror>` and view it |
+| Secrets exposed | keys in code or logs | scan the repository and logs |
+
+**Rules.** Test only systems you are allowed to test.
+
+### Going further
 
 | Identity in a test environment | Request | Expected decision |
 |---|---|---|
@@ -109,6 +128,14 @@ The last test is the staff part: a new endpoint *cannot* be added without someon
 **Hashing passwords: why slow?** A normal hash such as SHA-256 is fast: a graphics card tries billions per second. Argon2 and bcrypt are slow on purpose, so an attacker manages perhaps thousands. The *salt*, a random value per user, makes equal passwords look different, so that one prepared table does not break all.
 
 ## Accessibility
+
+**What it is.** A product that people can use with a keyboard, a screen reader, low vision or other limits.
+
+**How it works.** **WCAG** is the standard, built on four ideas: perceivable, operable, understandable, robust. Screen readers read the role and name of each element.
+
+**Rules.** Automatic tools find only part of the problems. Try the main flow with the keyboard alone: can you reach everything, see where you are and get out of dialogs?
+
+### Going further
 
 | Action | Observe |
 |---|---|
@@ -189,6 +216,14 @@ await expect(page.getByRole('button', { name: 'Delete' })).toBeFocused();
 **What does axe find?** Missing labels, contrast, invalid ARIA. Not: whether "image123" is a useful description, whether the order makes sense, or whether the process can be completed. Studies give different shares, often between a third and a half of the problems. So say "part of them", not a precise number.
 
 ## Mobile
+
+**What it is.** Testing apps on phones, where the network, battery, screen and operating system vary.
+
+**How it works.** Test logic in unit tests, screens on emulators, and device-specific risks on a few real devices chosen from your users' data.
+
+**Rules.** Try the interruptions: a call, a lost signal, the app sent to the background and killed.
+
+### Going further
 
 | Change during checkout | State you should verify afterward |
 |---|---|

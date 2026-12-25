@@ -23,6 +23,17 @@ mindmap
 > [!TIP]
 > **Remember:** Build once. Promote the same thing. Be ready to go back.
 
+## How to study this chapter
+
+First what a pipeline is, then how to make it fast and safe, then how to release, then Git underneath it all.
+
+```mermaid
+flowchart LR
+  A["Terms"]:::sys --> B["Pipeline"]:::key --> C["Speed: cache, select"]:::sys --> D["Release safely"]:::key --> E["Secure it"]:::sys --> F["Git"]:::sys
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
 ## Start with one change moving toward customers
 
 | Stage | Input | Result |
@@ -37,6 +48,14 @@ An **artifact** is output from a build, such as a container image. A **pipeline*
 Imagine that the browser suite passed on a test environment built from commit A, but production deployed a separately built image. Compare the image digests, which identify their contents. Promoting the same artifact gives you a direct link between what passed and what shipped.
 
 ## Terms
+
+**What it is.** **CI** (continuous integration) means every change is merged often and checked automatically. **Continuous delivery** means every checked build *can* be released. **Continuous deployment** means it *is* released without a person clicking.
+
+**How it works.** A change is pushed, a machine builds it, runs checks and produces an **artifact** (the thing you deploy).
+
+**Rules.** Build once, then move the same artifact through the environments. A red main branch is fixed before new work.
+
+### Going further
 
 - **Continuous integration:** everyone merges small changes often; each one is built and tested.
 - **Continuous delivery:** every good build *could* be released at the push of a button.
@@ -63,6 +82,22 @@ Imagine that the browser suite passed on a test environment built from commit A,
 **Why jobs do not share files:** each starts on a clean machine. To pass a build on, upload it as an artifact. "It works in the build job, but the test job can't find `dist/`" is a typical beginner question.
 
 ## Pipeline shape
+
+**What it is.** A pipeline is an ordered list of automatic steps between a commit and users.
+
+**How it works.** Cheap and fast checks go first, slow and broad ones later, so most mistakes are reported within minutes.
+
+```mermaid
+flowchart LR
+  L["Lint, types<br/>seconds"]:::good --> U["Unit<br/>minutes"]:::good --> I["Integration"]:::sys --> E["End to end"]:::sys --> D["Deploy"]:::key
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
+**Rules.** A **gate** is a check that can stop the change. Only gate on checks people trust.
+
+### Going further
 
 ```mermaid
 flowchart TD
@@ -92,6 +127,14 @@ Principles:
 6. **Every gate needs an owner and a reason.** A check nobody acts on should not block.
 
 ## GitHub Actions example
+
+**What it is.** GitHub's built-in runner for pipelines, described in YAML files under `.github/workflows/`.
+
+**How it works.** An **event** (a pull request) starts a **workflow**. It contains **jobs**, each on a fresh machine called a runner. A job contains **steps** that run in order. Jobs run in parallel unless one `needs` another.
+
+**Rules.** Nothing survives between jobs unless you upload it or cache it.
+
+### Going further
 
 ```yaml
 name: e2e
@@ -143,9 +186,25 @@ Other systems use the same ideas: GitLab has stages, `needs` and `rules`; Jenkin
 
 ## Caching
 
+**What it is.** Keeping the result of slow work to reuse it next time.
+
+**How it works.** A **key** is built from whatever decides the result, for example a hash of the lock file. Same key: restore. New key: build again and save.
+
+**Rules.** A key that misses an input gives you old results that look fresh. A cache must be safe to delete.
+
+### Going further
+
 Key the cache by what defines the content: OS plus the lock file hash. Cache downloads and build outputs. A wrong key gives stale results, which is worse than slow. Artifacts are different: they are *outputs you keep*; a cache is only a speed-up.
 
 ## Test selection
+
+**What it is.** Running only the tests that a change can affect.
+
+**How it works.** A map from changed files to tests, built from dependencies or coverage history.
+
+**Rules.** Selection is a bet. Run everything on a schedule or before release, and measure what selection missed.
+
+### Going further
 
 | Change | First tests to run | Why |
 |---|---|---|
@@ -160,6 +219,19 @@ Use the dependency graph (Nx, Turborepo, Bazel) to run what a change can affect.
 **Merge queue:** two pull requests can each be green and break together. A queue tests each change on top of those ahead of it before merging.
 
 ## Release strategies
+
+**What it is.** Ways to put a new version in front of users while limiting damage.
+
+| Strategy | How it works | Cost |
+|---|---|---|
+| Rolling | replace servers a few at a time | two versions run together |
+| Blue-green | switch all traffic to a second full copy | double capacity |
+| Canary | send a small share first, compare, then grow | needs good measurements |
+| Feature flag | ship code off, turn it on later | flags must be removed |
+
+**Rules.** Know how to go back before you go forward. Old and new code must both work with the database.
+
+### Going further
 
 ```mermaid
 flowchart TD
@@ -189,9 +261,23 @@ Test flags in the states that will exist in production: on, off and the default 
 
 ## DORA measures
 
+**What it is.** A widely used set of measures of how well a team delivers.
+
+**How it works.** The four classic ones: how often you deploy, how long a change takes to reach production, how often a change causes a failure, and how long recovery takes.
+
+**Rules.** Use them to find bottlenecks in a team's system, not to rank people.
+
+### Going further
+
 Deployment frequency, lead time for changes, change failure rate, time to restore service. Two for speed, two for stability. Good teams improve both. Use them for a system, never to compare people.
 
 ## Pipeline security
+
+**What it is.** A pipeline can read secrets and deploy to production, so it is a target.
+
+**How it works.** Give each job the least rights it needs, use short-lived credentials, pin third-party actions, and do not give secrets to code from untrusted forks.
+
+### Going further
 
 - Prefer short-lived cloud credentials through **OIDC** over stored keys.
 - Never expose secrets to pull requests from forks. `pull_request_target` runs with repository privileges, so do not run untrusted code there.
@@ -200,6 +286,24 @@ Deployment frequency, lead time for changes, change failure rate, time to restor
 - If a secret leaks: **rotate first**, then clean history, then check for use.
 
 ## Git
+
+**What it is.** A tool that stores snapshots of your project. A **commit** is a snapshot with a pointer to its parent. A **branch** is only a movable label on a commit.
+
+```mermaid
+gitGraph
+  commit
+  branch feature
+  commit
+  checkout main
+  commit
+  merge feature
+```
+
+**How it works.** **Merge** joins two lines and keeps history. **Rebase** replays your commits on a new base and makes new commits.
+
+**Rules.** Do not rewrite history that others already use. `git revert` undoes safely by adding a commit. `git bisect` finds the commit that broke something by halving.
+
+### Going further
 
 ```mermaid
 gitGraph

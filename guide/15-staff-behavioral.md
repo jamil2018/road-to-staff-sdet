@@ -24,6 +24,18 @@ mindmap
 
 This round often decides the *level*. A strong technical result with senior-size stories usually ends in a senior offer.
 
+## How to study this chapter
+
+First what behavioural rounds look for, then how to shape a story, then which stories you need, then how to influence and deliver.
+
+```mermaid
+flowchart LR
+  A["What is tested"]:::sys --> B["Story shape"]:::key --> C["Your eight stories"]:::key --> D["Influence"]:::sys --> E["Delivery"]:::good
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
 ## Start with one story you can defend
 
 | Part | Write one sentence from your own experience |
@@ -40,6 +52,14 @@ If nobody collected a metric, describe an observation you can defend. Then ask w
 
 ## What is being tested
 
+**What it is.** Questions about your past. The idea is that what you did is the best hint of what you will do.
+
+**How it works.** "Tell me about a time when..." asks for one real event. The interviewer listens for the size of the problem, what **you** decided, and what changed.
+
+**Rules.** "We" hides your part. A general opinion is not a story.
+
+### Going further
+
 | Signal | Weak | Strong |
 |---|---|---|
 | Scope | "My team's suite" | "Six teams changed how they release" |
@@ -51,6 +71,12 @@ If nobody collected a metric, describe an observation you can defend. Then ask w
 | Growing others | "I helped people" | "She now leads that area" |
 
 ## Structure: STAR plus two
+
+**What it is.** A shape that keeps a story short and complete.
+
+**How it works.** **S**ituation, **T**ask, **A**ction, **R**esult, plus what you learned and the trade-off you accepted. Spend most of the time on Action.
+
+### Going further
 
 ```mermaid
 pie title Where your speaking time goes
@@ -164,6 +190,12 @@ Choose something with weight. "I argued for [X] because [reason]. After [time] w
 
 ## The eight stories you need
 
+**What it is.** A small set of real events that can answer many different questions.
+
+**How it works.** Write the facts once, then practise telling each from different angles: conflict, failure, influence.
+
+### Going further
+
 1. **Biggest impact** across teams.
 2. **Influence without authority:** someone disagreed at first.
 3. **Conflict** with an engineer or manager.
@@ -190,6 +222,12 @@ If a story is really missing, create it now: write a one-page proposal for a cro
 
 ## Influence toolkit
 
+**What it is.** Ways to get agreement from people you cannot instruct.
+
+**How it works.** Understand what they care about, show evidence, offer a small reversible trial, share credit, write it down.
+
+### Going further
+
 ```mermaid
 flowchart LR
   N["Someone says no"]:::bad --> U["Understand why"]:::key --> D["Data in their terms"]:::sys --> P["Small proof, one team"]:::sys --> E["Make adoption cheap"]:::sys --> S["It spreads"]:::good
@@ -210,9 +248,21 @@ flowchart LR
 
 ## Writing a test strategy or proposal
 
+**What it is.** A short document that gets a decision.
+
+**How it works.** Problem with evidence, goal, options with costs, your recommendation, plan, risks, how you will know it worked.
+
+### Going further
+
 One or two pages: problem with data, goals and non-goals, options with trade-offs, recommendation, rollout, risks, measures, decision needed and by when. Practice by writing one for your current company, without confidential details in anything you share.
 
 ## Your first 90 days
+
+**What it is.** Your plan for a new job, often asked in interviews.
+
+**How it works.** First month: learn and listen. Second: fix one visible pain. Third: propose the longer direction with evidence.
+
+### Going further
 
 ```mermaid
 flowchart LR
@@ -249,6 +299,12 @@ Do not arrive with "at my last company we...". Learn why things are as they are.
 **"You find that the release process cannot catch a class of bug, but leaders do not care."** Turn it into cost: past incidents, probability and exposure. Offer a cheap first step. If they accept the risk knowingly, record it and set a trigger to review it.
 
 ## Delivery
+
+**What it is.** How you sound while telling a story.
+
+**How it works.** Start with the headline, keep it near two minutes, then stop and let them ask.
+
+### Going further
 
 - Record yourself. Cut the introduction: most people take 90 seconds to reach the action.
 - Prepare bullets, not a script.

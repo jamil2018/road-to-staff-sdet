@@ -21,6 +21,18 @@ mindmap
 > [!TIP]
 > **Remember:** Negotiate the level before the money.
 
+## How to study this chapter
+
+Choose the target first, then shape the resume for it, then search, talk and negotiate.
+
+```mermaid
+flowchart LR
+  A["Titles"]:::sys --> B["Resume"]:::key --> C["Search"]:::sys --> D["Screen"]:::sys --> E["Negotiate"]:::good
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
 ## Start by matching one project to one role
 
 | Posting asks for | Evidence from your work |
@@ -35,6 +47,12 @@ A **recruiter screen** is an early conversation about fit and logistics. Ask wha
 
 ## Titles to search
 
+**What it is.** The same job has many names: SDET, Software Engineer in Test, Quality Engineer, Test Infrastructure or Developer Productivity Engineer.
+
+**How it works.** Read the duties and the level, not only the title.
+
+### Going further
+
 The same job has many names: Staff SDET, Staff Software Engineer in Test, Staff QA Engineer, Staff Quality Engineer, Test Infrastructure Engineer, Developer Productivity Engineer, Engineering Effectiveness, Release Engineer, Quality Architect.
 
 Read the duties, not the title. "Staff" at a 30-person startup may be senior elsewhere, and "Senior" in big tech may pay more.
@@ -42,6 +60,14 @@ Read the duties, not the title. "Staff" at a 30-person startup may be senior els
 Given your profile, also search **developer productivity** and **AI quality or evaluation** roles. Test infrastructure plus agents is an unusual combination.
 
 ## Resume
+
+**What it is.** A one or two page argument that you fit this role. Its job is to get a conversation.
+
+**How it works.** Each line: what you did, for whom, and what changed, with a number you can defend.
+
+**Rules.** Never invent a number.
+
+### Going further
 
 Formula: **verb + what + scale + result**.
 
@@ -65,6 +91,12 @@ Summary example:
 > Test infrastructure engineer with 8 years of experience, 5 in automation platforms and CI/CD. Builds TypeScript and Playwright systems used across teams, and AI agent workflows with measured evaluation. Looking for staff scope in quality or developer productivity.
 
 ## Search
+
+**What it is.** Finding openings and getting a real person to look at you.
+
+**How it works.** Referrals and direct contact usually do better than applying cold. Track each application and follow up.
+
+### Going further
 
 ```mermaid
 flowchart TD
@@ -90,11 +122,23 @@ flowchart TD
 
 ## Recruiter screen
 
+**What it is.** A short first call about fit, logistics and motivation.
+
+**How it works.** Have your pitch ready, ask about the process and level, and avoid naming a salary before you know the range and the role.
+
+### Going further
+
 **Expected salary?** "I'd like to understand the scope and level first. What range is budgeted?" If pressed, give a researched range whose lower end you would accept.
 
 Ask: level, rounds, language, AI policy, timeline, reason for the opening.
 
 ## Negotiation
+
+**What it is.** Agreeing the terms after they decide they want you.
+
+**How it works.** Know your minimum, compare the whole package, ask politely with a reason, and get it in writing.
+
+### Going further
 
 ```mermaid
 flowchart LR
@@ -177,9 +221,21 @@ If yes: "Yes, I need to answer by [date]. You're my preference, because [reason]
 
 ## Rejections
 
+**What it is.** A normal part of a search, and a source of information.
+
+**How it works.** Write down the questions while you remember them and find the weakest one.
+
+### Going further
+
 Ask for feedback once, politely. Look for patterns: no replies means resume or targeting; failing screens means pitch or fundamentals; failing finals means depth, scope or stories. Change one thing and continue.
 
 ## Interview day
+
+**What it is.** Executing what you practised.
+
+**How it works.** Test your setup, sleep, bring your stories and questions, and after each round let it go.
+
+### Going further
 
 - The day before: 30 minutes of review, then rest.
 - Test camera, microphone, editor and screen sharing. Keep water, paper and your story bullets ready.

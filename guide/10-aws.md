@@ -26,6 +26,18 @@ mindmap
 
 You said your AWS level is beginner. The goal is solid concepts and one small thing you have really built, not a list of 200 services. Prices, limits and features change; check them before quoting.
 
+## How to study this chapter
+
+Learn who may do what (IAM) before anything else, because every other service depends on it. Then network, compute, storage and messages.
+
+```mermaid
+flowchart LR
+  A["Foundations"]:::sys --> B["IAM"]:::key --> C["Network"]:::sys --> D["Compute"]:::sys --> E["Storage, messages"]:::sys --> F["Observe, pay, recover"]:::good
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
 ## Start by moving one Playwright job to AWS
 
 | What the job needs | AWS building block | Example |
@@ -43,6 +55,14 @@ Walk one run through the table. CI asks the queue to hold the work. A worker pic
 Start a diagnosis with the evidence you have. If S3 responds with `AccessDenied`, ask what identity made the request and what that identity is allowed to do. If connecting to the app times out, start with the network path.
 
 ## Foundations
+
+**What it is.** AWS rents computers and ready-made services by use. You ask through an API, and you pay for what runs or is stored.
+
+**How it works.** A **region** is a geographic area. It holds several **availability zones**, which are separate data centres. An **account** is the boundary for resources and billing.
+
+**Rules.** AWS runs the building and hardware. **You** are responsible for what you put there and who can reach it.
+
+### Going further
 
 - **Region:** a geographic area. **Availability Zone (AZ):** one or more separate data centers in it. Use at least two AZs for high availability.
 - **Shared responsibility:** AWS secures the cloud itself; you secure what you put in it: data, access, configuration.
@@ -69,6 +89,14 @@ The pattern: the more managed the service, the less you patch. But **data and pe
 **The names, translated:** EC2 = a computer. S3 = a huge folder reached over HTTP. RDS = a database that someone else backs up. SQS = a to-do list. Lambda = a function without a server to manage. IAM = the doorman. VPC = your own fenced area. CloudWatch = graphs and logs.
 
 ## IAM: who may do what
+
+**What it is.** Identity and Access Management decides, for every API call, allow or deny.
+
+**How it works.** A **principal** (user or role) asks to do an **action** on a **resource**. **Policies** are JSON statements that allow or deny. A **role** is an identity that you borrow for a short time.
+
+**Rules.** Everything is denied until something allows it. An explicit deny always wins. Give machines roles, not long-lived keys.
+
+### Going further
 
 | Question | Rule that answers it | Example |
 |---|---|---|
@@ -115,6 +143,14 @@ Default is deny. An explicit deny always wins. Give the least privilege. Use rol
 
 ## Networking
 
+**What it is.** A **VPC** is your private network inside AWS.
+
+**How it works.** It is split into **subnets**. A public subnet has a route to the internet gateway. A private one does not, and reaches out through a NAT gateway. **Security groups** are firewalls around each resource.
+
+**Rules.** Databases go in private subnets. Security groups allow only; anything not listed is blocked.
+
+### Going further
+
 | Term | Question it answers |
 |---|---|
 | VPC, or Virtual Private Cloud | Which private network is this resource in? |
@@ -154,6 +190,19 @@ Typical layout: load balancer in public subnets, application and database in pri
 
 ## Compute
 
+**What it is.** The places where your code can run.
+
+| Service | You manage | Fits |
+|---|---|---|
+| EC2 | the whole virtual machine | full control, long work |
+| ECS with Fargate | only the container | test shards, services |
+| EKS | Kubernetes workloads | teams already on Kubernetes |
+| Lambda | only a function | short, event-driven jobs |
+
+**Rules.** Choose by how long the work runs, how much control you need and how bursty it is.
+
+### Going further
+
 | If you already have… | Ask who does the work of… |
 |---|---|
 | A script that responds to an event | Starting a process to run short application code |
@@ -191,6 +240,18 @@ flowchart TD
 
 ## Storage and data
 
+**What it is.** Different shapes of data go to different stores.
+
+| Service | Holds | Use for |
+|---|---|---|
+| S3 | files by name | reports, traces, videos |
+| RDS | tables with SQL | relational data |
+| DynamoDB | items by key | very high, simple access |
+
+**Rules.** Set a lifecycle rule to delete old test artifacts, and keep buckets private.
+
+### Going further
+
 | Service | What | Notes |
 |---|---|---|
 | S3 | Object storage | Traces, reports, videos. Lifecycle rules delete old ones. Strongly consistent reads |
@@ -202,6 +263,18 @@ flowchart TD
 Presigned S3 URLs give temporary access to one object: a clean way to share a private trace.
 
 ## Messaging
+
+**What it is.** Services that carry messages so that parts do not wait for each other.
+
+| Service | Shape |
+|---|---|
+| SQS | a queue: one worker gets each message |
+| SNS | publish once, copy to many |
+| EventBridge | route events by their content |
+
+**Rules.** Standard SQS can deliver twice and out of order. See the queue simulation in chapter 7.
+
+### Going further
 
 ```mermaid
 sequenceDiagram
@@ -226,10 +299,24 @@ sequenceDiagram
 
 ## Observing
 
+**What it is.** Seeing what your system does without logging into machines.
+
+**How it works.** **CloudWatch** keeps logs, metrics and alarms. **CloudTrail** records who called which AWS API. **X-Ray** follows one request across services.
+
+**Rules.** "Who changed it?" is CloudTrail. "Is it healthy?" is CloudWatch.
+
+### Going further
+
 - **CloudWatch:** metrics, logs, alarms. **X-Ray:** traces. **CloudTrail:** who called which AWS API.
 - "Who deleted the bucket?" → CloudTrail. "Why is it slow?" → metrics and traces.
 
 ## Infrastructure code
+
+**What it is.** AWS resources described in files: CloudFormation, CDK or Terraform.
+
+**How it works.** The tool turns your files into API calls and keeps track of what it created, so it can change or remove it.
+
+### Going further
 
 CloudFormation is native templates. CDK writes them from TypeScript, so it suits you. Terraform works across clouds. CDK example:
 
@@ -242,6 +329,12 @@ const reports = new s3.Bucket(this, 'Reports', {
 ```
 
 ## Architecture: a test runner on AWS
+
+**What it is.** A worked example that joins the pieces above.
+
+**How it works.** Read it as one story: a request arrives, a job is queued, a worker picks it up, results are stored, and someone is told.
+
+### Going further
 
 | Step | What makes it recoverable |
 |---|---|
@@ -274,9 +367,23 @@ Alternatives to mention: hosted runners (less work, less control), EKS (if the c
 
 ## Cost control
 
+**What it is.** Making sure you pay only for what gives value.
+
+**How it works.** Know what charges by time (running machines, NAT gateways), by request and by stored size. Tag resources with an owner, set budgets and alerts, and stop what is idle.
+
+### Going further
+
 Tag by team and environment, set budgets and alerts, stop idle environments at night, expire old artifacts, use Spot, watch NAT and cross-AZ traffic. Report **cost per pull request**; it is a number leaders understand.
 
 ## Reliability terms
+
+**What it is.** Words for how much failure you can accept.
+
+**How it works.** **RTO** is how long you may be down. **RPO** is how much data you may lose, measured in time. **Multi-AZ** survives the loss of a zone.
+
+**Rules.** A backup you never restored is only a hope.
+
+### Going further
 
 - **RTO:** how long recovery may take. **RPO:** how much data, measured in time, you may lose.
 - Recovery options from cheap to fast: backup and restore, pilot light, warm standby, active-active.
@@ -293,6 +400,12 @@ Tag by team and environment, set budgets and alerts, stop idle environments at n
 You can then say: "I've built keyless CI access to AWS with a least-privilege role." That is a real, specific claim.
 
 ## How to talk about your level
+
+**What it is.** Honest wording for a skill you are still building.
+
+**How it works.** Say what you have done, what you have only studied, and how you would learn the rest.
+
+### Going further
 
 > "My AWS experience is hands-on but limited: I've set up S3, IAM roles with OIDC, and [what you did]. I understand how VPCs, ECS and SQS fit together and have designed with them, but haven't run them at large scale. In my last role I learned [X] in [time] when we needed it."
 
