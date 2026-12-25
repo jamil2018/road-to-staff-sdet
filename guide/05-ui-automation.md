@@ -64,9 +64,22 @@ A **locator** tells Playwright how to find an element. An **assertion** states w
 | Protocol over a WebSocket | Playwright, WebDriver BiDi | two-way: the browser can also send events |
 | Code running inside the page | Cypress | shares the page's event loop |
 
-**Rules.** Every command crosses a boundary and takes time, and the page may change in between.
+### Step by step
 
-### Going further
+1. Your test calls a method such as click.
+2. The tool turns it into one or more messages.
+3. The browser, or a driver in front of it, performs the action.
+4. The result comes back, and your test continues.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Test and page run separately | The page can change between two commands |
+| 2 | Every call is asynchronous | Await it |
+| 3 | Two-way protocols can push events | Network and console can be observed without polling |
+
+### In detail
 
 ```mermaid
 flowchart LR
@@ -96,6 +109,14 @@ flowchart LR
 | Best at | New web projects | Teams who like in-browser debugging and component tests | Existing suites, many languages, real browser coverage |
 
 **WebKit is not Safari.** Playwright's WebKit is close, but Safari-specific media or OS behavior needs a real device or Safari.
+
+### Say it in an interview
+
+"The tool is a remote control. Selenium speaks WebDriver through a driver, Playwright keeps a two-way connection to the browser, and Cypress runs inside the page. That architecture decides what each can observe and control."
+
+Then they usually push:
+
+- **"Why are UI tests flaky?"** Mostly because the test and the page run independently, so the test can act before the page is ready. I wait for conditions, not for time.
 
 ## Playwright in depth
 
@@ -270,15 +291,56 @@ Trace viewer (steps, DOM snapshots, network, console), UI mode, `--debug`, `PWDE
 
 `toHaveScreenshot` compares pixels. Fonts and rendering vary by OS, so create baselines in the same container that CI uses, mask dynamic areas, disable animations and assign owners to approve changes.
 
+### Step by step
+
+1. Start a browser once per worker.
+2. Create a fresh context for each test.
+3. Arrange data through the API.
+4. Act through locators, which wait for the element to be actionable.
+5. Assert with retrying assertions, and keep a trace on failure.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | A locator is re-evaluated at every use | No stale element handles |
+| 2 | Locator actions auto-wait | Manual sleeps are unnecessary |
+| 3 | `expect(locator)` retries, `expect(value)` does not | Assert on the locator, not on a read value |
+| 4 | Contexts are isolated, the server is not | Test data must still be unique |
+
+### Common mistakes
+
+| Mistake | Do this instead |
+|---|---|
+| `expect(await el.isVisible()).toBe(true)` | `await expect(el).toBeVisible()` |
+| Selecting by CSS classes | Select by role, label or test id |
+
+### Say it in an interview
+
+"Playwright gives me isolated contexts, locators that resolve late, actionability checks and retrying assertions. So my job is mainly good locators, good data and no fixed waits."
+
 ## Cypress essentials
 
 **What it is.** A test tool whose test code runs in the browser next to your application.
 
 **How it works.** `cy.get('.row').click()` does not click at once. It adds a command to a queue that Cypress runs in order, and queries retry until they pass or time out.
 
-**Rules.** Commands are not promises, so do not `await` them or store their result in a variable. Use `.then` to read a value.
+### Step by step
 
-### Going further
+1. The test function runs and only queues commands.
+2. Cypress runs the queue one command at a time.
+3. Queries repeat until the assertion passes or time runs out.
+4. Each test starts from a cleared browser state.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Commands are queued, not executed at once | A variable is not filled on the next line |
+| 2 | Queries retry, actions do not | Assert before acting on changing content |
+| 3 | The test runs in the browser | Node work goes through `cy.task` |
+
+### In detail
 
 - Commands are **queued**, not executed immediately, and are not promises. `const el = cy.get()` does not give an element. Use `.then` or aliases.
 - Queries retry with their assertions; actions such as `.click()` do not repeat.
@@ -286,15 +348,33 @@ Trace viewer (steps, DOM snapshots, network, console), UI mode, `--debug`, `PWDE
 - `cy.session` caches login. Test isolation clears state between tests.
 - Good component testing and time-travel debugging.
 
+### Say it in an interview
+
+"Cypress runs inside the browser and queues commands with built-in retry. It is very debuggable for a single tab web app, and I check early whether I need several tabs or browsers that it handles less well."
+
 ## Selenium essentials
 
 **What it is.** The oldest widely used browser automation project, built on the W3C WebDriver standard, with bindings in many languages.
 
 **How it works.** `findElement` returns a handle to one element. If the page redraws, the handle goes **stale**. Waits are your job: wait explicitly for a condition.
 
-**Rules.** Do not mix implicit and explicit waits.
+### Step by step
 
-### Going further
+1. Start a driver session with the wanted capabilities.
+2. Find the element.
+3. Wait explicitly until it is in the state you need.
+4. Act, then wait for the effect.
+5. Quit the session.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Element references go stale after redraws | Find again after the page changes |
+| 2 | Fixed sleeps are slow and unreliable | Use explicit waits |
+| 3 | Grid runs sessions on many machines | Sessions must be independent |
+
+### In detail
 
 ```ts
 const button = await driver.wait(until.elementLocated(By.css('[data-testid=save]')), 5000);
@@ -306,15 +386,33 @@ await button.click();
 - **StaleElementReferenceException:** the DOM node you held was replaced. Find it again after the change; do not cache elements in page objects.
 - **Grid:** a hub/router sends sessions to nodes by capability. Selenium Manager resolves drivers automatically.
 
+### Say it in an interview
+
+"Selenium is the W3C standard with the widest language and browser support. I add the waiting discipline myself, usually in a small layer so tests do not repeat it."
+
 ## Appium and mobile
 
 **What it is.** WebDriver for phones: it drives native and hybrid apps through each platform's own automation engine.
 
 **How it works.** Your test talks to an Appium server, which talks to a driver (UiAutomator2 on Android, XCUITest on iOS), which operates the device.
 
-**Rules.** A real device and a simulator differ. Decide which risks need real devices.
+### Step by step
 
-### Going further
+1. Choose the platform and device in the capabilities.
+2. Appium starts the platform driver and installs the app.
+3. Find by accessibility id first.
+4. Act and wait for the screen.
+5. Reset the app state between tests.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | XPath on mobile is slow and fragile | Ask for accessibility ids |
+| 2 | Device state leaks between tests | Reset data and permissions |
+| 3 | Push most checks below the UI | Device time is expensive |
+
+### In detail
 
 ```mermaid
 flowchart LR
@@ -338,6 +436,10 @@ Client → Appium server → platform driver (UiAutomator2 on Android, XCUITest 
 
 More mobile test ideas are in chapter 13.
 
+### Say it in an interview
+
+"I keep the device suite small: core journeys and device-specific risks. Logic is tested in unit and API tests, and real devices are chosen from our users' data."
+
 ## Cucumber and BDD
 
 **What it is.** BDD means agreeing on behaviour with examples before building. Cucumber can run those examples.
@@ -350,9 +452,28 @@ When I apply coupon "SAVE10"
 Then the total is 90
 ```
 
-**Rules.** The value is the conversation. If only engineers read the files, plain tests are simpler.
+### Step by step
 
-### Going further
+1. Discuss the rule with product, developer and tester.
+2. Write concrete examples in the language of the business.
+3. Implement step definitions that call domain actions.
+4. Run them in CI and keep them readable.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Describe behaviour, not clicks | UI changes do not rewrite the scenarios |
+| 2 | One behaviour per scenario | Failures are clear |
+| 3 | No shared hidden state between steps | Use the scenario's own context |
+
+### Common mistakes
+
+| Mistake | Do this instead |
+|---|---|
+| `When I click the blue button` | `When I pay for the cart` |
+
+### In detail
 
 BDD is a *conversation* technique: business, development and test agree on examples before coding. Cucumber is only the tool that runs them.
 
@@ -367,15 +488,32 @@ Good: describes behavior. Bad: `When I click "#btn-3"`.
 
 Use it when non-engineers read or write the scenarios. If only engineers read them, Gherkin adds a translation layer with no benefit. Be ready to defend either choice.
 
+### Say it in an interview
+
+"BDD is a way to agree on examples. I use Cucumber only when non-developers read or help write them; otherwise it adds a layer without a benefit."
+
 ## Page objects and alternatives
 
 **What it is.** A page object is a class that hides *how* a screen is operated behind methods that say *what* you do.
 
 **How it works.** `loginPage.signIn(user)` contains the locators. When the screen changes, you fix one place, not fifty tests.
 
-**Rules.** Keep assertions about behaviour in the tests. Prefer small component objects over one giant class.
+### Step by step
 
-### Going further
+1. Find the actions users perform on a screen.
+2. Give each a method with a business name.
+3. Keep locators private to the object.
+4. Extract repeated widgets into components.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | One reason to change per class | A giant page object becomes a second app |
+| 2 | No hidden assertions that surprise | Tests stay readable |
+| 3 | Prefer composition to deep inheritance | Base classes grow without limit |
+
+### In detail
 
 - **Page object:** hides locators and gives user-level actions: `checkout.payWith(card)`.
 - **Component object:** the same for repeated parts such as tables and date pickers. Compose pages from components.
@@ -383,19 +521,41 @@ Use it when non-engineers read or write the scenarios. If only engineers read th
 
 Rules: no assertions about business results hidden inside, no deep inheritance, methods named for intent. Do not build a page object for one use.
 
+### Say it in an interview
+
+"Page objects hide how the screen is operated. I combine them with fixtures for setup and API helpers for data, and keep them thin."
+
 ## Choosing or migrating a tool
 
 **What it is.** A decision that costs a team months, so it needs criteria before favourites.
 
 **How it works.** List what you must support (browsers, mobile, languages, skills), run a small trial on your hardest flows, compare, and plan how old and new live side by side.
 
-**Rules.** Migrate only if you can name the problem the new tool removes and how you will measure it.
+### Step by step
 
-### Going further
+1. Write the problem and the success measure.
+2. List hard requirements.
+3. Pilot on the hardest and most flaky flows.
+4. Compare on the same data.
+5. Migrate new tests first, then by risk, with an end date for the old suite.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | No migration without a measured pain | Otherwise you only change syntax |
+| 2 | A rewrite pauses value | Move in slices |
+| 3 | Skills and ownership count | The best tool nobody can maintain fails |
+
+### In detail
 
 Criteria: browsers and platforms needed, team language, CI cost, parallelism, debugging, community, migration cost, lock-in.
 
 **"Would you migrate 2,000 Selenium tests to Playwright?"** Not by default. First measure the pain: flake rate, duration, maintenance hours. Many problems come from data and environments, and a new tool will not fix them. If the case holds: pilot on one painful area with success measures, write all new tests in the new tool, migrate by value and churn, delete tests that never find anything, run both for a while, and set an end date for the old suite.
+
+### Say it in an interview
+
+"I would not choose by popularity. I would pilot against our hardest flows, measure speed, flake rate and effort, and migrate incrementally if the numbers justify it."
 
 ## Common questions
 

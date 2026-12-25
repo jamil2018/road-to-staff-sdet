@@ -58,9 +58,29 @@ A **flake** is a failure that comes and goes under comparable conditions. To tes
 
 **How it works.** It has users (developers), and they choose whether to use it. So it needs what any product needs: easy start, documentation, versions, support and an owner.
 
-### Going further
+### Step by step
+
+1. Watch how teams write tests today.
+2. Remove the biggest repeated pain first.
+3. Publish it as a versioned package with an example.
+4. Offer support, and collect feedback and usage.
+5. Deprecate with notice and a migration guide.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Users can ignore you | Make the right way the easy way |
+| 2 | Breaking changes cost every team | Version semantically |
+| 3 | No owner means decay | Name one before building |
+
+### In detail
 
 Its users are engineers. They want to write a correct test quickly, trust the result, and understand failures without asking you. Judge every feature by that.
+
+### Say it in an interview
+
+"I treat the framework as an internal product: it has users, versions, docs and an owner, and I judge it by adoption and by how fast teams get trustworthy feedback."
 
 ## Layers
 
@@ -76,9 +96,22 @@ flowchart TD
   classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
 ```
 
-**Rules.** Arrows point downwards only. A page object never imports a test.
+### Step by step
 
-### Going further
+1. Write the test in business words.
+2. Put each business step in an action.
+3. Let actions use clients and page objects.
+4. Keep configuration and reporting at the edges.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Dependencies point one way | A tool change stays in the lower layers |
+| 2 | Add a layer only for a real reason | Each layer costs reading time |
+| 3 | No business rules in page objects | Rules live in actions and tests |
+
+### In detail
 
 ```mermaid
 flowchart TD
@@ -120,13 +153,32 @@ The behavior: *a customer applies a coupon*.
 
 **One repository or many?** Tests beside the product: one pull request changes both, and the test version always fits the product version. A separate test repository looks tidy, but the product merges first, the tests break afterwards, and somebody else has to repair them. Separate makes sense for journeys across many products that nobody owns alone.
 
+### Say it in an interview
+
+"Tests say what, actions say how in business terms, clients and pages talk to the system. A change in the UI then touches one layer."
+
 ## Design decisions to defend
 
 **What it is.** Choices with a cost on both sides, such as "wrap the tool or use it directly".
 
 **How it works.** For each, say the option, what you gain, what you pay and what would make you change your mind.
 
-### Going further
+### Step by step
+
+1. State the problem.
+2. Name at least two options.
+3. Say what each gains and costs.
+4. Choose, and name the signal that would change your mind.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Every abstraction has a price | Say it before the interviewer does |
+| 2 | Reversibility matters | Prefer choices that are cheap to undo |
+| 3 | Decide with a small trial | Evidence beats taste |
+
+### In detail
 
 | Decision | Default | Change when |
 |---|---|---|
@@ -140,6 +192,10 @@ The behavior: *a customer applies a coupon*.
 
 **Fail fast on configuration.** A missing variable should stop the run with a clear message, not fail test 300.
 
+### Say it in an interview
+
+"I chose this because of this constraint; the cost is this, and I would revisit it if we saw that."
+
 ## Test data
 
 **What it is.** Everything that must exist before the test can act: users, products, orders.
@@ -151,9 +207,29 @@ const email = `test-${crypto.randomUUID()}@example.test`; // no collision betwee
 const user = await api.createUser({ email });
 ```
 
-**Rules.** A test must not depend on data that another test made or changed. Never use real customer data.
+### Step by step
 
-### Going further
+1. Decide what state the test needs.
+2. Create it through an API or a factory, not the UI.
+3. Make every value that must be unique unique per run and worker.
+4. Return ids to the test.
+5. Delete afterwards, and also sweep old records on a schedule.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Each test owns its data | Any order and parallel runs work |
+| 2 | Cleanup can fail or be skipped | Tag records with a run id and sweep |
+| 3 | Seed reference data once, read only | Shared mutable data causes flakes |
+
+### Common mistakes
+
+| Mistake | Do this instead |
+|---|---|
+| One `qa@company.test` user for all tests | A user per test or per worker |
+
+### In detail
 
 | Strategy | Good | Bad |
 |---|---|---|
@@ -164,6 +240,10 @@ const user = await api.createUser({ email });
 | Tenant per worker | Strong isolation | Product must support tenants |
 
 Use unique names (`user-${crypto.randomUUID()}`). Delete afterwards, and also run a scheduled cleaner, because crashed runs skip teardown. Never assert on global counts in a shared environment.
+
+### Say it in an interview
+
+"Tests create their own data through APIs with unique names, and a scheduled sweeper removes what cleanup missed."
 
 ## Flaky tests
 
@@ -179,9 +259,23 @@ Use unique names (`user-${crypto.randomUUID()}`). Delete afterwards, and also ru
 | Environment | a slow or down dependency | control or check it |
 | Time | fails at midnight | control the clock |
 
-**Rules.** A retry hides the symptom. It does not remove the cause. Find the difference.
+### Step by step
 
-### Going further
+1. Detect: same commit, different result.
+2. Collect evidence: trace, logs, timing, worker, data.
+3. Form one hypothesis about the hidden difference.
+4. Force it to happen, then fix it.
+5. Prove the fix with many repeated runs, and watch the rate.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | A retry is a measurement tool, not a fix | Keep first-attempt results |
+| 2 | Quarantine needs an owner and a date | Otherwise it is deletion |
+| 3 | A flake can be a real product race | Do not blame the test first |
+
+### In detail
 
 ```mermaid
 flowchart LR
@@ -248,15 +342,37 @@ flowchart LR
 4. Repeat 100 times. Fix. Repeat 100 times again.
    With a true failure rate of 5%, 100 clean runs happen by luck only 0.6% of the time, which is good evidence.
 
+### Say it in an interview
+
+"I treat flakiness as a defect with a root cause. I measure the rate, reproduce it, fix the hidden difference and verify statistically. Quarantine is only a short, owned exception."
+
+Then they usually push:
+
+- **"Management wants a green build today."** I quarantine the worst with owners and expiry dates, so the signal returns, and I report what we are temporarily not covering.
+
 ## Making a suite faster
 
 **What it is.** Getting the same confidence in less time.
 
 **How it works.** Measure first. Then remove waste (fixed sleeps, UI logins), move checks to lower layers, and only then add parallel workers.
 
-**Rules.** Parallel tests must be independent. **Sharding** means splitting tests over several machines; total time is set by the slowest shard.
+### Step by step
 
-### Going further
+1. Measure where the time goes.
+2. Remove sleeps and repeated logins.
+3. Move checks down a layer.
+4. Make tests independent.
+5. Shard by measured duration.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Measure before optimising | The slowest part is often a surprise |
+| 2 | Workers beyond the machine's capacity add flakes | Watch CPU and memory |
+| 3 | Total time is the slowest shard | Balance, and split the longest files |
+
+### In detail
 
 ```mermaid
 xychart-beta
@@ -280,6 +396,10 @@ Measure first. Then, in usual order of value:
 
 Example: 60 minutes = 5 setup + 55 tests. With 10 shards: 5 + 5.5 = 10.5 minutes, about 105 machine-minutes. Faster, but 75% more compute. State both numbers.
 
+### Say it in an interview
+
+"I profile first. Usually setup and fixed waits dominate, so I fix those before buying more machines."
+
 ## Failure messages
 
 **What it is.** The first thing a tired person reads when a build is red.
@@ -290,9 +410,28 @@ Example: 60 minutes = 5 setup + 55 tests. With 10 shards: 5 + 5.5 = 10.5 minutes
 expect(res.status(), `create order for ${user.id}: ${await res.text()}`).toBe(201);
 ```
 
-### Going further
+### Step by step
+
+1. Say which business step failed.
+2. Show expected and actual.
+3. Include ids that lead to server logs.
+4. Attach trace and screenshot.
+5. Group equal failures.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | A failure should be diagnosable without rerunning | Capture evidence at failure time |
+| 2 | Never log secrets | Mask tokens and personal data |
+
+### In detail
 
 A good failure answers: what behavior broke, what was expected, what happened, where the evidence is, who owns it. Test names state behavior: `rejects a coupon that was already used`, not `test coupon 2`.
+
+### Say it in an interview
+
+"My goal is that someone can tell from the report whether it is the product, the test or the environment."
 
 ## Adoption
 
@@ -300,15 +439,33 @@ A good failure answers: what behavior broke, what was expected, what happened, w
 
 **How it works.** Start with one willing team, solve their real pain, measure it, write down the path, then invite the next.
 
-**Rules.** Running old and new side by side is normal. A forced big switch usually fails.
+### Step by step
 
-### Going further
+1. Find a team with a painful problem.
+2. Solve it together.
+3. Record before and after numbers.
+4. Write the short path for the next team.
+5. Support migration and retire the old way.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Pull beats push | A visible win recruits others |
+| 2 | Meet teams where they are | Allow gradual migration |
+| 3 | Listen to the refusals | They show what is missing |
+
+### In detail
 
 - Solve one team's painful problem first. Use their success as the proof.
 - Make the right way the easy way: a template, a generator, good defaults.
 - Version the shared packages, write migration notes, provide codemods, avoid surprise breakage.
 - Measure use: active teams, time to first test, support questions.
 - Set support hours and a contribution path so you are not the bottleneck.
+
+### Say it in an interview
+
+"I start with one willing team, show a measured improvement, make joining cheap and only then talk about standards."
 
 ## Questions with model answers
 

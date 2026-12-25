@@ -77,9 +77,24 @@ A request has a **method** (what to do), a **path** (on what), **headers** (extr
 | 4xx | the request is wrong: 401 who are you, 403 you may not, 404 not here, 409 conflict, 429 too many |
 | 5xx | the server failed |
 
-**Rules.** HTTP has no memory: each request carries everything needed. "Safe to repeat" is called **idempotent**, and it matters whenever a reply gets lost.
+### Step by step
 
-### Going further
+1. The client finds the server's address and opens an encrypted connection.
+2. It sends method, path, headers and body.
+3. The server authenticates, checks permission and validates.
+4. It does the work.
+5. It answers with a status, headers and body.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Status says what kind of outcome | Do not return 200 with an error inside |
+| 2 | A missing reply does not mean failure | Retries need idempotency |
+| 3 | GET must not change data | Caches and crawlers repeat it |
+| 4 | Never trust client input | The server validates everything |
+
+### In detail
 
 A request has a method, path, headers and an optional body. A response has a status, headers and a body.
 
@@ -145,13 +160,37 @@ HTTP is **stateless**: the server does not remember the previous request. That i
 
 **Caching.** `Cache-Control: max-age=60` lets a client reuse the answer for 60 s. An `ETag` is a version label: the client sends `If-None-Match`, and the server replies 304 with no body if nothing changed. The same label prevents lost updates: `If-Match: "v7"` makes the server refuse with 412 when someone else changed the object. The dangerous bug: a *shared* cache stores a personal response, and Bob sees Ana's page. Test that personal responses carry `private` or `no-store`.
 
+### Say it in an interview
+
+"HTTP is a stateless request and response. I care about method semantics, especially which calls are safe to retry, status codes, headers for auth and caching, and timeouts."
+
+Then they usually push:
+
+- **"PUT or POST?"** PUT replaces a known resource and can be repeated; POST creates or triggers and needs an idempotency key to be repeated safely.
+
 ## What to test on an endpoint
 
 **What it is.** An **endpoint** is one method on one path. It is a promise: given this request, you get that result and these changes.
 
 **How it works.** Check five things: the status, the body, the effect (was it really saved?), who may call it, and what happens with bad input or a repeat.
 
-### Going further
+### Step by step
+
+1. Send a valid request and check status and body shape.
+2. Read the data back to prove the effect.
+3. Try no login, the wrong user and the wrong role.
+4. Send missing, wrong-type, huge and boundary input.
+5. Repeat and send in parallel.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | The response is a claim | Verify the stored state too |
+| 2 | Errors are part of the contract | Check status and error body |
+| 3 | Authorization is checked per object | Change ids in the request |
+
+### In detail
 
 1. **Happy path:** status, body, headers *and* the side effect (read it back).
 2. **Validation:** missing, null, wrong type, boundaries, too long, unknown fields, Unicode.
@@ -175,15 +214,39 @@ test('a member cannot read another member\'s invoice', async ({ api }) => {
 
 Validate the shape with a schema and the important values with explicit assertions. A schema alone accepts a wrong total.
 
+### Say it in an interview
+
+"For each endpoint I cover the happy path with its side effect, identity and permission, invalid input, repeats and concurrency, and the error contract."
+
 ## Authentication
 
 **What it is.** **Authentication** proves who you are. **Authorization** decides what you may do.
 
 **How it works.** You sign in once and receive a session cookie or a token. You send it with every request. The server checks it, then checks your rights for *this* object.
 
-**Rules.** Always test that user A cannot read or change user B's data. A token that is only signed is not secret.
+### Step by step
 
-### Going further
+1. The user proves identity once.
+2. The server issues a session or token.
+3. The client sends it with each request.
+4. The server verifies it, including expiry.
+5. The server checks permission on the resource.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | 401 means not authenticated, 403 not allowed | Test both |
+| 2 | A JWT payload is readable by anyone | Never put secrets in it |
+| 3 | Logout and expiry must really end access | Test old tokens |
+
+### Common mistakes
+
+| Mistake | Do this instead |
+|---|---|
+| Testing only that the button is hidden | Call the API directly as the wrong user |
+
+### In detail
 
 ```mermaid
 sequenceDiagram
@@ -218,6 +281,10 @@ sequenceDiagram
 
 **CSRF and XSS, not the same.** *XSS:* the attacker's script runs *in your page*. *CSRF:* another site makes the user's browser send a request, and the cookie goes along. `HttpOnly` limits XSS theft, `SameSite` limits CSRF, and neither replaces the other.
 
+### Say it in an interview
+
+"Authentication says who, authorization says what. My most valuable tests try to reach another user's data by changing identifiers."
+
 ## REST, GraphQL, gRPC
 
 **What it is.** Three styles for offering an API.
@@ -228,12 +295,31 @@ sequenceDiagram
 | GraphQL | one URL, the client asks for the fields it wants | errors can come with status 200 |
 | gRPC | call a remote function, compact binary messages | its own status codes, streaming |
 
-### Going further
+### Step by step
+
+1. Find the schema or specification.
+2. Check the style's error signal.
+3. Test compatibility when the schema changes.
+4. Test limits: page size, query depth, deadlines.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Schema changes can break old clients | Add, do not rename or remove |
+| 2 | In GraphQL check `errors` as well as status | 200 can still be a failure |
+| 3 | In gRPC set deadlines | A call can otherwise wait very long |
+
+### In detail
 
 - **REST:** resources and HTTP rules. Watch over- and under-fetching.
 - **GraphQL:** the client picks fields. Errors often arrive with status 200, so check `errors`. Test depth and cost limits, per-field authorization and N+1 queries.
 - **gRPC:** binary Protocol Buffers over HTTP/2, streaming. Never reuse a field number. Test deadlines and status codes.
 - **WebSocket:** test reconnect, ordering, missed messages and authentication expiry.
+
+### Say it in an interview
+
+"The testing idea is the same for all three; what differs is where the contract lives and how errors are reported."
 
 ## Contract testing
 
@@ -249,9 +335,23 @@ flowchart LR
   classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
 ```
 
-**Rules.** It checks the shape and meaning of messages, not the business logic behind them.
+### Step by step
 
-### Going further
+1. The consumer writes a test describing the request and the fields it needs.
+2. That produces a contract file and publishes it.
+3. The provider's pipeline replays it against the real code.
+4. A mismatch fails the build.
+5. Before deploying, check that the versions are compatible.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Specify only what you use | Otherwise harmless changes fail |
+| 2 | Both sides must run it | A contract nobody verifies is a mock |
+| 3 | It does not replace integration tests | Networking and data are not covered |
+
+### In detail
 
 ```mermaid
 sequenceDiagram
@@ -284,6 +384,10 @@ Contracts verify the *shape and meaning of messages*, not whole business flows. 
 
 **Expand and contract:** add the new field, move consumers, then remove the old one.
 
+### Say it in an interview
+
+"Contract tests let two teams release independently: the consumer states its needs, and the provider proves it still meets them in its own build."
+
 ## SQL
 
 **What it is.** The language for asking a relational database. Data is in **tables** of rows and columns. A **key** identifies a row, and rows point to each other by key.
@@ -298,9 +402,24 @@ HAVING COUNT(o.id) = 0;                  -- filter after grouping
 
 **How it works.** Think in this order: FROM and JOIN, WHERE, GROUP BY, HAVING, SELECT, ORDER BY.
 
-**Rules.** An **index** makes finding rows fast and writing slightly slower. A **transaction** makes several changes succeed or fail together.
+### Step by step
 
-### Going further
+1. Name the tables that hold the answer.
+2. Join them on keys.
+3. Filter rows, then group, then filter groups.
+4. Choose the columns and order.
+5. Check the query plan if it is slow.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | `NULL` is not equal to anything, not even itself | Use `IS NULL` |
+| 2 | An INNER JOIN drops rows without a match | LEFT JOIN keeps them |
+| 3 | Without ORDER BY the order is not guaranteed | Tests must not depend on it |
+| 4 | Use parameters, never string building | Prevents SQL injection |
+
+### In detail
 
 ```mermaid
 flowchart TD
@@ -376,6 +495,10 @@ Alternatives: `SELECT ... FOR UPDATE` (pessimistic lock) or a version column (op
 
 **NoSQL:** designed around access patterns. Test for stale reads and items with old shapes.
 
+### Say it in an interview
+
+"I use SQL to verify effects and find bad data: joins, grouping, finding duplicates and orphans, and I read a query plan to see whether an index is used."
+
 ## Events and queues
 
 **What it is.** Instead of calling another service and waiting, you leave a message. A **queue** keeps it until a worker takes it.
@@ -384,9 +507,24 @@ Alternatives: `SELECT ... FOR UPDATE` (pessimistic lock) or a version column (op
 
 <!-- sim: queue-redelivery -->
 
-**Rules.** Expect a message twice, late and out of order. So the worker must be safe to repeat. A message that keeps failing goes to a dead-letter queue.
+### Step by step
 
-### Going further
+1. The producer writes a message.
+2. The queue stores it.
+3. A consumer receives it; it is hidden from others.
+4. The consumer does the work.
+5. It deletes the message, or the message returns.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | At least once delivery is normal | Consumers must be idempotent |
+| 2 | Order is not guaranteed by default | Use versions or a partition key |
+| 3 | Poison messages need a way out | Dead-letter queue with an alert |
+| 4 | Waiting tests poll with a deadline | Never sleep a fixed time |
+
+### In detail
 
 | Step | Durable order status | Queue message |
 |---|---|---|
@@ -426,17 +564,39 @@ Careful: this can pass before the duplicate is processed. Send a marker event af
 
 **CAP:** during a network partition a distributed system must choose between consistency and availability. **Eventual consistency** means reads can be old for a while: poll with a limit, and agree on what that limit is.
 
+### Say it in an interview
+
+"With queues I test duplicates, reordering, failure in the middle and the dead-letter path, and I assert the final state with a bounded wait."
+
 ## Integration tests with real dependencies
 
 **What it is.** Tests that run your code against a real database or broker, usually started in a container for the test run.
 
 **How it works.** Start it, wait until it is ready, create the schema, run tests with their own data, throw it away.
 
-**Rules.** A fake database cannot show you a wrong query or a broken constraint.
+### Step by step
 
-### Going further
+1. Start the dependency in a container.
+2. Wait until it accepts connections.
+3. Apply the real migrations.
+4. Give each test its own data or schema.
+5. Stop the container.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Ready is not the same as started | Use a health check |
+| 2 | Use the same major version as production | Behaviour differs between versions |
+| 3 | Fake only what you cannot run | Third parties behind a contract |
+
+### In detail
 
 Testcontainers starts a real database or broker in Docker for a test run. It finds problems that in-memory fakes miss, such as SQL dialect and constraints. Costs: a container runtime and start time. Reuse one container per suite and isolate by schema or transaction.
+
+### Say it in an interview
+
+"For database and queue behaviour I run the real thing in a container, because constraints, locks and query semantics are exactly what a fake gets wrong."
 
 ## Questions with model answers
 
