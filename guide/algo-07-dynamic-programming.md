@@ -45,7 +45,22 @@ Without the memo this is exponential. With it, each `n` is computed once: O(n).
 
 <!-- sim: coin-change -->
 
-### Going further
+### Step by step
+
+1. Write the recursion.
+2. Add a memo keyed by the arguments.
+3. List states in dependency order.
+4. Fill a table.
+5. Keep only what is still needed.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | The memo key is the whole state | Or answers are wrong |
+| 2 | Tables avoid stack overflow | Memo visits only reachable states |
+
+### In detail
 
 *Robber: no two neighboring houses.* At each house: take it (and skip the next), or skip it.
 
@@ -70,11 +85,30 @@ flowchart TD
 
 In an interview, stopping at step 2 is acceptable if you name steps 3 and 4. Correct first, then small.
 
+### Say it in an interview
+
+"I will start with memoised recursion because it follows the definition."
+
 ## The five questions
 
 **What it is.** A checklist that builds any DP: what does a state mean, how does it follow from others, what are the base cases, in which order, where is the answer.
 
-### Going further
+### Step by step
+
+1. State.
+2. Transition.
+3. Base.
+4. Order.
+5. Answer.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Write them before code | Most bugs disappear |
+| 2 | The answer may not be the last cell | Check |
+
+### In detail
 
 | Question | Stair example |
 |---|---|
@@ -98,13 +132,29 @@ flowchart TD
 
 If the recurrence does not work, the state is missing something. Add it: a day, a remaining amount, "am I holding a stock?".
 
+### Say it in an interview
+
+"Let me define the state in words first."
+
 ## The families
 
 **What it is.** Most DP problems have one of a few shapes: a line, a grid, two strings, a bag with a limit, an interval.
 
 **How it works.** Recognize the shape and you know what the state looks like.
 
-### Going further
+### Step by step
+
+1. Look at the input shape.
+2. Match a family.
+3. Adapt its state.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Families are starting points | Verify the transition |
+
+### In detail
 
 | Family | State | Examples |
 |---|---|---|
@@ -118,13 +168,31 @@ If the recurrence does not work, the state is missing something. Add it: a day, 
 | Subset | bitmask of used ones | Traveling salesman, n ≤ 20 |
 | Tree | node, taken or not | Robber on a tree |
 
+### Say it in an interview
+
+"Two strings suggests a table over both prefixes."
+
 ## Two strings: longest common subsequence
 
 **What it is.** The longest sequence of letters that appears in both, in order, with gaps allowed.
 
 **How it works.** `dp[i][j]` is the answer for the first `i` and `j` letters. Equal letters add one to the diagonal; otherwise take the better of dropping one letter.
 
-### Going further
+### Step by step
+
+1. Make a table with an extra empty row and column.
+2. Fill row by row.
+3. On equal letters take diagonal plus one, else the larger neighbour.
+4. Walk back to recover the letters.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | O(m·n) time | Memory can be one row if only the length is needed |
+| 2 | Subsequence is not substring | Gaps allowed |
+
+### In detail
 
 `d[i][j]`: the answer for the first i letters of A and the first j of B.
 
@@ -144,13 +212,28 @@ To get the *text*, walk back from the corner: where letters were equal, you took
 
 Draw this table in the interview. Two minutes of drawing save ten of debugging.
 
+### Say it in an interview
+
+"The empty row is the base case."
+
 ## Knapsack: the direction of the loop
 
 **What it is.** Choose items with a weight limit.
 
-**Rules.** Looping the capacity downwards uses each item once. Upwards allows it again and again.
+### Step by step
 
-### Going further
+1. Loop items.
+2. Loop capacity.
+3. Take the better of skipping or using.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Downwards: each item once | The old value is still unused |
+| 2 | Upwards: reuse allowed | The new value is read again |
+
+### In detail
 
 "Can some numbers sum to S?" One row `reachable[s]`.
 
@@ -167,13 +250,30 @@ upward:   3? 0 yes → {0, 3}.  6? 3 yes → {0, 3, 6}     3 was used twice
 
 **"Pseudo-polynomial":** O(n × S) depends on the *value* of S, not on its length. With S = 10¹² it is useless. For few items, split them in halves (meet in the middle): 2^(n/2).
 
+### Say it in an interview
+
+"Loop direction encodes whether an item may repeat."
+
 ## Longest rising subsequence in O(n log n)
 
 **What it is.** The longest chain of increasing values, keeping order.
 
 **How it works.** Keep for each length the smallest possible last value, and binary search where the next value goes.
 
-### Going further
+### Step by step
+
+1. For each value, find the first tail not smaller than it.
+2. Replace it, or append.
+3. The length of tails is the answer.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Tails is not the subsequence itself | Common confusion |
+| 2 | Use "greater than" for non-decreasing | Ask which |
+
+### In detail
 
 `tails[k]`: the smallest possible last value of a rising subsequence of length k + 1. A small end is easier to continue.
 
@@ -194,13 +294,30 @@ upward:   3? 0 yes → {0, 3}.  6? 3 yes → {0, 3, 6}     3 was used twice
 
 **Nested envelopes:** sort by width rising, and for equal width by height *falling*, then do this on the heights.
 
+### Say it in an interview
+
+"A smaller tail leaves more room for later values."
+
 ## Interval DP: burst balloons
 
 **What it is.** The state is a stretch `[left, right]` of the input.
 
 **How it works.** Choose which item is handled **last** inside it, so the two sides become independent.
 
-### Going further
+### Step by step
+
+1. Pad the ends.
+2. Go by increasing length.
+3. Try each item as last.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Choosing last makes sides independent | Choosing first does not |
+| 2 | About O(n³) | Only for small n |
+
+### In detail
 
 The natural question "which one first?" leaves pieces that depend on each other. Ask instead: **which is the *last* in this part?** Then both sides are independent.
 
@@ -208,13 +325,30 @@ The natural question "which one first?" leaves pieces that depend on each other.
 
 "Turn the question around: what happened last?" helps in many hard problems.
 
+### Say it in an interview
+
+"I ask which balloon bursts last in this stretch."
+
 ## DP as a state machine: stocks with a pause
 
 **What it is.** Each day you are in one of a few states, such as holding, sold, resting.
 
 **How it works.** Draw the allowed moves between states; each arrow is one line of the update.
 
-### Going further
+### Step by step
+
+1. Draw states.
+2. Draw moves.
+3. Write one update per state.
+4. Read the valid end states.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Update from yesterday's values | Keep copies |
+
+### In detail
 
 ```mermaid
 stateDiagram-v2
@@ -234,11 +368,27 @@ Each arrow becomes one term:
 
 Draw the states and the code writes itself. This works for all stock variants: with a fee, with at most k trades.
 
+### Say it in an interview
+
+"Holding, just sold and free are enough to describe any day."
+
 ## Basics you must be able to explain
 
 **What it is.** The two conditions for DP: overlapping subproblems, and a best answer built from best answers of parts.
 
-### Going further
+### Step by step
+
+1. Overlapping subproblems.
+2. Optimal substructure.
+3. An example.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Both are needed | Otherwise another method |
+
+### In detail
 
 **Two conditions.** *Overlapping subproblems:* the same question comes up again and again, so notes are worth it. *Optimal substructure:* the best total solution consists of the best partial solutions. The second can fail. The *longest* simple path from A to C through B is not the longest A-B plus the longest B-C, because both might use the same node.
 
@@ -252,6 +402,10 @@ Draw the states and the code writes itself. This works for all stock variants: w
 | Saving memory | Hardly possible | Keep only the last row |
 
 In the interview: find it top-down, and *offer* bottom-up.
+
+### Say it in an interview
+
+"Without repeated subproblems memory gains nothing."
 
 ## In depth: the entire way, on coin change
 

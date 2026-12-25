@@ -83,7 +83,22 @@ stateDiagram-v2
 
 **The basics.** A **feature flag** is a switch read at run time. The service stores rules; applications fetch them, keep a local copy and decide in memory, so it keeps working if the service is down.
 
-### Going further
+### Step by step
+
+1. Store rules.
+2. Serve them to SDKs.
+3. Evaluate locally.
+4. Stream changes.
+5. Audit.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Define the default when unreachable | Safety |
+| 2 | Test both flag states | Combinations explode |
+
+### In detail
 
 | Action | Where it happens |
 |---|---|
@@ -127,11 +142,29 @@ flowchart TD
 
 **Property tests:** same input, same answer; growing percentage never removes a user; distribution within 1% over a million ids; all SDK languages give the *same result* for a shared set of examples.
 
+### Say it in an interview
+
+"The application must keep working when the flag service is down."
+
 ## Design C: preview environments per pull request
 
 **The basics.** Each pull request gets its own running copy of the system at its own address, and it is deleted afterwards.
 
-### Going further
+### Step by step
+
+1. Trigger.
+2. Provision.
+3. Seed.
+4. Publish address.
+5. Destroy.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Stale work must not overwrite newer | Use generations |
+
+### In detail
 
 | Request in preview PR 42 | Route |
 |---|---|
@@ -168,11 +201,30 @@ flowchart TD
 
 **Rollout:** measure how many bugs are found late today; start with the 5 services that change most; expand if it pays.
 
+### Say it in an interview
+
+"Cleanup is the hard part, so every environment has an owner and an expiry."
+
 ## Design D: load testing platform
 
 **The basics.** A controller tells many load generators what to send, collects their measurements and stops the test if limits are broken.
 
-### Going further
+### Step by step
+
+1. Define scenario.
+2. Start generators.
+3. Ramp.
+4. Aggregate.
+5. Stop on limits.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Merge histograms, not percentiles | Correct numbers |
+| 2 | A kill switch is required | Safety |
+
+### In detail
 
 | Metric | What it tells you |
 |---|---|
@@ -190,11 +242,28 @@ A **generator** sends the requests. A **histogram** counts measurements in bucke
 - **Safety is the deep dive:** allow-listed targets, limit per target, approval for production, automatic stop when the target's error rate passes a limit, a large stop button, marked traffic that analytics and billing ignore.
 - **Learning:** store each run with version and configuration, so that results are comparable. Repeat a baseline to know the normal variation: a 5% change is meaningless if two identical runs differ by 8%.
 
+### Say it in an interview
+
+"The platform must never be able to target production by accident."
+
 ## Switching the requirement
 
 **What it is.** The interviewer changes one requirement to see whether you can change the design and name what it costs.
 
-### Going further
+### Step by step
+
+1. Repeat the new requirement.
+2. Say which parts it breaks.
+3. Offer options.
+4. State the new cost.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Change calmly | Designs follow requirements |
+
+### In detail
 
 Train this: change one requirement and say what changes in the design.
 
@@ -205,6 +274,10 @@ Train this: change one requirement and say what changes in the design.
 | Results must be kept for 7 years | Immutable storage, retention rules, access log |
 | Flag changes within 1 second | Persistent connections instead of polling, and more relays |
 | Company with no Kubernetes | Managed containers or VMs. Do not introduce Kubernetes just for tests |
+
+### Say it in an interview
+
+"That changes the consistency need, so this cache no longer works as drawn."
 
 ## Ladders
 

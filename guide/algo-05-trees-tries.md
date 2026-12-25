@@ -58,7 +58,20 @@ At node 6, the local parent rule says 6 is allowed to the right of 4. Root 8 sti
 | Post | left, right, node | 1 4 3 8 5 | work that needs the children first |
 | Level | row by row | 5 3 8 1 4 | shortest depth |
 
-### Going further
+### Step by step
+
+1. Decide whether a node needs its children's results first.
+2. Choose pre, in, post or level.
+3. Write the recursion or queue.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | In-order of a BST is sorted | Useful check |
+| 2 | Post-order computes from leaves up | Heights and sizes |
+
+### In detail
 
 ```mermaid
 flowchart TD
@@ -94,13 +107,30 @@ function* inorder(root?: TreeNode) {
 
 As a generator it is also the "BST iterator" problem: O(h) memory, O(1) amortized per step.
 
+### Say it in an interview
+
+"The answer depends on both children, so post-order."
+
 ## Information down: valid BST
 
 **What it is.** A **binary search tree** keeps all smaller values to the left and larger to the right, for the whole subtree.
 
 **How it works.** Pass each child the range it is allowed to be in. Comparing only with the parent is the classic mistake.
 
-### Going further
+### Step by step
+
+1. Call with an open range.
+2. Fail if the value is outside.
+3. Left child gets a new upper bound, right child a new lower bound.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Checking only parent and child is wrong | Deep violations pass |
+| 2 | Ask about duplicates | Define strictness |
+
+### In detail
 
 Wrong: compare a node only with its children. In the tree below, 4 is a legal left child of 8, but it lies in the right half of 5.
 
@@ -115,13 +145,31 @@ flowchart TD
 
 Pass the allowed range down: 8 gets (5, ∞), so its left child gets (5, 8). 4 is outside.
 
+### Say it in an interview
+
+"Each node inherits limits from all its ancestors."
+
 ## Information up, answer inside
 
 **What it is.** Each call returns one thing to its parent and also updates a best answer on the side.
 
 **How it works.** Diameter: return the height, record `left height + right height`.
 
-### Going further
+### Step by step
+
+1. Define the returned value.
+2. Get both children.
+3. Update the global best.
+4. Return the single-path value.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Return and record are different things | The key insight |
+| 2 | Clamp negative gains to zero in path sums | A bad branch is skipped |
+
+### In detail
 
 **Longest path (diameter), largest path sum, balanced tree** are one problem.
 
@@ -138,13 +186,30 @@ Pass the allowed range down: 8 gets (5, ∞), so its left child gets (5, 8). 4 i
 
 Drop negative branches with `Math.max(0, …)`. Start "best" at −∞, for trees with only negative values.
 
+### Say it in an interview
+
+"The parent can only extend one side, but the best path may use both here."
+
 ## Lowest common ancestor
 
 **What it is.** The deepest node that has both targets below it.
 
 **How it works.** Search both sides. If each side finds one target, this node is the answer.
 
-### Going further
+### Step by step
+
+1. Return the node if it is a target or empty.
+2. Search left and right.
+3. If both found, return this node, else the one found.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Assumes both exist | Verify if not guaranteed |
+| 2 | In a BST, walk by value | O(height) |
+
+### In detail
 
 Return what you find: a, b, or nothing. If *both* sides report something, this node is the answer; otherwise pass on what was found.
 
@@ -153,29 +218,64 @@ Return what you find: a, b, or nothing. If *both* sides report something, this n
 - **Many queries:** store the 2^k-th ancestor of each node (binary lifting): O(log n) per query.
 - **What if one is missing?** The simple version then lies. Count the hits. Ask about it first.
 
+### Say it in an interview
+
+"The split point of the two targets is the answer."
+
 ## Build and serialize
 
 **What it is.** Turning a tree into text and back.
 
 **How it works.** Write pre-order with a mark for every missing child, so the shape is not lost.
 
-### Going further
+### Step by step
+
+1. Write value or a null mark, pre-order.
+2. Read in the same order.
+3. Build left, then right.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Without null marks the shape is ambiguous | Two traversals are needed |
+
+### In detail
 
 Pre-order says *what the root is*; in-order says *what is left of it*. A map from value to in-order index avoids searching: O(n) instead of O(n²).
 
 One order alone is not unique, unless you also write down the empty places. This is why `1,2,#,#,3,#,#` is enough. *SDET follow-up:* test it with the property `deserialize(serialize(t))` equals `t`, on random trees, including one-sided ones, negative values and depth 10,000 (recursion!).
 
+### Say it in an interview
+
+"The marks let one traversal rebuild the tree exactly."
+
 ## BST operations
 
 **What it is.** Find, add and delete in a binary search tree.
 
-**Rules.** Each costs O(height): log n when balanced, n when it has become a chain.
+### Step by step
 
-### Going further
+1. Compare.
+2. Go left or right.
+3. Insert at the empty spot.
+4. For delete with two children, replace with the next larger value.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Cost follows height | Balance matters |
+
+### In detail
 
 - **Delete a node with two children:** replace its value with the smallest one of the right subtree, then delete that one there.
 - **k-th smallest:** in-order, stop at k. For many queries, store subtree sizes: O(h).
 - **Balanced?** A plain BST from sorted input becomes a list: O(n). AVL and red-black trees rotate to stay at O(log n). B-trees have many keys per node, because disks read pages. Know *why*; nobody asks you to write rotations.
+
+### Say it in an interview
+
+"Balanced trees rotate to keep the height logarithmic."
 
 ## Tries
 
@@ -183,7 +283,20 @@ One order alone is not unique, unless you also write down the empty places. This
 
 **How it works.** Each node maps a letter to a child and marks where a word ends. Finding a prefix costs its length, however many words there are.
 
-### Going further
+### Step by step
+
+1. Start at the root.
+2. Follow or create a child per letter.
+3. Mark the end of a word.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | A prefix is not a word | Check the mark |
+| 2 | Memory can be large | Many nodes |
+
+### In detail
 
 ```mermaid
 flowchart TD
@@ -199,13 +312,30 @@ Words `log`, `login`, `load`. Searching costs the word's length, however many wo
 - **Wildcard `.`:** try all children at this place.
 - **Many words in a letter grid:** walk the grid and the trie *together*, and stop as soon as no word begins this way. Remove found words, so that branches die. That is "Word Search II".
 
+### Say it in an interview
+
+"Lookup depends on the word length, not the dictionary size."
+
 ## Range questions: segment tree and Fenwick tree
 
 **What it is.** Structures for "sum or minimum of a range" when the values keep changing.
 
 **How it works.** They store totals of blocks, so both update and question cost O(log n).
 
-### Going further
+### Step by step
+
+1. Store block totals.
+2. On update, fix the blocks containing the index.
+3. On query, add the blocks that cover the range.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Static data needs only prefix sums | Do not over-build |
+| 2 | Fenwick is shorter, segment tree more general | Choose by need |
+
+### In detail
 
 "Sum of l..r, while values change." A prefix sum needs O(n) per update. These trees need O(log n) for both.
 
@@ -220,11 +350,27 @@ class Fenwick {
 
 `i & -i` is the lowest set bit: the length of the piece that this place is responsible for. It is rare in SDET rounds. Knowing *when* it fits is usually enough.
 
+### Say it in an interview
+
+"Updates and queries mixed: both O(log n)."
+
 ## Basics you must be able to explain
 
 **What it is.** The definitions and costs an interviewer expects at once.
 
-### Going further
+### Step by step
+
+1. Define.
+2. Give cost.
+3. Give use.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Height decides most costs | Say it |
+
+### In detail
 
 | Word | Meaning |
 |---|---|
@@ -250,6 +396,10 @@ const levels = (node?: TreeNode): number => (node ? 1 + Math.max(levels(node.lef
 4. *Combine:* one more than the higher side.
 
 If step 1 is a clear sentence, the rest is nearly automatic. If you cannot say it, no code will help.
+
+### Say it in an interview
+
+"A tree with n nodes has n minus 1 edges."
 
 ## In depth: maxPathSum, from idea to code
 

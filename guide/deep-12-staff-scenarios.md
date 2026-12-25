@@ -25,7 +25,22 @@ Ask which team can try the smallest integration and what success looks like. Mea
 
 **The basics.** Clarify the goal, find out who is affected and what they want, gather evidence, choose a small first step, say how you will measure it and when you would change course.
 
-### Going further
+### Step by step
+
+1. Clarify the goal.
+2. Map people.
+3. Get evidence.
+4. Propose a small step.
+5. Measure and revisit.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | No heroics | Change that others own |
+| 2 | Name what would change your mind | Judgement |
+
+### In detail
 
 ```mermaid
 flowchart LR
@@ -36,6 +51,10 @@ flowchart LR
 ```
 
 The last box is rare and memorable. It shows that you hold opinions with evidence, not with pride.
+
+### Say it in an interview
+
+"Before proposing anything, I want to know what outcome matters and to whom."
 
 ## Scenario 1: three teams, three frameworks
 

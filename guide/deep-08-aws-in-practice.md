@@ -42,7 +42,20 @@ flowchart LR
 
 This is the simplified view; resource policies add cases within one account.
 
-### Going further
+### Step by step
+
+1. Gather policies.
+2. Look for deny.
+3. Look for allow.
+4. Apply boundaries.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Read the denial message and CloudTrail | They name the action |
+
+### In detail
 
 ```mermaid
 flowchart LR
@@ -88,11 +101,30 @@ The `sub` condition is the whole security. With `repo:acme/*`, each repository o
 
 A frequent trap: S3 uploads fail with access denied although `s3:PutObject` is allowed, because the bucket uses a KMS key and the role lacks permission for the **key**.
 
+### Say it in an interview
+
+"An explicit deny cannot be overridden by any allow."
+
 ## Follow one packet
 
 **What it is.** A network problem is found by walking the path: name, route table, network ACL, security group, listening process, and the way back.
 
-### Going further
+### Step by step
+
+1. Name.
+2. Route.
+3. ACL.
+4. Security group.
+5. Listener.
+6. Return path.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Change one thing and retest | Find the real cause |
+
+### In detail
 
 "The test runner in a private subnet cannot reach the API." Go in order:
 
@@ -111,11 +143,28 @@ VPC Flow Logs show ACCEPT or REJECT. Reachability Analyzer checks the configurat
 
 Good practice: a security group can name *another group* as its source ("allow from the runners' group"), so no addresses need maintaining.
 
+### Say it in an interview
+
+"I would use flow logs to see where it is rejected."
+
 ## Compute for browser tests: a real decision
 
 **What it is.** Choosing where 200 shards run, from start time, memory, run length and price.
 
-### Going further
+### Step by step
+
+1. Measure one shard.
+2. Estimate daily volume.
+3. Compare start time and price.
+4. Trial.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Image pull time matters | Keep it small or cached |
+
+### In detail
 
 | | Hosted CI runners | Fargate | EC2 Spot |
 |---|---|---|---|
@@ -128,13 +177,29 @@ Good practice: a security group can name *another group* as its source ("allow f
 
 **Spot interruption, handled:** notice arrives → stop taking new work → finish or give back the current batch → upload partial results → exit. Spread over several instance types and zones, because capacity disappears by type and zone.
 
+### Say it in an interview
+
+"I decide from minutes per shard and shards per day, not from preference."
+
 ## SQS, worked with numbers
 
 **What it is.** The queue from chapter 7 with its settings: how long a message stays hidden, how often it may fail.
 
 <!-- sim: queue-redelivery -->
 
-### Going further
+### Step by step
+
+1. Set visibility above the longest job, or extend it.
+2. Set maximum receives.
+3. Alarm on age and dead letters.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Too short causes duplicates, too long delays retry | Balance |
+
+### In detail
 
 | Estimate | Calculation |
 |---|---|
@@ -153,24 +218,56 @@ Batches take 30-90 seconds. 400 messages arrive at once. 40 workers.
 - **Alarm:** age of the oldest message. The length alone does not tell you whether people are waiting.
 - **Long polling** (up to 20 s) reduces empty requests and cost.
 
+### Say it in an interview
+
+"The message is deleted only after the result is stored."
+
 ## Lambda: the questions they ask
 
 **What it is.** A function that runs when an event arrives, for a limited time, with nothing kept for certain between runs.
 
-**Rules.** A first call after idle time is slower (a **cold start**).
+### Step by step
 
-### Going further
+1. Event arrives.
+2. Environment starts or is reused.
+3. Handler runs.
+4. Result or retry.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Make handlers idempotent | Retries happen |
+| 2 | Concurrency is limited | Protect downstream systems |
+
+### In detail
 
 - **Cold start:** the first request in a new environment waits for start and initialization. Reduce it with a small package and little startup work; *provisioned concurrency* keeps some warm for a price.
 - **One environment handles one request at a time** in the standard model. 100 parallel requests mean 100 environments, and perhaps 100 database connections. A database with a limit of 100 falls over. Use RDS Proxy, or limit the concurrency.
 - **Asynchronous calls are retried** by AWS. So the handler must be idempotent.
 - **Global variables survive** between calls in the same environment: good for connections, bad for user data. A real security bug, and a good test: two users in sequence in one warm environment.
 
+### Say it in an interview
+
+"Globals may survive between calls, so I never store user state there."
+
 ## DynamoDB in five sentences
 
 **What it is.** A database that finds items by key. You design the keys from the questions you will ask.
 
-### Going further
+### Step by step
+
+1. List queries.
+2. Design partition and sort keys.
+3. Add indexes if needed.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Hot keys throttle | Spread load |
+
+### In detail
 
 | Question you need to ask | Example key layout |
 |---|---|
@@ -184,30 +281,81 @@ Data is spread by the **partition key**; the **sort key** orders items inside a 
 
 Test results table: partition key `run_id`, sort key `test_id#attempt`. A second index with `test_id` and time answers "history of one test".
 
+### Say it in an interview
+
+"The partition key decides where data lives."
+
 ## S3 for test reports
 
 **What it is.** Storage for files, each with a key. Share with short-lived signed links, never a public bucket.
 
-### Going further
+### Step by step
+
+1. Upload under a run id.
+2. Encrypt.
+3. Share signed links.
+4. Expire.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Traces can hold secrets | Restrict access |
+
+### In detail
 
 - Block public access. Share by presigned URL, or an internal page with login.
 - A presigned URL works for **everyone who has it** until it expires. With temporary role credentials it stops when *those* expire, even if you asked for longer. This surprises people: "the link was valid for 7 days, but died after one hour".
 - Lifecycle: delete traces of passed tests after a few days, of failed ones after 30. Also remove incomplete multipart uploads.
 - Traces can contain tokens and personal data. Treat them as confidential.
 
+### Say it in an interview
+
+"Each run has its own prefix and a retention rule."
+
 ## Multi-account thinking
 
 **What it is.** Separate accounts as walls between production, test and teams, so a mistake stays inside one.
 
-### Going further
+### Step by step
+
+1. Separate by environment.
+2. Central identity.
+3. Guardrails.
+4. Central logs.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | An account limits the blast radius | Use it |
+
+### In detail
 
 Separate accounts for production, staging, tests and sandbox. The account is the strongest simple wall: a wrong permission in the test account cannot reach production. It also makes cost visible and cleanup easy. Organization policies set limits that not even administrators in the account can cross.
+
+### Say it in an interview
+
+"Tests can never touch production data because they cannot reach that account."
 
 ## When one zone fails
 
 **What it is.** Keeping the service running when a data centre is lost, by having capacity and data in another.
 
-### Going further
+### Step by step
+
+1. Run in at least two zones.
+2. Health check.
+3. Keep spare capacity.
+4. Practise.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Failover that is never run is unproven | Drill |
+
+### In detail
 
 | Layout | Normal utilization | Utilization after losing one equal-sized zone |
 |---|---|---|
@@ -220,6 +368,10 @@ Separate accounts for production, staging, tests and sandbox. The account is the
 2. Do the other zones have enough capacity? With 2 zones at 60% each, one cannot take 120%. With 3 zones, stay below about 66%.
 3. The database fails over, typically in one to two minutes. Do your clients reconnect, or do they hold dead connections?
 4. **Test it:** force a failover in staging under load and measure the errors.
+
+### Say it in an interview
+
+"I would remove one zone in a game day and watch the error rate."
 
 ## Ladders
 

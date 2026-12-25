@@ -47,9 +47,21 @@ Before choosing a pattern, ask whether positions must touch and whether moving a
 
 **How it works.** In sorted `[1, 3, 5, 9]` looking for 8: `1 + 9 = 10` is too big, and 9 is too big even with the smallest number, so 9 is finished. That one look removed three pairs.
 
-**Rules.** You may skip only when you can *prove* the skipped pairs cannot win.
+### Step by step
 
-### Going further
+1. State what the current pair tells you.
+2. Show which pairs can no longer win.
+3. Move past them.
+4. Continue until the pointers meet.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Discard only with a proof | Otherwise you miss answers |
+| 2 | Sorting loses positions | Keep indexes if needed |
+
+### In detail
 
 **maxArea.** Walls at both ends. Water = width × lower wall. Why move the *lower* wall?
 
@@ -65,13 +77,30 @@ L=0(1)           R=8(7)   area 8*1 = 8     move L (lower)
 
 **threeSum** = sort + fix one + two pointers. The difficulty is duplicates: skip equal values for the first number, and after a hit for the second.
 
+### Say it in an interview
+
+"If even the smallest partner is too big for this value, no pair with it can work, so I drop it."
+
 ## Trapping rain water, three levels
 
 **What it is.** Given wall heights, how much water stays between them?
 
 **How it works.** Water above one position is `min(highest wall left, highest wall right) - its own height`. The three versions only differ in how they find those two numbers.
 
-### Going further
+### Step by step
+
+1. Brute force: for each position scan both sides.
+2. Precompute the highest wall to the left and right.
+3. Two pointers: process the side with the lower maximum.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Same idea, less repeated work | Show the progression |
+| 2 | The lower side decides the water level | That justifies the pointer move |
+
+### In detail
 
 Water above bar i = min(highest to the left, highest to the right) − height.
 
@@ -81,15 +110,31 @@ Water above bar i = min(highest to the left, highest to the right) − height.
 
 Presenting this development is better than writing version 3 from memory.
 
+### Say it in an interview
+
+"I can go from O(n²) to O(n) time and then to O(1) memory."
+
 ## Sliding window: one template
 
 **What it is.** A contiguous part of the array that moves forward and never goes back.
 
-**Rules.** It works when shrinking from the left can only make a broken window better.
 
 <!-- sim: sliding-window -->
 
-### Going further
+### Step by step
+
+1. Add the right item to the state.
+2. While the state is invalid, remove the left item.
+3. Update the best.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Define "invalid" first | It is the whole problem |
+| 2 | For a minimum window, update inside the shrink loop | While it is still valid |
+
+### In detail
 
 ```ts
 let left = 0;
@@ -114,15 +159,31 @@ The trick: allow *negative* counts for spare copies. A letter becomes "missing" 
 
 **When a window fails:** negative numbers. Growing no longer means more. Use prefix sums.
 
+### Say it in an interview
+
+"Longest: shrink until valid. Shortest: shrink while valid."
+
 ## Prefix sums
 
 **What it is.** A second array where position `i` holds the total of the first `i` items.
 
 **How it works.** For `[2, 4, 1]` the prefix is `[0, 2, 6, 7]`. The sum of any stretch is one subtraction: items 1 to 2 are `7 - 2 = 5`.
 
-**Rules.** Build once O(n), answer each question O(1).
+### Step by step
 
-### Going further
+1. Start with `prefix[0] = 0`.
+2. Add each item.
+3. Answer a range by subtracting.
+4. With a map of earlier prefixes, count ranges with sum k.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | The extra zero removes a special case | Ranges from the start work |
+| 2 | Updates make it stale | Use a Fenwick tree then |
+
+### In detail
 
 Sum of i..j = prefix[j+1] − prefix[i]. With a map: "how many earlier prefixes equal current − k?" Start with `{0: 1}`, for parts that begin at index 0. Forgetting this is the most common bug.
 
@@ -130,13 +191,30 @@ In 2D: `sum(r1..r2, c1..c2) = P[r2][c2] − P[r1−1][c2] − P[r2][c1−1] + P[
 
 **Difference array:** the reverse. To add v to l..r: `d[l] += v`, `d[r+1] -= v`. After all updates, one running sum gives the result.
 
+### Say it in an interview
+
+"A range with sum k ends here if an earlier prefix equals the current one minus k."
+
 ## Kadane
 
 **What it is.** The largest sum of a contiguous stretch.
 
 **How it works.** At each item decide: extend the stretch before me, or start again here. `best_here = max(x, best_here + x)`. A negative total behind you never helps.
 
-### Going further
+### Step by step
+
+1. Set current and best to the first item.
+2. For each next item, extend or restart.
+3. Update best.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | All negative input gives the largest item | Do not start at zero |
+| 2 | To return the range, remember where you restarted | Common follow-up |
+
+### In detail
 
 "Best sum *ending here*" is either this number alone, or this number plus the best ending just before.
 
@@ -146,15 +224,36 @@ In 2D: `sum(r1..r2, c1..c2) = P[r2][c2] − P[r1−1][c2] − P[r2][c1−1] + P[
 
 Start with the first number, not with 0, or all-negative input gives a wrong 0. It is dynamic programming with one variable.
 
+### Say it in an interview
+
+"At each position I only need the best sum ending there."
+
 ## Hashing with an invariant
 
 **What it is.** A map or set that always holds a stated fact about what you have passed. That stated fact is the **invariant**.
 
 **How it works.** Say the invariant first, for example "the map holds how often each prefix sum appeared so far", then the code follows.
 
-### Going further
+### Step by step
+
+1. Say what the map means.
+2. Query it for the current item.
+3. Update it so the sentence stays true.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Query before update | The current item is not yet "passed" |
+| 2 | Seed the empty case | For example prefix sum zero seen once |
+
+### In detail
 
 **longestConsecutive:** put all in a set. Start counting only at numbers *without* a predecessor. The inner loop then touches each number once in total: O(n), although it looks nested.
+
+### Say it in an interview
+
+"The map holds how often each prefix sum has occurred before this index."
 
 ## Matrices
 
@@ -162,12 +261,30 @@ Start with the first number, not with 0, or all-negative input gives a wrong 0. 
 
 **How it works.** Neighbours are the four moves `[1,0], [-1,0], [0,1], [0,-1]`. Check the bounds before reading.
 
-### Going further
+### Step by step
+
+1. Note rows and columns.
+2. Define the directions.
+3. Check bounds, then visited.
+4. Mark when queued.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | `grid[row][col]`, not x, y | Frequent bug |
+| 2 | Changing the input saves memory | Ask if allowed |
+
+### In detail
 
 - **Rotate 90° clockwise:** transpose, then reverse each row. Counter-clockwise: transpose, then reverse each column.
 - **Spiral:** four borders. After the top row and right column, *check again* that a row and column are left. A single row or column is the trap.
 - **Diagonals:** `r − c` is constant in one direction, `r + c` in the other.
 - **Mark in place:** use the first row and column as notes, for O(1) memory.
+
+### Say it in an interview
+
+"I treat each cell as a node with up to four neighbours."
 
 ## Next permutation
 
@@ -175,7 +292,20 @@ Start with the first number, not with 0, or all-negative input gives a wrong 0. 
 
 **How it works.** From the right, find the first digit that can grow, swap it with the next larger one behind it, then reverse the tail to make it as small as possible.
 
-### Going further
+### Step by step
+
+1. Find the first position from the right that is smaller than its neighbour.
+2. Swap it with the next larger value in the tail.
+3. Reverse the tail.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | The tail is in falling order | So reversing sorts it |
+| 2 | If no position exists, reverse all | It was the largest |
+
+### In detail
 
 `1 3 5 4 2` → ?
 
@@ -183,23 +313,55 @@ Start with the first number, not with 0, or all-negative input gives a wrong 0. 
 2. Swap 3 with the *smallest larger* one in the tail: 4. → `1 4 5 3 2`
 3. Reverse the tail: `1 4 2 3 5`.
 
+### Say it in an interview
+
+"I change as little as possible as far to the right as possible."
+
 ## Strings
 
 **What it is.** Text as a sequence of characters.
 
-**Rules.** JavaScript strings cannot be changed, so build a list and `join`. Ask whether input is only lowercase letters or any Unicode.
+### Step by step
 
-### Going further
+1. Ask about character set and case.
+2. Count or index characters.
+3. Build output in an array.
+4. Join once.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Strings are immutable | Repeated copying costs |
+| 2 | `.length` counts UTF-16 units | Emoji count as two |
+
+### In detail
 
 - Comparing or slicing costs O(length). It is easy to forget it in the complexity.
 - **Anagram in a window:** fixed-size counts, and one number for "letters that match".
 - **Pattern search:** brute force O(nm). KMP is O(n + m): the table stores, for each position, the longest prefix that is also a suffix, so the text pointer never goes back. Rabin-Karp uses a rolling hash and must verify hits. Know the ideas; writing KMP is rarely asked.
 
+### Say it in an interview
+
+"Are the characters only lowercase letters? Then an array of 26 counts is enough."
+
 ## Basics you must be able to explain
 
 **What it is.** The short answers an interviewer expects without thinking time.
 
-### Going further
+### Step by step
+
+1. Give the definition.
+2. Give the cost.
+3. Give one use.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Answer short first | Then expand if asked |
+
+### In detail
 
 **What is an array in memory?** One block, items side by side. To find item 500, the computer calculates `start + 500 × size`: one step, whatever the length. Inserting at the front means moving all others: O(n). JavaScript arrays are more flexible than that, but this is the model to use in an interview.
 
@@ -217,6 +379,10 @@ function moveZeroes(a: number[]): void {
 ```
 
 The comment is the *invariant*. If you can say it, you can prove the code.
+
+### Say it in an interview
+
+"Reading by index is O(1); inserting at the front is O(n) because everything moves."
 
 ## In depth: minWindow, complete
 

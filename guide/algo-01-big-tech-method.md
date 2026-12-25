@@ -35,7 +35,23 @@ flowchart LR
 
 **How it works.** One or two problems in about 45 minutes. They score how you understand, plan, code, test and talk.
 
-### Going further
+### Step by step
+
+1. Read and restate the problem.
+2. Clarify input, output and limits.
+3. Agree an approach and its cost.
+4. Code while explaining.
+5. Test by hand and discuss improvements.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Communication is scored | Silence loses points |
+| 2 | Hints are normal | Use them openly |
+| 3 | A correct plan comes before code | Rework is expensive |
+
+### In detail
 
 Companies differ and change their format, so ask your recruiter. Typical: 45 to 60 minutes, one or two medium problems or one hard, often in a plain editor without running code. For SDET roles some rounds add "now test it" or a practical task.
 
@@ -56,6 +72,10 @@ flowchart TD
 
 **If you know the problem already, say so.** Pretending is easy to notice.
 
+### Say it in an interview
+
+"Let me restate it to be sure, then ask about the input size."
+
 ## Let the input size choose for you
 
 **What it is.** The limits in the problem tell you how slow a solution may be.
@@ -69,9 +89,21 @@ flowchart TD
 | 100,000 | O(n log n) |
 | 10,000,000 | O(n) |
 
-**Rules.** This is a guide, not a promise. Say your estimate aloud.
+### Step by step
 
-### Going further
+1. Ask for the largest `n`.
+2. Look up which cost fits.
+3. Think of patterns with that cost.
+4. Check memory too.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Small n invites brute force or bitmasks | The limit is a hint |
+| 2 | n of 10^5 rules out all pairs | Aim for n log n |
+
+### In detail
 
 | n up to | Affordable | Typical idea |
 |---|---|---|
@@ -85,13 +117,31 @@ flowchart TD
 
 Roughly 10⁸ simple steps take about a second. So ask "how large can n be?" It is a hint you are allowed to request.
 
+### Say it in an interview
+
+"With n up to 100,000, a quadratic solution is about 10 billion steps, so I need n log n or better."
+
 ## Complexity you must be able to derive
 
 **What it is.** Time and memory cost, worked out from the code instead of remembered.
 
 **How it works.** Ask how often each line runs. A loop that halves runs log n times. A recursion costs the number of calls times the work in each.
 
-### Going further
+### Step by step
+
+1. Count loops and recursion calls.
+2. Multiply by work inside, including built-ins.
+3. For recursion, count nodes in the call tree.
+4. State time and extra space.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Recursion uses stack space | Depth counts as memory |
+| 2 | `slice` and spread copy | O(n) each time |
+
+### In detail
 
 - **Nested loops that do not reset** (sliding window, monotonic stack): count how often each *element* is touched, not how the loops look. Usually O(n).
 - **Halving:** O(log n).
@@ -100,6 +150,10 @@ Roughly 10⁸ simple steps take about a second. So ask "how large can n be?" It 
 - **Backtracking:** number of leaves × work per leaf.
 - **Memoized recursion:** number of states × work per state.
 - **Space** includes the recursion depth: O(h) for a tree. That is O(n) for a tree shaped like a list.
+
+### Say it in an interview
+
+"There are 2^n subsets and copying each costs n, so O(n·2^n)."
 
 ## Recursion you can trust
 
@@ -116,9 +170,22 @@ function sum(list: number[], i = 0): number {
 
 <!-- sim: recursion-stack -->
 
-**Rules.** Trust the call on the smaller input; check only the base and the combination. Very deep recursion overflows the stack.
+### Step by step
 
-### Going further
+1. Say what the function returns for any input.
+2. Write the base case.
+3. Assume the smaller call is correct.
+4. Combine.
+5. Check that the input really shrinks.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | No base case, no end | Stack overflow |
+| 2 | Do not trace every level in your head | Trust the definition |
+
+### In detail
 
 Do not trace every call. Think like this:
 
@@ -129,13 +196,32 @@ Do not trace every call. Think like this:
 
 If you cannot write sentence 1, the code will not work.
 
+### Say it in an interview
+
+"`height(node)` returns the height of this subtree: zero if empty, otherwise one plus the taller child."
+
 ## When you are stuck
 
 **What it is.** A fixed list of moves for when no idea comes.
 
 **How it works.** Solve a tiny case by hand, write the simple solution, find the repeated work, and ask which structure removes it.
 
-### Going further
+### Step by step
+
+1. Solve a tiny case by hand.
+2. Write the brute force.
+3. Find repeated work.
+4. Try: sort, map, two pointers, stack, heap, DP.
+5. Say what you are trying.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Think aloud | A hint can only follow your thought |
+| 2 | A partial solution is worth points | Keep going |
+
+### In detail
 
 ```mermaid
 flowchart TD
@@ -151,11 +237,28 @@ flowchart TD
 
 A precise question: "I have O(n²), and the repeated work is finding the maximum of the window. I'm looking for a structure that keeps it. Am I on the right track?"
 
+### Say it in an interview
+
+"I am stuck on doing this without the inner loop. What I am recomputing is the sum, so maybe prefix sums."
+
 ## Sentences that keep you in control
 
 **What it is.** Ready phrases that keep the interviewer informed while you think.
 
-### Going further
+### Step by step
+
+1. Announce the step you are on.
+2. Check agreement before coding.
+3. Name an assumption when you make it.
+4. Summarise at the end.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Short, honest sentences | Not a running monologue |
+
+### In detail
 
 - "Let me restate it, to be sure that I have it right."
 - "The simple way is O(n²). I'll look for something better before I write code."
@@ -163,15 +266,37 @@ A precise question: "I have O(n²), and the repeated work is finding the maximum
 - "Before I say it's finished, I'd like to trace this input."
 - "I see a bug: with an empty input, this line fails. I'll fix it."
 
+### Say it in an interview
+
+"I will write the simple version first and then remove the repeated scan."
+
 ## Test like an SDET
 
 **What it is.** Checking your own code by hand before you say "done".
 
 **How it works.** Trace a normal case, then empty, one item, duplicates, and the edges of the input.
 
-### Going further
+### Step by step
+
+1. Trace the normal example line by line.
+2. Try empty and single-item input.
+3. Try duplicates, negatives and extremes.
+4. Fix, then recheck the earlier cases.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Trace the code, not your intention | Read what it does |
+| 2 | Name the cases even if time is short | Shows the habit |
+
+### In detail
 
 Always try: empty, one element, two elements, all equal, sorted, reversed, negative, zero, maximum size, answer at the first and at the last position, no answer. Choose the three that threaten *your* code, and say why.
+
+### Say it in an interview
+
+"Let me check empty input, one element and all-equal values."
 
 ## In depth: deriving complexity, with the working shown
 
@@ -277,7 +402,22 @@ Keep an **error log** with the *reason*: wrong pattern, right pattern but wrong 
 
 **What it is.** The few built-in tools you use all the time: `Map`, `Set`, `sort((a, b) => a - b)`, `push`, `pop`, spread and destructuring.
 
-### Going further
+### Step by step
+
+1. Use `Map` and `Set` for lookup.
+2. Pass a comparator to `sort`.
+3. Use an index instead of `shift`.
+4. Write a heap when needed.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | `[10,2].sort()` gives `[10,2]` | Text comparison |
+| 2 | `new Array(n).fill([])` shares one array | Use `Array.from` |
+| 3 | Numbers are exact only up to 2^53 | Use `BigInt` beyond |
+
+### In detail
 
 | Need | Use | Careful |
 |---|---|---|
@@ -291,3 +431,7 @@ Keep an **error log** with the *reason*: wrong pattern, right pattern but wrong 
 | Key of a pair | `` `${r},${c}` `` or `r * cols + c` | Arrays as Map keys compare by identity |
 
 Languages: use the one you think in. TypeScript is generally accepted, but check. If you often need heaps and sorted structures, Python has a shorter toolbox.
+
+### Say it in an interview
+
+"I will use `Array.from` so each row is its own array."

@@ -37,9 +37,22 @@ type Node = { value: number; next: Node | null };
 
 <!-- sim: reverse-list -->
 
-**Rules.** Save `next` before you overwrite it, or the rest of the list is lost.
+### Step by step
 
-### Going further
+1. Draw the nodes.
+2. Mark your pointers.
+3. Apply one step on paper.
+4. Code that step.
+5. Test empty, one and two nodes.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Never lose the only reference | Save first |
+| 2 | Return the right head | It often changes |
+
+### In detail
 
 ```mermaid
 flowchart LR
@@ -64,13 +77,31 @@ Four tools solve nearly all list problems:
 
 **Combined:** *Is the list a palindrome, with O(1) memory?* Find the middle, reverse the second half, compare, and restore it. Mention the restoring: changing the caller's data is a side effect.
 
+### Say it in an interview
+
+"Let me draw three nodes and move the pointers once."
+
 ## Why Floyd's cycle trick works
 
 **What it is.** Detecting a loop with two walkers, one moving one step and one moving two.
 
 **How it works.** Once both are inside the loop, the gap between them shrinks by one each turn, so they must meet. It uses O(1) memory.
 
-### Going further
+### Step by step
+
+1. Move slow one and fast two.
+2. If fast reaches the end, there is no cycle.
+3. If they meet, restart one at the head.
+4. Step both by one; they meet at the cycle's start.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | The gap shrinks by one per turn | So they cannot jump past for ever |
+| 2 | A visited set is simpler | It costs O(n) memory |
+
+### In detail
 
 Distance head → cycle start: a. Start → meeting point: b. Rest of the cycle: c.
 
@@ -80,15 +111,31 @@ Distance head → cycle start: a. Start → meeting point: b. Rest of the cycle:
 
 The same trick finds a duplicate in an array of n + 1 numbers from 1 to n, with `i → nums[i]` as the "next" pointer.
 
+### Say it in an interview
+
+"Inside the loop the faster one closes the gap by one each step, so they meet."
+
 ## Stacks
 
 **What it is.** Last in, first out.
 
 **How it works.** `push` adds, `pop` takes the newest. Function calls work this way, which is why recursion can be rewritten with a stack.
 
-**Rules.** A **monotonic** stack keeps its values in order by popping the ones that can never matter again.
+### Step by step
 
-### Going further
+1. Decide what waits on the stack.
+2. Push.
+3. Pop when the current item resolves it.
+4. Deal with leftovers.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Amortised O(n) | Each item enters and leaves once |
+| 2 | Store indexes for widths | As in histogram problems |
+
+### In detail
 
 ```mermaid
 flowchart TD
@@ -127,13 +174,29 @@ Two ideas are enough. (1) Keep finished terms on a stack; `*` and `/` change the
 
 *What an SDET adds:* compare against a trusted evaluator with random valid expressions.
 
+### Say it in an interview
+
+"A monotonic stack keeps only candidates that can still matter."
+
 ## Queues
 
 **What it is.** First in, first out.
 
-**Rules.** In JavaScript, use a `head` index instead of `shift()`. A **deque** allows both ends.
+### Step by step
 
-### Going further
+1. Push at the back.
+2. Read at the head index.
+3. Advance the head.
+4. For window maximum, drop weaker items from the back and old ones from the front.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | `shift` is O(n) | Use an index |
+| 2 | Two stacks can make a queue | A classic question |
+
+### In detail
 
 **Monotonic queue: maximum of each window.** Keep indexes whose values *fall*. A new larger value makes all smaller ones before it useless for good: they are older *and* smaller. The front is the maximum; drop it when it leaves the window.
 
@@ -150,13 +213,31 @@ nums 1 3 -1 -3 5, k = 3        (values in the queue)
 
 **Ring buffer:** fixed array, start index and count. O(1) and no growing memory. Used for logs and "last n events".
 
+### Say it in an interview
+
+"A deque of indexes in falling value order gives the window maximum in O(n)."
+
 ## Design problems in this family
 
 **What it is.** Building a structure that must do several operations quickly.
 
 **How it works.** List the operations and their required cost, then combine structures until each is met.
 
-### Going further
+### Step by step
+
+1. List operations and required costs.
+2. Choose structures for each.
+3. Define what keeps them in step.
+4. Implement and test a sequence.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Every operation updates all structures | Or they disagree |
+| 2 | State the invariant | Debugging gets easy |
+
+### In detail
 
 | Problem | Combination |
 |---|---|
@@ -168,11 +249,27 @@ nums 1 3 -1 -3 5, k = 3        (values in the queue)
 
 Idea behind all: *each structure repairs the weakness of the other.*
 
+### Say it in an interview
+
+"A map gives the node at once, and a doubly linked list moves it to the front in O(1)."
+
 ## Basics you must be able to explain
 
 **What it is.** The short definitions and costs behind everything above.
 
-### Going further
+### Step by step
+
+1. Say the order rule.
+2. Say the costs.
+3. Say a real use.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Linked list access is O(n) | No jumping |
+
+### In detail
 
 **What is a linked list?** Each node knows its value and where the next node is. There is no index: for the 500th item you walk 500 steps. In exchange, inserting after a node you *already hold* changes two pointers.
 
@@ -204,6 +301,10 @@ function reverse(head: ListNode | null): ListNode | null {
 **Why a dummy node?** To delete a node you need the one *before* it. The first node has none, so you would need a special case. With a dummy in front, each real node has a predecessor. Return `dummy.next`.
 
 **What is a stack for, really?** For things that must be finished in reverse order. When function A calls B, and B calls C, then C must finish first. That is why recursion uses a stack, and why you can turn each recursion into a loop with your own stack.
+
+### Say it in an interview
+
+"The call stack is a stack; a job runner is a queue."
 
 ## In depth: LRU cache, fully explained
 

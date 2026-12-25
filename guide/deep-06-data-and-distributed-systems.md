@@ -40,7 +40,20 @@ The test should create the difficult order of events. Save the order, delay or l
 
 **How it works.** A client has three outcomes: success, failure and **unknown**. Good designs make retrying an unknown safe.
 
-### Going further
+### Step by step
+
+1. Send with a deadline.
+2. On no reply, treat as unknown.
+3. Query or retry safely.
+4. Reconcile.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Unknown is not failed | Do not undo blindly |
+
+### In detail
 
 ```mermaid
 sequenceDiagram
@@ -58,6 +71,10 @@ sequenceDiagram
 
 The client cannot tell these apart. Not retrying may lose the payment; retrying may charge twice. The answer: retry **and** make repeating harmless.
 
+### Say it in an interview
+
+"A timeout tells me about my patience, not about the server."
+
 ## Idempotency, properly
 
 **What it is.** Doing the same request twice has the same effect as doing it once.
@@ -68,7 +85,22 @@ The client cannot tell these apart. Not retrying may lose the payment; retrying 
 await api.post('/orders', { item: 'A' }, { headers: { 'Idempotency-Key': key } }); // same key on every retry
 ```
 
-### Going further
+### Step by step
+
+1. Client creates a key per logical action.
+2. Server reserves the key atomically.
+3. Does the work.
+4. Stores the result.
+5. Repeats return it.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Check-then-insert races | Use a unique constraint |
+| 2 | Same key with different body is an error | Reject it |
+
+### In detail
 
 ```mermaid
 flowchart TD
@@ -91,6 +123,10 @@ flowchart TD
 
 **Tests:** same key twice in sequence; 20 at the same time; a different body; crash after the work and before the response; expiry.
 
+### Say it in an interview
+
+"The unique constraint, not the application check, prevents the duplicate."
+
 ## Isolation levels through their failures
 
 **What it is.** **Transactions** running at the same time can see each other's work. The isolation level sets how much.
@@ -102,7 +138,20 @@ flowchart TD
 | Lost update | two writers, one overwrites the other |
 | Write skew | each check is true, together they break a rule |
 
-### Going further
+### Step by step
+
+1. Name the harm.
+2. Pick the level or lock that prevents it.
+3. Handle aborts by retrying.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Higher isolation costs throughput | Use where needed |
+| 2 | Defaults differ by database | Check yours |
+
+### In detail
 
 | Transaction A | Transaction B | What to observe |
 |---|---|---|
@@ -134,13 +183,31 @@ await a.query('UPDATE ...'); await a.query('COMMIT');
 await b.query('UPDATE ...');                                // must fail or see the new state
 ```
 
+### Say it in an interview
+
+"For stock I use an atomic conditional update."
+
 ## Indexes: enough to answer three whys
 
 **What it is.** A sorted extra copy of some columns that points to the rows, like the index of a book.
 
 **How it works.** It turns reading every row into a short walk down a tree. Each index must be updated on every write.
 
-### Going further
+### Step by step
+
+1. Find the slow query.
+2. Read the plan.
+3. Index the filter and sort columns.
+4. Measure again.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Column order matters | The leftmost part is used first |
+| 2 | Each index slows writes | Do not add blindly |
+
+### In detail
 
 A B-tree index is a sorted tree. Finding one row in a billion takes only a few page reads. An index on `(user_id, created_at)` is sorted by user, *then* by date, like a phone book by last name, then first name. So it helps for:
 
@@ -152,13 +219,29 @@ It is not used, or not helpful, when: a function wraps the column (`LOWER(email)
 
 **As a test:** run the critical queries on production-like volume and check the *plan* or the rows examined. Timing alone is noisy, and with 100 test rows a full scan is always fast. This is why N+1 and missing indexes escape: the test data is too small. Count queries per request instead: "loading 50 orders runs at most 3 queries".
 
+### Say it in an interview
+
+"The plan shows a full scan, so the filter has no usable index."
+
 ## Consistency models
 
 **What it is.** The promise about how soon a write is visible to readers.
 
 **How it works.** **Strong:** every later read sees it. **Eventual:** copies agree after a while. **Read your own writes:** at least you see yours.
 
-### Going further
+### Step by step
+
+1. Ask what a user must see.
+2. Choose the guarantee.
+3. Test with delay.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Tests on eventual systems poll with a limit | No fixed sleeps |
+
+### In detail
 
 | After a profile update commits | What the read can show |
 |---|---|
@@ -179,13 +262,29 @@ Typical bug: save the profile, reload, old name. The write went to the primary a
 
 **CAP in one honest sentence:** *while* the network is split, a system either refuses some requests or risks giving inconsistent answers. **PACELC** adds: *else*, in normal operation, you still trade latency against consistency. The second is the daily choice.
 
+### Say it in an interview
+
+"After saving, the author must see their own change; others can wait a few seconds."
+
 ## Queues: ordering and duplicates
 
 **What it is.** Messages can be delivered again, and workers finish in any order.
 
 <!-- sim: queue-redelivery -->
 
-### Going further
+### Step by step
+
+1. Give messages ids and versions.
+2. Ignore seen or older ones.
+3. Dead-letter repeated failures.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Ordering limits parallelism | Order per key only |
+
+### In detail
 
 - Order is guaranteed at most *per key* (partition, message group). Choose the key by what must be in order: the order id, not the customer.
 - One slow or broken message in an ordered partition blocks all behind it. Decide: skip to a dead-letter queue and lose order, or stop. It is a business decision.
@@ -201,6 +300,10 @@ expect(await stateOf(orderId)).toBe('paid');
 
 **Property test for consumers:** take a valid list of events. Shuffle it, duplicate some at random, and process it. The final state must equal the clean run. One test, and it covers a whole class of bugs.
 
+### Say it in an interview
+
+"Order per customer, parallel across customers."
+
 ## Distributed locks and fencing
 
 **What it is.** A lock says only one worker may act. Over a network it is a **lease** that expires.
@@ -209,7 +312,19 @@ expect(await stateOf(orderId)).toBe('paid');
 
 <!-- sim: device-lease -->
 
-### Going further
+### Step by step
+
+1. Acquire a lease with a token.
+2. Renew while working.
+3. The resource rejects older tokens.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | A lease alone is not safe | Pauses happen |
+
+### In detail
 
 ~~~mermaid
 flowchart TD
@@ -241,13 +356,30 @@ sequenceDiagram
 
 The number is a **fencing token**. The *storage* must check it; the lock alone cannot protect you.
 
+### Say it in an interview
+
+"Fencing is checked where the effect happens."
+
 ## Retry storms
 
 **What it is.** Many clients retrying at once keep a struggling service down.
 
 **How it works.** Wait longer each time (**exponential backoff**), add randomness (**jitter**) and cap the number of retries.
 
-### Going further
+### Step by step
+
+1. Retry only transient errors.
+2. Back off with jitter.
+3. Cap attempts and total time.
+4. Stop calling when it is clearly down.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Retries multiply across layers | Retry at one layer |
+
+### In detail
 
 | Time | What 100 clients can do |
 |---|---|
@@ -260,6 +392,10 @@ The number is a **fencing token**. The *storage* must check it; the lock alone c
 A service slows down. Each of 3 layers tries 3 times: 27 calls for one user action. The overload gets worse, and it stays down even after the cause is gone (a *metastable* failure).
 
 Retry at **one** layer, with backoff, jitter and a budget (for example at most 10% extra traffic). Test it: make a dependency fail and *count the calls* it receives.
+
+### Say it in an interview
+
+"Three layers with three tries each can become 27 calls."
 
 ## Ladders
 

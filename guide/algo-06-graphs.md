@@ -53,9 +53,21 @@ An **in-degree** counts arrows pointing into a node. Start with Build at zero. R
 const graph = new Map<string, string[]>([['build', ['test']], ['test', ['deploy']], ['deploy', []]]);
 ```
 
-**Rules.** An edge is **directed** (one way) or not, and may have a **weight** (cost).
+### Step by step
 
-### Going further
+1. What is a state or thing?
+2. What leads to what?
+3. Directed, weighted?
+4. Build the adjacency list.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Grids are graphs | No need to build a list |
+| 2 | Sparse graphs use lists | A matrix wastes memory |
+
+### In detail
 
 | Problem | Node | Edge |
 |---|---|---|
@@ -68,6 +80,10 @@ const graph = new Map<string, string[]>([['build', ['test']], ['test', ['deploy'
 
 The last line is the most important trick in hard problems: **put into the state everything that changes what you may do next.** The same cell with a new key is a new node.
 
+### Say it in an interview
+
+"Each word is a node and a one-letter change is an edge."
+
 ## BFS, correct
 
 **What it is.** Breadth-first search visits all nodes one step away, then two steps, and so on.
@@ -76,9 +92,21 @@ The last line is the most important trick in hard problems: **put into the state
 
 <!-- sim: bfs -->
 
-**Rules.** Mark a node visited when you **add** it to the queue, or it gets added many times. Cost O(nodes + edges).
+### Step by step
 
-### Going further
+1. Queue the start and mark it.
+2. Take the next.
+3. Add unseen neighbours and mark them.
+4. Track levels if distance is needed.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | First arrival is shortest | Unweighted only |
+| 2 | Several starts can be queued at once | Multi-source BFS |
+
+### In detail
 
 ```ts
 const seen = new Set([start]);
@@ -107,13 +135,31 @@ minute 0    minute 1    minute 2    minute 4
 
 **From both ends:** when start and goal are known, search from both and meet in the middle. With branching b and depth d: b^(d/2) twice instead of b^d.
 
+### Say it in an interview
+
+"I mark on enqueue so no node is queued twice."
+
 ## Cycles
 
 **What it is.** A path that returns to where it started.
 
 **How it works.** In a directed graph, DFS with three states: not seen, in the current path, finished. Reaching a node that is in the current path means a cycle.
 
-### Going further
+### Step by step
+
+1. Mark "in path" on entry.
+2. Visit neighbours.
+3. A neighbour in the path means a cycle.
+4. Mark "done" on exit.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | A visited flag alone is not enough when directed | Two paths are not a cycle |
+| 2 | Undirected: ignore the edge you came from | Or use union-find |
+
+### In detail
 
 - **Undirected:** a visited neighbor that is not where you came from. Or: union-find connects two that already belong together.
 - **Directed:** three colors. White: new. Gray: on the current path. Black: finished. **An edge to gray is a cycle.** An edge to black is not: two paths may lead to the same place.
@@ -131,13 +177,31 @@ function hasCycle(graph: number[][]): boolean {
 }
 ```
 
+### Say it in an interview
+
+"Three colours separate "on the current path" from "finished"."
+
 ## Topological sort
 
 **What it is.** An order in which every task comes after the tasks it needs.
 
 **How it works.** Repeatedly take a task with no unmet needs and remove it. If tasks are left over, there is a cycle.
 
-### Going further
+### Step by step
+
+1. Count incoming edges.
+2. Queue those with none.
+3. Remove one and lower its neighbours' counts.
+4. Compare the output size with the node count.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Only for directed graphs without cycles | Leftovers prove a cycle |
+| 2 | The order may not be unique | Say so |
+
+### In detail
 
 Take away what has no open dependency, and repeat. If something is left: a cycle. O(V + E).
 
@@ -145,15 +209,31 @@ Take away what has no open dependency, and repeat. If something is left: a cycle
 
 **How long with unlimited machines?** The longest path: `finish[job] = duration + max(finish[dependencies])`. That is the critical path of a CI pipeline: a nice link to your work.
 
+### Say it in an interview
+
+"Kahn's algorithm gives the order and detects cycles together."
+
 ## Dijkstra
 
 **What it is.** The cheapest path when edges have different costs.
 
 **How it works.** Always continue from the cheapest reached node, using a heap, and improve its neighbours' costs.
 
-**Rules.** It is not correct with negative costs.
+### Step by step
 
-### Going further
+1. Start cost zero.
+2. Pop the cheapest.
+3. Skip stale entries.
+4. Relax neighbours and push.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Negative edges break it | Use Bellman-Ford |
+| 2 | Cost O((V+E) log V) | With a binary heap |
+
+### In detail
 
 Always settle the nearest open node. Why may you? Every other way to it leads over a node that is already farther away, and costs are not negative.
 
@@ -171,13 +251,31 @@ Always settle the nearest open node. Why may you? Every other way to it leads ov
 - **A\*:** Dijkstra plus an estimate of the rest. Correct if the estimate is never too high.
 - **All pairs:** Floyd-Warshall, three loops, O(V³). The middle node must be the *outer* loop.
 
+### Say it in an interview
+
+"Once popped with the smallest cost, a node cannot be improved."
+
 ## Union-find
 
 **What it is.** A structure that answers "are these two in the same group?" while groups are being joined.
 
 **How it works.** Each item points to a parent; the top one names the group. Path compression keeps the chains short.
 
-### Going further
+### Step by step
+
+1. Each item is its own parent.
+2. Find follows parents.
+3. Union links the two roots.
+4. Compress paths.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Same root means same group | The only question it answers |
+| 2 | It does not split groups | Removal needs another method |
+
+### In detail
 
 ```mermaid
 flowchart BT
@@ -195,21 +293,54 @@ Each group has a representative. `find` walks up and shortens the way. Best when
 
 **Minimum spanning tree (Kruskal):** sort edges by cost; take each one that connects two different groups. Union-find does the check. O(E log E).
 
+### Say it in an interview
+
+"With compression and union by size, operations are almost constant."
+
 ## Clone, bipartite, bridges
 
 **What it is.** Three classic uses of a walk: copy a graph, split it into two sides, find edges whose removal disconnects it.
 
-### Going further
+### Step by step
+
+1. Clone: map old to new while walking.
+2. Bipartite: colour neighbours opposite.
+3. Bridges: track the earliest node reachable.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Create the copy before recursing | Handles cycles |
+| 2 | An odd cycle means not bipartite | The test |
+
+### In detail
 
 - **Clone a graph:** map from old to new. Put the copy into the map *before* visiting neighbors, or cycles never end.
 - **Bipartite** (two groups, no edge inside a group): color in turns with BFS. Two neighbors with the same color: impossible. Do not forget separate parts.
 - **Bridges** (connections whose loss splits the network): DFS with entry times and "lowest reachable time" (Tarjan). Rare; know that it exists and is O(V + E).
 
+### Say it in an interview
+
+"The map doubles as the visited set."
+
 ## Basics you must be able to explain
 
 **What it is.** The definitions behind everything above.
 
-### Going further
+### Step by step
+
+1. Define.
+2. Cost.
+3. When.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | BFS uses a queue, DFS a stack | Core fact |
+
+### In detail
 
 **A graph is things and connections.** *Directed:* "A needs B" is not "B needs A". *Weighted:* connections have a cost. A tree is a graph that is connected and has no cycle.
 
@@ -239,6 +370,10 @@ function buildGraph(n: number, edges: [number, number][], directed: boolean): nu
 **Why O(V + E) and not O(V × E)?** Each node is processed once, and each connection is looked at once (twice if undirected). You *add*, because the inner loop runs over the neighbors of this node, not over all edges.
 
 **Why does BFS find the shortest path?** It visits everything at distance 1, then everything at distance 2, and so on. When it reaches the goal for the first time, all shorter distances have already been checked. DFS may reach the goal by a long detour first.
+
+### Say it in an interview
+
+"A tree is a connected graph without cycles."
 
 ## In depth: course order, complete
 

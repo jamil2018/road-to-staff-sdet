@@ -38,9 +38,22 @@ function subsets(items: number[], i = 0, chosen: number[] = [], out: number[][] 
 }
 ```
 
-**Rules.** Undo exactly what you did. Stop a branch as soon as it cannot succeed.
+### Step by step
 
-### Going further
+1. Choose.
+2. Check.
+3. Recurse.
+4. Undo.
+5. Save copies of complete answers.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Output size bounds the cost | Say it |
+| 2 | Prune before recursing | Cheaper |
+
+### In detail
 
 ```mermaid
 flowchart TD
@@ -83,15 +96,31 @@ One template, four variants:
 
 **Cost:** subsets 2ⁿ × n, permutations n! × n, parentheses: Catalan number, about 4ⁿ / n^1.5. If only the *count* is asked, think of dynamic programming first.
 
+### Say it in an interview
+
+"I will draw the first two levels of the decision tree."
+
 ## Greedy
 
 **What it is.** At each step take what looks best now.
 
 **How it works.** It is right only if that choice never blocks a better total. Coins 1, 3, 4 making 6: greedy gives 4+1+1, the best is 3+3.
 
-**Rules.** Either give a reason (an exchange argument) or find a counterexample.
+### Step by step
 
-### Going further
+1. Propose a rule.
+2. Hunt for a counterexample.
+3. Argue by exchange.
+4. Implement, usually after sorting.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Plausible is not proven | Test small cases |
+| 2 | If it fails, consider DP | The usual fallback |
+
+### In detail
 
 | Problem | Safe choice | Why it is safe |
 |---|---|---|
@@ -105,6 +134,10 @@ One template, four variants:
 
 In the interview: say the greedy idea, *try to break it* with a small case, then give the exchange argument in one or two sentences. If you find a counterexample, you have saved yourself; say that too.
 
+### Say it in an interview
+
+"For meeting selection, taking the earliest end leaves the most room."
+
 ## Bits
 
 **What it is.** A number is stored as a row of 0s and 1s. You can read and set each position.
@@ -116,9 +149,21 @@ In the interview: say the greedy idea, *try to break it* with a small case, then
 | remove lowest 1 | `x & (x - 1)` | `110` becomes `100` |
 | same pairs cancel | `a ^ a === 0` | find the single number |
 
-**Rules.** JavaScript bit operators work on 32-bit signed integers.
+### Step by step
 
-### Going further
+1. Number the positions.
+2. Build a mask with shift.
+3. Test, set or clear.
+4. Iterate subsets from 0 to 2^n − 1.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | 32-bit limit | `1 << 31` is negative |
+| 2 | Parenthesise | Bit operators bind weakly |
+
+### In detail
 
 | Operation | Effect |
 |---|---|
@@ -136,11 +181,28 @@ In the interview: say the greedy idea, *try to break it* with a small case, then
 
 In JavaScript, bit operations use **signed 32-bit** numbers: `1 << 31` is negative. Use `>>> 0` for unsigned, or `BigInt`.
 
+### Say it in an interview
+
+"A mask of n bits can represent which of n items are used."
+
 ## Mathematics that comes up
 
 **What it is.** Small tools: remainder, greatest common divisor, primes, counting choices.
 
-### Going further
+### Step by step
+
+1. Recognise the tool.
+2. State the formula.
+3. Watch overflow and negatives.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | `%` keeps the sign in JavaScript | Add the modulus |
+| 2 | Check divisors only up to the square root | Primality |
+
+### In detail
 
 ```ts
 const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
@@ -152,6 +214,10 @@ const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
 - **Shuffle fairly (Fisher-Yates):** for i from the end, swap with a random j in 0..i. Sorting by random numbers in the comparison is *not* fair.
 - **Random line of an endless stream (reservoir):** replace the kept one with the i-th with probability 1/i. In the end each has 1/n.
 - **Overflow:** JavaScript has none for small integers, but loses exactness above 2⁵³. In Java or C++, `(low + high) / 2` can overflow. Mention it.
+
+### Say it in an interview
+
+"gcd(a, b) equals gcd(b, a mod b) until b is zero."
 
 ## In depth: combination sum, with every call visible
 
@@ -262,11 +328,29 @@ count the ones: repeat this until 0. For 12: 1100 → 1000 → 0000, so 2 rounds
 
 **How it works.** Re-read the event loop section in chapter 2 first; these are its rules applied.
 
-### Going further
+### Step by step
+
+1. Define the limit and the result order.
+2. Start up to the limit.
+3. When one finishes, start the next.
+4. Decide what a failure does.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Keep results by index | Order preserved |
+| 2 | Release the slot in `finally` | Or it leaks |
+
+### In detail
 
 Some companies replace a problem with one of these. You have practiced most of them:
 
 `promiseAll`, `mapLimit`, `retry`, `debounce`, `EventBus`, `TokenBucket`, `Mutex`. Others: throttle, memoize with expiry, async queue with priorities, flatten a nested array, `Promise.any`, a virtual DOM difference.
+
+### Say it in an interview
+
+"I will run k workers that each take the next index until none are left."
 
 ## Mixed practice: name the pattern
 

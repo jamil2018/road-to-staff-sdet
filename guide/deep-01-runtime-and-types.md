@@ -23,7 +23,22 @@ A **runtime** is the program that executes your JavaScript. The **call stack** t
 
 **How it works.** Parse, produce bytecode, run it, watch which functions are hot and what kinds of values they receive, compile those into machine code that assumes the same kinds keep coming. When the assumption breaks, throw that code away.
 
-### Going further
+### Step by step
+
+1. Parse to a tree.
+2. Interpret bytecode.
+3. Collect type feedback.
+4. Optimise hot functions.
+5. Deoptimise when assumptions fail.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Consistent shapes are faster | Create fields in one order |
+| 2 | Measure before tuning | Most test code is waiting, not computing |
+
+### In detail
 
 ```mermaid
 flowchart TD
@@ -39,6 +54,10 @@ flowchart TD
 V8 gives objects with the same properties, added in the same order, a shared **hidden class**. Code that always sees one shape is quick. `delete obj.x`, or adding properties in a different order, creates new shapes. For tests this rarely matters. For a reporter that handles millions of events, it does.
 
 **Garbage collection** is generational. New objects are collected often and cheaply; survivors move to an old area, which is collected less often. An object lives while something *reachable* refers to it. Typical leaks: a growing `Map` cache, listeners never removed, timers, and closures that hold a large object.
+
+### Say it in an interview
+
+"V8 starts quickly by interpreting and speeds up hot code using assumptions it can abandon."
 
 ## Node's event loop in detail
 
@@ -95,7 +114,22 @@ Output: `1 3 6 2 4 5`.
 
 **How it works.** Each pattern below breaks one of these rules: every promise has someone waiting for it, work that may be abandoned can be cancelled, shared state is protected across an `await`, and a fast producer is slowed to the speed of the consumer.
 
-### Going further
+### Step by step
+
+1. Find every promise.
+2. Check who awaits it.
+3. Check its deadline and cancellation.
+4. Check the concurrency bound.
+5. Check shared state across awaits.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Unhandled rejections stop Node | Attach handlers early |
+| 2 | Retries need limits and idempotency | Or they make it worse |
+
+### In detail
 
 **Errors in started-but-not-awaited promises**
 
@@ -135,13 +169,31 @@ It does not protect against other processes. For that, use the database.
 
 **Backpressure:** if a producer is faster than a consumer, memory grows. `stream.pipeline` slows the source and handles errors and cleanup.
 
+### Say it in an interview
+
+"My review questions for async code are: who waits, for how long, how many at once, and what if it fails halfway."
+
 ## The type system, deeper
 
 **What it is.** Think of a type as a **set of allowed values**. `boolean` has two, `'a' | 'b'` has two, `never` has none.
 
 **How it works.** A value fits a type if it belongs to the set. `A | B` is values in either. `A & B` is values in both. A **generic** is a type with a blank that is filled in at use.
 
-### Going further
+### Step by step
+
+1. Model the data as sets.
+2. Use unions for alternatives.
+3. Narrow before use.
+4. Derive types instead of repeating them.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Simple types first | Clever types cost readers |
+| 2 | Generate types from a schema where possible | One source of truth |
+
+### In detail
 
 **Types are sets.** `string | number` is a union of sets. `never` is the empty set. `unknown` is everything. `A extends B` asks: is A a subset of B?
 
@@ -178,6 +230,10 @@ declare function getUser(id: UserId): Promise<unknown>;
 ```
 
 **Where TypeScript is unsound on purpose:** `any`, `as`, array index access without `noUncheckedIndexedAccess`, method bivariance, and wrong declaration files. Know these: "Can typed code still throw a type error at runtime?" Yes.
+
+### Say it in an interview
+
+"A discriminated union makes the invalid states impossible to write."
 
 ## Ladders
 

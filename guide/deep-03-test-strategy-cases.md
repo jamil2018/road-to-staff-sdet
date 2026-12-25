@@ -34,7 +34,21 @@ Run the upload to the second part, interrupt it, then resume and verify the fina
 
 **The basics.** A large file is sent in numbered **parts**. The server remembers which arrived. After a break, the client asks and sends only the rest. A **checksum** proves the bytes are unchanged.
 
-### Going further
+### Step by step
+
+1. Clarify resume window, limits, clients.
+2. Rank: corrupted file, lost progress, wrong owner.
+3. Interrupt at each boundary.
+4. Verify by checksum.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Never compare by size alone | Corruption keeps the size |
+| 2 | Use smaller part sizes in tests | Fast coverage of boundaries |
+
+### In detail
 
 | Event | What to verify |
 |---|---|
@@ -73,11 +87,29 @@ That sentence, "I'd make the size configurable for testability", is what separat
 
 **Skip:** every file type. Conversion belongs to its own service.
 
+### Say it in an interview
+
+"The oracle is the checksum of the stored file against the original."
+
 ## Case 2: search
 
 **The basics.** Text is prepared into an **index** ahead of time. A query looks it up and **ranks** the matches. So there are two questions: are the right things found, and in a useful order?
 
-### Going further
+### Step by step
+
+1. Clarify ranking and freshness.
+2. Build a fixed data set.
+3. Check exact matches and relations.
+4. Measure relevance with judged queries.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | No single right order | Use relations and judged sets |
+| 2 | Index updates are delayed | Poll with a deadline |
+
+### In detail
 
 | Query change | Relationship to check |
 |---|---|
@@ -100,11 +132,29 @@ Harder, because there is no single right answer.
 
 **Follow-up: "Ranking got better on average, but one customer is angry."** Averages hide groups. Report by segment, add this query to the judged set, and decide whether it is a rule ("exact product code must be first") or a preference.
 
+### Say it in an interview
+
+"Adding a filter must never add results."
+
 ## Case 3: one-time login codes
 
 **The basics.** The server makes a short random code, stores it with an expiry, sends it, and accepts it once. Attackers try to guess, reuse or redirect it.
 
-### Going further
+### Step by step
+
+1. Clarify length, expiry, limits.
+2. Test expiry and reuse.
+3. Test guessing limits.
+4. Test delivery failure.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Rate limiting is the main protection | A short code can be guessed |
+| 2 | Do not reveal whether an account exists | Same message |
+
+### In detail
 
 | State | Action on a seeded account | Expected outcome |
 |---|---|---|
@@ -137,11 +187,30 @@ Every arrow is a test, and so is every *missing* arrow: using a used code, an ex
 
 **How do tests get the code?** Best: a test inbox or a fake SMS provider in the test environment. Bad: a fixed code "000000" that may reach production. If a bypass must exist, the production build must *fail* when it is configured.
 
+### Say it in an interview
+
+"I would test the clock boundaries, reuse, parallel verification and attempt limits."
+
 ## Case 4: "Migrate the billing database with no downtime"
 
 **The basics.** A **migration** changes where or how data is stored while the system keeps running. You write to both, copy old data, compare, move reads, then remove the old.
 
-### Going further
+### Step by step
+
+1. Expand the schema.
+2. Write both.
+3. Backfill.
+4. Compare.
+5. Switch reads, then contract.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Reconcile continuously | Totals and samples |
+| 2 | Keep a way back until the last step | Rollback |
+
+### In detail
 
 | Compare | Why count and value differ |
 |---|---|
@@ -167,11 +236,29 @@ A **shadow read** compares new and old storage while still serving the current a
 
 **The key insight:** the comparison in step 4 is the best test you can have, because it uses all production data. Pre-release tests only have to make it safe enough to *start*.
 
+### Say it in an interview
+
+"Reconciliation of money is my release gate."
+
 ## Case 5: you have two days
 
 **The basics.** Not everything can be tested. Rank by harm and likelihood, test the top, and say clearly what is left.
 
-### Going further
+### Step by step
+
+1. Ask what changed.
+2. Rank harms.
+3. Test the top.
+4. Arrange monitoring and rollback.
+5. Report gaps.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Say what is untested | Honesty is the deliverable |
+
+### In detail
 
 | Risk in an example checkout release | First check | Release evidence |
 |---|---|---|
@@ -191,11 +278,27 @@ A manager says: "The feature is late. You have two days for testing."
 
 You did not say "no", and you did not say "fine". You **traded coverage for a smaller blast radius**.
 
+### Say it in an interview
+
+"Here is what I covered, what I did not and who accepts it."
+
 ## Choosing pre-release or production checks
 
 **The basics.** Before release you catch problems while no user is harmed. In production you see real data and traffic. You need both.
 
-### Going further
+### Step by step
+
+1. Ask whether it can be reproduced before release.
+2. Ask the harm if it escapes.
+3. Place the check.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Irreversible harm needs pre-release checks | Money and data |
+
+### In detail
 
 ```mermaid
 quadrantChart
@@ -211,6 +314,10 @@ quadrantChart
   Cache behavior: [0.25, 0.8]
   Data migration: [0.88, 0.8]
 ```
+
+### Say it in an interview
+
+"Production shows real behaviour; it must not be the first place a double charge is found."
 
 ## Ladders
 

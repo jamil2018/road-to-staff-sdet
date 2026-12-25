@@ -26,7 +26,21 @@ In a controlled test, delay app startup, attempt the interaction, and observe wh
 
 **How it works.** A browser process manages tabs and network. A renderer process per site turns HTML and CSS into pixels: build the tree, apply styles, compute positions (layout), draw (paint). JavaScript shares the renderer's main thread with layout.
 
-### Going further
+### Step by step
+
+1. Fetch HTML.
+2. Build DOM and styles.
+3. Lay out and paint.
+4. Run scripts, which change the tree.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Long scripts block input | Clicks wait |
+| 2 | Visible does not mean ready | Handlers may be missing |
+
+### In detail
 
 ```mermaid
 flowchart TD
@@ -42,13 +56,31 @@ flowchart TD
 - Different *sites* run in different processes (site isolation). This is why cross-site iframes are special, and why a tool that lives inside the page finds them hard.
 - Rendering: DOM + CSS → style → layout → paint → composite. Reading `offsetHeight` after a style change forces a layout at once ("layout thrashing").
 
+### Say it in an interview
+
+"One main thread does script, layout and input, so heavy script delays everything."
+
 ## What really happens on `click()`
 
 **What it is.** One line that hides several steps.
 
 **How it works.** Find the element, check it is visible, still, enabled and not covered, scroll it into view, move the mouse to its centre, press and release. The page then runs its handlers, which may finish later.
 
-### Going further
+### Step by step
+
+1. Resolve the locator.
+2. Wait for actionability.
+3. Scroll and compute the point.
+4. Dispatch real input events.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Forcing a click hides real problems | A user could not click either |
+| 2 | Success means events were sent | Not that the effect happened |
+
+### In detail
 
 ```mermaid
 sequenceDiagram
@@ -75,13 +107,30 @@ Three things to take from this:
 2. It finishes when the *input* is done, not when *your app* is done.
 3. Between "find" and "click", the page can re-render. Playwright notices a detached element and tries again. Selenium gives you `StaleElementReferenceException`.
 
+### Say it in an interview
+
+"After the click I assert on the effect."
+
 ## The hydration gap
 
 **What it is.** Many sites send ready HTML first and attach the JavaScript behaviour afterwards. Attaching is called **hydration**.
 
 **How it works.** Between the two, a button is visible but does nothing. A fast test clicks it and nothing happens.
 
-### Going further
+### Step by step
+
+1. HTML appears.
+2. Scripts load.
+3. Handlers attach.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Wait for a sign of readiness the user could see | Or ask developers for one |
+| 2 | It is often a real user bug | Report it |
+
+### In detail
 
 Server-rendered HTML appears before its JavaScript is attached.
 
@@ -101,13 +150,30 @@ await expect(async () => {
 
 Only do this for actions that are safe to repeat. For a toggle, the second click closes it again.
 
+### Say it in an interview
+
+"The button was painted before it was wired."
+
 ## Races on the client
 
 **What it is.** Two things finish in an order nobody guaranteed, for example two search requests.
 
 **How it works.** If the older reply arrives last and is shown, the screen is wrong. Tests must control the order to prove it.
 
-### Going further
+### Step by step
+
+1. Identify two async paths.
+2. Control their order with request interception.
+3. Force the bad order.
+4. Assert the final screen.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Do not rely on luck to reproduce | Control it |
+
+### In detail
 
 | Clock time | Request or response | Correct screen state |
 |---|---|---|
@@ -147,13 +213,30 @@ releaseSlow.resolve();                 // now let the old one arrive
 
 After the release, you must give the late response the chance to do damage before checking again. If the app cancels it, nothing more arrives; if it does not, wait for that response, then assert. This is the difference between "passed" and "passed for the right reason". (`Promise.withResolvers` needs Node 22 or newer.)
 
+### Say it in an interview
+
+"I hold the first response and release it after the second."
+
 ## Controlling time
 
 **What it is.** Replacing the page's clock so a test can jump forward.
 
 **How it works.** A fake clock changes what `Date` and timers report, so a 15-minute expiry takes no time. It does not change the server's clock.
 
-### Going further
+### Step by step
+
+1. Install the fake clock before the page loads.
+2. Act.
+3. Advance.
+4. Assert.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Server time is separate | Test expiry there too |
+
+### In detail
 
 | Waiting for | What to control |
 |---|---|
@@ -171,13 +254,26 @@ await page.clock.fastForward('02:00');
 
 It controls time in the *page* only. The server has its own clock. Mixing a fake browser date with a real server date causes confusing failures, for example with token expiry.
 
+### Say it in an interview
+
+"I move the clock instead of waiting 15 minutes."
+
 ## Isolation: what a new context does not isolate
 
 **What it is.** A new context has clean cookies and storage.
 
-**Rules.** It does not reset the server, the database, accounts or files.
+### Step by step
 
-### Going further
+1. List shared things.
+2. Make each unique or reset it.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | One account used in parallel is shared state | Use one per worker |
+
+### In detail
 
 A context separates cookies, storage, cache and permissions. It does **not** separate:
 
@@ -188,13 +284,29 @@ A context separates cookies, storage, cache and permissions. It does **not** sep
 
 So "each test has a new context" does not mean that tests are independent.
 
+### Say it in an interview
+
+"A new context is a clean browser, not a clean world."
+
 ## How many workers?
 
 **What it is.** A **worker** is a process that runs tests in parallel with others.
 
 **How it works.** More workers help until CPU, memory or the system under test is full; then tests slow down and time out.
 
-### Going further
+### Step by step
+
+1. Run with one.
+2. Increase and measure time and failures.
+3. Stop where gains end.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | CPU starvation looks like random timeouts | Watch it |
+
+### In detail
 
 Start from CPU, not hope. A browser test uses the test process, a browser and at least one renderer.
 
@@ -204,11 +316,27 @@ Start from CPU, not hope. A browser test uses the test process, a browser and at
 
 Past this point each test gets slower, timeouts appear at random, and people blame the tool.
 
+### Say it in an interview
+
+"I choose the number from a measurement, not from the core count alone."
+
 ## Tool comparison at depth
 
 **What it is.** A comparison by architecture: where the test code runs and how it reaches the browser.
 
-### Going further
+### Step by step
+
+1. Where does test code run?
+2. How does it talk to the browser?
+3. What follows for waiting, tabs and debugging?
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Architecture explains limits | Better than feature lists |
+
+### In detail
 
 | Follow-up | Playwright | Cypress | Selenium |
 |---|---|---|---|
@@ -220,17 +348,37 @@ Past this point each test gets slower, timeouts appear at random, and people bla
 
 **BiDi** (WebDriver BiDirectional) is the emerging W3C standard: two-way messages, so events such as console logs and network traffic work across browsers. Support is growing; check its state before you quote it.
 
+### Say it in an interview
+
+"Because Cypress runs in the page, crossing tabs and origins needs extra work."
+
 ## Appium: where flakiness really comes from
 
 **What it is.** Mobile automation adds more layers, each with its own delay: server, driver, device, app.
 
-### Going further
+### Step by step
+
+1. Check server and driver logs.
+2. Check device state.
+3. Check app readiness.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Find the failing layer | Then fix there |
+
+### In detail
 
 - **Animations:** disable them in developer options for test devices.
 - **System dialogs:** permissions, updates, rating prompts. Grant permissions at install.
 - **The page source is a snapshot.** On a large screen, building it can take seconds, and each XPath query needs it.
 - **Keyboard** covers elements.
 - **Device state:** language, battery, storage. Reset to a known state, and quarantine *devices* as well as tests.
+
+### Say it in an interview
+
+"I first ask whether the command reached the device."
 
 ## Ladders
 

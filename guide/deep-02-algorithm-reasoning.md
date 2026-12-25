@@ -27,7 +27,20 @@ Use the same method for a more complex algorithm. Write its maintained rule, che
 
 **How it works.** Write it, find what is computed again and again, and keep that in a structure.
 
-### Going further
+### Step by step
+
+1. Write brute force.
+2. Count the repeated work.
+3. Choose what to remember.
+4. Compare results on random input.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | The slow version is your oracle | Keep it |
+
+### In detail
 
 ```mermaid
 flowchart TD
@@ -42,13 +55,31 @@ flowchart TD
   classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
 ```
 
+### Say it in an interview
+
+"I recompute each range sum, so I will keep running totals."
+
 ## Proving that code is right
 
 **What it is.** An argument that covers every input, which a few tests cannot.
 
 **How it works.** Show the invariant is true at the start, stays true in each round, and gives the answer at the end. Also show the loop ends.
 
-### Going further
+### Step by step
+
+1. State the invariant.
+2. Show it at the start.
+3. Show one round keeps it.
+4. Conclude at the end.
+5. Show progress.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | An invariant you cannot state is a warning | Rethink |
+
+### In detail
 
 **Loop invariant:** a statement that is true before every iteration. For lower-bound search: *everything left of `low` is smaller than the target; everything from `high` on is at least the target.*
 
@@ -59,11 +90,26 @@ flowchart TD
 
 Saying this for 20 seconds removes doubt about off-by-one errors.
 
+### Say it in an interview
+
+"Before each round, everything left of low is too small."
+
 ## Prefix sums
 
 **What it is.** Running totals, so that any stretch is a subtraction: `sum(i..j) = total[j+1] - total[i]`.
 
-### Going further
+### Step by step
+
+1. Build totals.
+2. Subtract for ranges.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Proof: shared items cancel | The whole argument |
+
+### In detail
 
 Question: how many contiguous runs of days have exactly `k` failures?
 
@@ -85,13 +131,29 @@ function countRuns(failures: number[], k: number): number {
 
 Why not a sliding window? A window needs "growing makes the sum larger". Negative numbers break that; prefix sums still work. That is a favorite follow-up.
 
+### Say it in an interview
+
+"The two totals differ exactly by the items in the range."
+
 ## Monotonic stack
 
 **What it is.** A stack that only ever holds values in rising (or falling) order.
 
 **How it works.** A new larger value pops the smaller ones, and for each popped one it is the "next greater".
 
-### Going further
+### Step by step
+
+1. While the top is smaller, pop and answer it.
+2. Push the current index.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | The stack stays ordered | Invariant |
+| 2 | Linear: each index popped once | Cost argument |
+
+### In detail
 
 Question: for each day, how many days until a warmer one? Keep a stack of days still waiting, with falling temperatures.
 
@@ -118,13 +180,30 @@ function daysUntilWarmer(t: number[]): number[] {
 
 It is O(n) although there is a `while` inside a `for`: each day is pushed once and popped at most once. This is **amortized** analysis.
 
+### Say it in an interview
+
+"Anything smaller than the newcomer has found its answer."
+
 ## Binary search on the answer
 
 **What it is.** Searching the range of possible answers instead of the data.
 
 **How it works.** It works when "is `x` enough?" goes from no to yes exactly once.
 
-### Going further
+### Step by step
+
+1. Bound the answer.
+2. Write the feasibility check.
+3. Search for the first feasible value.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Feasibility must be monotonic | Prove it |
+| 2 | Cost is log(range) times the check | State both |
+
+### In detail
 
 Question: 5 machines, tests with durations, order fixed. What is the smallest possible time limit per machine?
 
@@ -154,13 +233,30 @@ function smallestLimit(ms: number[], machines: number): number {
 
 O(n log S), where S is the total time. Signal words: "minimize the maximum" or "smallest value such that...".
 
+### Say it in an interview
+
+"If capacity x works, any larger capacity works too."
+
 ## Greedy: when may you trust it?
 
 **What it is.** Taking the best local choice. It needs a proof.
 
 **How it works.** **Exchange argument:** take any best solution and show you can swap in the greedy choice without making it worse.
 
-### Going further
+### Step by step
+
+1. State the choice.
+2. Take an optimal solution that differs.
+3. Swap.
+4. Show it is no worse.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | One counterexample kills it | Look first |
+
+### In detail
 
 A greedy algorithm takes the best local step and never goes back. Prove it with an **exchange argument**: take any best solution; swap in the greedy choice; show that it does not get worse.
 
@@ -168,13 +264,27 @@ A greedy algorithm takes the best local step and never goes back. Prove it with 
 - *Coins [1, 3, 4] for 6:* greedy gives 4+1+1, best is 3+3. **Wrong.**
 - *Longest-first sharding:* **not optimal**, but close: the finish time is at most about 4/3 of the best. The exact problem is NP-hard. Saying this in an interview, and that 4/3 is good enough because durations vary anyway, shows both depth and judgment.
 
+### Say it in an interview
+
+"I can replace their first choice with mine without losing anything."
+
 ## Dynamic programming, step by step
 
 **What it is.** Recursion with stored answers. Chapter *Dynamic programming* has a step-through of coin change.
 
 <!-- sim: coin-change -->
 
-### Going further
+### Step by step
+
+1. State, transition, base, order, answer.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Proof is induction on the order | Earlier cells are correct |
+
+### In detail
 
 Problem: edit distance. The fewest inserts, deletes and replacements to turn "cat" into "cut". (This is how test tools show similar locator names.)
 
@@ -192,13 +302,29 @@ Problem: edit distance. The fewest inserts, deletes and replacements to turn "ca
 
 O(mn) time. Only the previous row is needed, so memory can be O(min(m, n)).
 
+### Say it in an interview
+
+"Every cell uses only cells already filled."
+
 ## Shortest path with costs: Dijkstra
 
 **What it is.** The cheapest route when steps have different, non-negative costs.
 
 **How it works.** The unfinished node with the smallest cost can never get cheaper, so it is safe to finish it.
 
-### Going further
+### Step by step
+
+1. Keep tentative costs.
+2. Finish the cheapest.
+3. Relax its edges.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | The proof needs non-negative edges | Any other route costs at least as much |
+
+### In detail
 
 BFS counts steps. When edges have different costs, always expand the cheapest known node, using a heap.
 
@@ -220,11 +346,27 @@ function cheapest(graph: Map<string, [string, number][]>, from: string, to: stri
 
 It needs non-negative costs: a finished node must never get cheaper later. O(E log E) in this form.
 
+### Say it in an interview
+
+"A cheaper route would have to pass through an unfinished, more expensive node."
+
 ## Union-find
 
 **What it is.** Groups that can be merged, with fast "same group?" questions.
 
-### Going further
+### Step by step
+
+1. Find roots.
+2. Link.
+3. Compress.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Invariant: same root exactly when connected by the edges seen | Correctness |
+
+### In detail
 
 For "are these connected?" while links are being added. Example: group failures that share an error or a machine.
 
@@ -244,11 +386,28 @@ class UnionFind {
 
 With path compression plus union by size, operations are practically constant.
 
+### Say it in an interview
+
+"Each union merges two groups and nothing else."
+
 ## Testing your own algorithm
 
 **What it is.** Finding your own bug before the interviewer does: edge cases, a hand trace, and comparison with brute force on random inputs.
 
-### Going further
+### Step by step
+
+1. Edge cases by hand.
+2. Random small inputs against brute force.
+3. Properties that must hold.
+4. Large input for speed.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Small random cases find most bugs | And are easy to read |
+
+### In detail
 
 Compare a fast solution with a simple slow one on random small inputs:
 
@@ -260,6 +419,10 @@ for (let i = 0; i < 1000; i++) {
 ```
 
 Proposing this in the interview is a strong SDET signal. Small inputs matter: they find edge cases and are easy to read.
+
+### Say it in an interview
+
+"I would fuzz it against the simple version."
 
 ## Ladders
 

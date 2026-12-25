@@ -34,7 +34,22 @@ Trace the heap with `4, 9, 2, 8`. Keep 4 and 9. Discard 2 because it is smaller 
 
 <!-- sim: binary-search -->
 
-### Going further
+### Step by step
+
+1. Write `ok(x)`.
+2. Set `low` and `high`, with `high` one past the end.
+3. While `low < high`, test the middle.
+4. If yes, `high = mid`, else `low = mid + 1`.
+5. `low` is the first yes.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Handle "no yes at all" | `low` equals the end |
+| 2 | `ok` must be monotonic | Check this first |
+
+### In detail
 
 ```mermaid
 flowchart LR
@@ -68,17 +83,38 @@ If "no yes at all" is possible, set `high` one beyond the end.
 
 **Looking for the last yes?** Find the first *no* and subtract one. That is safer than a second template.
 
+### Say it in an interview
+
+"I only need to define the condition; the loop never changes."
+
 ## Rotated array
 
 **What it is.** A sorted list cut and swapped, such as `[5, 7, 9, 1, 3]`.
 
 **How it works.** At any middle, at least one half is still sorted. Check whether the target lies inside that half.
 
-### Going further
+### Step by step
+
+1. Take the middle.
+2. Find the sorted half.
+3. Is the target within it? Go there, otherwise the other.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | One half is always sorted | With distinct values |
+| 2 | Duplicates can force O(n) | Say so |
+
+### In detail
 
 `7 9 11 1 3 5`: cut it anywhere, and **at least one half is sorted**. Check whether the target lies inside the sorted half (a simple range test). If not, take the other.
 
 With duplicates, `a[low] === a[mid] === a[high]` tells you nothing. Move both ends by one; worst case O(n). It is a common follow-up.
+
+### Say it in an interview
+
+"Comparing the ends tells me which half is safe to reason about."
 
 ## Median of two sorted arrays (the famous hard one)
 
@@ -86,9 +122,27 @@ With duplicates, `a[low] === a[mid] === a[high]` tells you nothing. Move both en
 
 **How it works.** Choose a cut in each list so that the left parts hold half of all items and every left item is at most every right item. Binary search the cut.
 
-### Going further
+### Step by step
+
+1. Search the cut in the shorter array.
+2. Derive the other cut.
+3. Check both crossing conditions.
+4. Move left or right.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Use the shorter array | Cost O(log min(m,n)) |
+| 2 | Infinity stands for missing edges | Removes special cases |
+
+### In detail
 
 Idea: choose a cut in the shorter array. The cut in the other follows, because the left side must hold half of all numbers. Correct when `leftA ≤ rightB` and `leftB ≤ rightA`. If `leftA > rightB`, move the cut left. O(log(min(m, n))). Use −∞ and +∞ at the edges. Understand the picture; derive the code from it.
+
+### Say it in an interview
+
+"I am searching for a partition, not for a value."
 
 ## Sorting: what you must know
 
@@ -100,9 +154,20 @@ Idea: choose a cut in the shorter array. The cut in the other follows, because t
 | Quicksort | split around a pivot | O(n log n), worst O(n²) | O(log n) | no |
 | Counting sort | count each value | O(n + k) | O(k) | yes |
 
-**Rules.** JavaScript's `sort` compares as text unless you pass a function, and changes the array.
+### Step by step
 
-### Going further
+1. Say which order and whether ties matter.
+2. Choose by data: nearly sorted, small range, huge.
+3. State time, memory and stability.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Comparison sorting cannot beat n log n | Counting sorts avoid comparing |
+| 2 | Data larger than memory | External merge sort |
+
+### In detail
 
 | | Average | Worst | Memory | Stable |
 |---|---|---|---|---|
@@ -132,15 +197,30 @@ function mergeSort(a: number[]): number[] {
 
 **Custom order:** arrange numbers to form the largest one: compare `b + a` with `a + b` as strings. **Three colors** (0, 1, 2 in one pass): three pointers, and after swapping with the right side do *not* move forward, because the new value is unchecked.
 
+### Say it in an interview
+
+"I want stability so that equal priorities keep arrival order."
+
 ## Heaps
 
 **What it is.** A tree stored in an array where each parent is smaller than its children.
 
 **How it works.** Children of `i` are at `2i+1` and `2i+2`. Add at the end and swap up. Remove the top, move the last item there and swap down.
 
-**Rules.** JavaScript has no built-in heap, so be ready to write it.
+### Step by step
 
-### Going further
+1. Push: append, then swap up.
+2. Pop: take the top, move the last up, swap down.
+3. Choose the smaller child when going down.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Parent of i is floor((i-1)/2) | No pointers needed |
+| 2 | Building from a list is O(n) | Bottom-up |
+
+### In detail
 
 ```mermaid
 flowchart TD
@@ -177,15 +257,37 @@ Array `[1, 3, 2, 7, 5, 4]`. Parent `(i−1)>>1`, children `2i+1`, `2i+2`. A pare
 
 **Lazy deletion:** heaps cannot remove from the middle. Mark items as deleted, and skip them when they reach the top. Needed for "median of a sliding window".
 
+### Say it in an interview
+
+"The array is a complete tree, so index arithmetic gives parents and children."
+
 ## Greedy with a heap: task scheduler
 
 **What it is.** Repeatedly take the most urgent item, where "most urgent" changes as you go.
 
 **How it works.** A heap gives that item in O(log n) each time.
 
-### Going further
+### Step by step
+
+1. Count the tasks.
+2. Take the most frequent allowed one.
+3. Put it in a cooldown queue.
+4. Return it when ready.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | The most frequent task constrains the answer | Schedule it first |
+| 2 | Idle time counts | Do not skip it |
+
+### In detail
 
 *Tasks with letters; the same letter needs a pause of n.* Always run the most frequent available one. Or use the formula: with maximum count f, and m letters that have it: `max(total, (f − 1) × (n + 1) + m)`. Explain the picture: f − 1 full blocks plus a last row.
+
+### Say it in an interview
+
+"The heap picks what to run, a queue remembers what is cooling down."
 
 ## In depth: binary search on the answer, from the start
 

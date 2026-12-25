@@ -25,17 +25,46 @@ Test a mixed-version environment. Read data written by the old app from the new 
 
 **How it works.** A release with 1 change that fails has 1 suspect. With 50 changes it has 50, and they can interact.
 
-### Going further
+### Step by step
+
+1. Split the change.
+2. Merge behind a flag.
+3. Release often.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Small batches find causes faster | Fewer suspects |
+
+### In detail
 
 If each change has a 2% chance to cause trouble, a release with 50 changes is clean with 0.98⁵⁰ ≈ 36%. And when it fails, there are 50 suspects. With one change per release there is one suspect.
 
 That is why frequent releases can be *safer*, and it is the answer to "won't daily releases reduce quality?"
 
+### Say it in an interview
+
+"If one of one change broke it, there is nothing to search."
+
 ## What a gate costs
 
 **What it is.** Each blocking check adds waiting time and may block good changes by mistake (a false alarm). Compare that with what it catches.
 
-### Going further
+### Step by step
+
+1. Measure its time.
+2. Measure false alarms.
+3. List what it caught.
+4. Keep, move or remove.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | A gate with many false alarms gets bypassed | Fix it |
+
+### In detail
 
 A gate has two kinds of mistakes: it lets a bug through, or it stops a good change.
 
@@ -56,18 +85,37 @@ flowchart LR
   classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
 ```
 
+### Say it in an interview
+
+"I would show minutes added against defects stopped."
+
 ## Canary analysis that is honest
 
 **What it is.** Comparing a small group on the new version with a group on the old, at the same time.
 
-**Rules.** Too little traffic cannot show a small difference, however confident the dashboard looks.
+### Step by step
 
-### Going further
+1. Set measures and limits.
+2. Run a control beside it.
+3. Wait for enough requests.
+4. Decide automatically where possible.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Compare with a control, not with yesterday | Traffic changes |
+
+### In detail
 
 - **Compare like with like.** A new instance has a cold cache. Start a *baseline* of the same size with the old version at the same time, and compare those two.
 - **Do you have enough traffic?** Normal error rate 0.1%, canary gets 1,000 requests: you expect 1 error. Seeing 3 says little. To notice a change from 0.1% to 0.2% reliably takes about 23,000 requests per group. With little traffic, use a longer canary, or a larger share.
 - **Look at business signals too.** A broken "Buy" button gives no errors, just fewer orders.
 - **What a canary cannot find:** problems at full load, slow leaks, rare customers, damage already written to the data.
+
+### Say it in an interview
+
+"With 100 requests I cannot see a change from 0.1% to 0.2% errors."
 
 ## Database changes during a rolling update
 
@@ -75,7 +123,21 @@ flowchart LR
 
 **How it works.** **Expand** (add), move data and code, then **contract** (remove), in separate releases.
 
-### Going further
+### Step by step
+
+1. Add.
+2. Write both.
+3. Backfill.
+4. Switch reads.
+5. Remove later.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Each release works with the previous schema | Rollback stays possible |
+
+### In detail
 
 Old and new code run at the same time. Renaming `name` to `full_name`:
 
@@ -89,13 +151,29 @@ Old and new code run at the same time. Renaming `name` to `full_name`:
 
 **Test in CI:** apply the new migration, then run the *previous* version's tests against it. A simple check that catches most of these outages.
 
+### Say it in an interview
+
+"A rename is several releases, not one."
+
 ## What a container really is
 
 **What it is.** An ordinary Linux process with a limited view and limited resources.
 
 **How it works.** **Namespaces** limit what it sees (processes, network, files). **cgroups** limit what it uses (CPU, memory).
 
-### Going further
+### Step by step
+
+1. The runtime creates namespaces.
+2. Sets cgroup limits.
+3. Starts your process.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | It shares the host kernel | Not a VM boundary |
+
+### In detail
 
 ```mermaid
 flowchart LR
@@ -112,17 +190,37 @@ Consequences:
 - `--privileged`, or mounting the Docker socket, practically gives away the host. "Docker in Docker" in CI has exactly this risk.
 - The first process (**PID 1**) must react to SIGTERM and collect finished children. A shell as PID 1 often does neither. Use the exec form, or an init such as `tini`.
 
+### Say it in an interview
+
+"It is a process with a restricted view."
+
 ## CPU throttling: the silent cause of flakes
 
 **What it is.** A CPU limit gives a process a time budget per short period.
 
 **How it works.** When the budget is used up, it is paused until the next period. Tests see random slowness although the machine looks idle.
 
-### Going further
+### Step by step
+
+1. Read throttling counters.
+2. Compare with slow tests.
+3. Raise the limit or lower workers.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Average CPU can look low | Bursts are cut |
+
+### In detail
 
 A limit of 1 CPU means 100 ms of CPU time in each 100 ms period, for all threads *together*. A browser with 8 busy threads uses this in 12.5 ms and then stands still for 87.5 ms.
 
 The average looks fine and the test times out. Check `nr_throttled` in the cgroup's `cpu.stat`, or the container throttling metric. Then raise or remove the CPU limit, or run fewer browsers. Memory limits must stay.
+
+### Say it in an interview
+
+"I check throttled time before blaming the test."
 
 ## The life and death of a pod
 
@@ -130,7 +228,21 @@ The average looks fine and the test times out. Check `nr_throttled` in the cgrou
 
 **How it works.** On shutdown, a pod gets SIGTERM and a grace period. It should stop taking new work and finish what it has.
 
-### Going further
+### Step by step
+
+1. Start.
+2. Pass readiness.
+3. Serve.
+4. Receive SIGTERM.
+5. Drain and exit.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Handle SIGTERM | Or requests are cut |
+
+### In detail
 
 | Signal | Decision |
 |---|---|
@@ -164,11 +276,28 @@ Removing endpoints and SIGTERM happen in parallel. If the app stops at once, som
 
 **Test:** send constant traffic during a rollout and require zero errors. Few teams have this test. Suggest it.
 
+### Say it in an interview
+
+"I test a rollout under load and count failed requests."
+
 ## Debugging, worked
 
 **What it is.** A method: look at state, then events, then logs, then get inside.
 
-### Going further
+### Step by step
+
+1. Describe.
+2. Events.
+3. Logs, including the previous container.
+4. Exec or debug container.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Read before restarting | Restart destroys evidence |
+
+### In detail
 
 | Observable symptom | Evidence to collect first |
 |---|---|
@@ -187,13 +316,28 @@ Start diagnosis from the lifecycle step where things first diverge. A **previous
 5. The database has been slow since yesterday: a new report runs each few minutes.
 6. **Relieve:** pause the report. **Fix:** liveness checks only the process itself. **Prevent:** a policy check in CI that flags dependency calls in liveness probes, and an alert on restarts.
 
+### Say it in an interview
+
+"The previous container's log usually explains a crash loop."
+
 ## Supply chain
 
 **What it is.** Everything your build takes from others: packages, images, actions.
 
-**Rules.** Pin versions, scan them, and know what you shipped.
+### Step by step
 
-### Going further
+1. Inventory dependencies.
+2. Pin.
+3. Scan.
+4. Sign and verify artifacts.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | New versions can be hostile | Update deliberately |
+
+### In detail
 
 ```mermaid
 flowchart LR
@@ -209,6 +353,10 @@ flowchart LR
 ```
 
 A test pipeline is an attractive target: it runs new code, has credentials and is watched less than production. A tag such as `@v4` can be moved to other code; a full commit hash cannot.
+
+### Say it in an interview
+
+"I want to know exactly what went into a build."
 
 ## Ladders
 

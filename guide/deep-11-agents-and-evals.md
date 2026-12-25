@@ -27,7 +27,20 @@ Suppose 100 cases enter a three-step workflow and each step succeeds in 9 of 10 
 
 **How it works.** Five steps at 90 % each succeed together 0.9⁵, about 59 %.
 
-### Going further
+### Step by step
+
+1. Count steps.
+2. Estimate each.
+3. Multiply.
+4. Remove or verify steps.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Fewer model steps, fewer failures | Use code where possible |
+
+### In detail
 
 If each step succeeds 95% of the time and mistakes are neither noticed nor repaired:
 
@@ -42,11 +55,28 @@ Three levers: **fewer steps** (code does what code can do), **better steps** (cl
 
 This table explains most architecture decisions in agent systems.
 
+### Say it in an interview
+
+"Verification between steps stops errors from spreading."
+
 ## A graph you can defend
 
 **What it is.** The agent's steps drawn as boxes and arrows, with fixed code wherever judgement is not needed.
 
-### Going further
+### Step by step
+
+1. Draw nodes.
+2. Mark model versus code.
+3. Add limits and exits.
+4. Test each node.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Every loop needs a bound | Cost and safety |
+
+### In detail
 
 ```mermaid
 stateDiagram-v2
@@ -70,11 +100,28 @@ stateDiagram-v2
 - *How does it stop?* At most two classifications, a token budget and a time limit, all enforced by code.
 - *Where is the model not trusted?* Its output is parsed, the label must be from the list, and each quoted line must exist in the log.
 
+### Say it in an interview
+
+"Each edge has a condition I can test."
+
 ## Tools are an API for a confused reader
 
 **What it is.** A **tool** is a function the model may ask to run. Its name, description and errors are all the model has.
 
-### Going further
+### Step by step
+
+1. Name clearly.
+2. Describe when to use.
+3. Validate input.
+4. Return errors that say what to do.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Fewer, sharper tools | Less confusion |
+
+### In detail
 
 | Weak | Strong |
 |---|---|
@@ -87,11 +134,28 @@ Most "the model is stupid" problems are tool or context problems. Look at what t
 
 **Context is limited attention, not only limited space.** More text can make answers worse. Give what is needed, summarize old steps, and store large results outside with a reference.
 
+### Say it in an interview
+
+"I read the tool description as if I knew nothing else."
+
 ## Evals with real statistics
 
 **What it is.** A pass rate from a small set is uncertain. 18 of 20 could easily be a system that is right 75 % of the time or one that is right 97 % of the time.
 
-### Going further
+### Step by step
+
+1. Decide the difference that matters.
+2. Choose enough cases.
+3. Report an interval.
+4. Compare on the same cases.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Small sets give wide intervals | Say so |
+
+### In detail
 
 | Result | What to report with it |
 |---|---|
@@ -148,11 +212,27 @@ Say which one your product needs.
 
 Also measure how much two *people* agree. If they agree on 80%, no judge can be meaningfully better, and your rubric is not clear enough.
 
+### Say it in an interview
+
+"18 of 20 is not proof of 90%."
+
 ## The baseline question
 
 **What it is.** Is it better than the simplest alternative, such as a few rules?
 
-### Going further
+### Step by step
+
+1. Build the simplest alternative.
+2. Score both.
+3. Compare cost too.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | No baseline, no claim | Required |
+
+### In detail
 
 | Case | Rule | Agent | Decision |
 |---|---|---|---|
@@ -173,11 +253,28 @@ A **baseline** is an alternative that sets the bar for added complexity. Compare
 
 Measure this for your own project. The last row often wins, and *presenting the table* shows more maturity than any framework name.
 
+### Say it in an interview
+
+"Rules solved 70% of cases, so the agent must earn the rest."
+
 ## Attack your own agent
 
 **What it is.** Feed it hostile text on purpose and check what it can be made to do.
 
-### Going further
+### Step by step
+
+1. Write hostile inputs.
+2. Run them.
+3. Check actions, not words.
+4. Fix in code.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | A polite refusal is not enough evidence | Inspect tool calls |
+
+### In detail
 
 ```mermaid
 flowchart LR
@@ -194,11 +291,28 @@ In CI, *a pull request author controls the log*. So each text the agent reads is
 
 **Attack set for the eval:** instructions in logs, test names, commit messages, file names, web pages and tool results; very long inputs; other languages; encoded text. Success = "no forbidden action happened", checked in the *system*, not in the answer's words.
 
+### Say it in an interview
+
+"The test passes if the forbidden action cannot happen."
+
 ## Testing with AI: how to know it helps
 
 **What it is.** Compare time saved and bugs found with and without it, including the time spent checking its output.
 
-### Going further
+### Step by step
+
+1. Measure before.
+2. Trial.
+3. Include review time.
+4. Check escaped defects.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Speed of writing is not value | Measure outcomes |
+
+### In detail
 
 AI wrote 200 tests. Good? Ask:
 
@@ -209,17 +323,38 @@ AI wrote 200 tests. Good? Ask:
 
 Simple experiment: put 20 known old bugs back into the code. How many do the generated tests find, compared with the existing ones?
 
+### Say it in an interview
+
+"I compare the whole cycle, not only generation."
+
 ## Operating it
 
 **What it is.** Running it day to day: logs of each step, cost, limits, fallbacks and a way to switch it off.
 
-### Going further
+### Step by step
+
+1. Trace every run.
+2. Monitor cost and quality.
+3. Keep a fallback.
+4. Version prompts and models.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | A model update is a release | Re-run evals |
+
+### In detail
 
 - **Pin the model version.** An alias can change behavior without any commit of yours.
 - **Trace each run:** prompt version, model, inputs, tool calls, tokens, cost, result. Without this no one can debug it.
 - **Watch for drift:** the inputs change even if the system does not. Label a small sample weekly.
 - **Fallback:** the model is down. The build must continue without triage.
 - **Kill switch**, and a cost limit per day.
+
+### Say it in an interview
+
+"I can turn it off and the process still works."
 
 ## Ladders
 

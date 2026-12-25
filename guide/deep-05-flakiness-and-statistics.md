@@ -28,7 +28,19 @@ Now imagine the browser never starts on one runner. Many tests can fail together
 
 **How it works.** With 1,000 such tests, all pass together with probability 0.999¹⁰⁰⁰, about 37 %. So most builds are red for no reason.
 
-### Going further
+### Step by step
+
+1. Estimate per-test pass rate.
+2. Raise it to the number of tests.
+3. Decide the rate you need.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Independence is an assumption | Shared causes cluster failures |
+
+### In detail
 
 P(clean run) = (1 − p)ⁿ for n independent tests with false failure rate p.
 
@@ -40,13 +52,29 @@ P(clean run) = (1 − p)ⁿ for n independent tests with false failure rate p.
 
 **Backwards:** you want 99% clean runs with 1,000 tests. Then p ≈ 0.01 / 1000 = 0.001%, one false failure in 100,000 executions. This shows why fixing tests one by one is not enough, and why *fewer* blocking tests help so much.
 
+### Say it in an interview
+
+"For 95% green builds with 1,000 tests each needs about 99.995%."
+
 ## How sure are you that it is fixed?
 
 **What it is.** A passing run does not prove a flake is gone.
 
 **How it works.** If it failed 2 % of the time, 50 passes in a row still happen by luck about 36 % of the time (0.98⁵⁰). About 150 passes bring that to 5 %.
 
-### Going further
+### Step by step
+
+1. Measure the old rate.
+2. Compute how many passes make luck unlikely.
+3. Run them under the same conditions.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | About 3 divided by the rate gives 95% confidence | 2% needs about 150 |
+
+### In detail
 
 A test failed 2% of the time. After your fix, 100 repeats pass. Proven?
 
@@ -63,13 +91,29 @@ To choose a run count, pick the old failure rate you want to rule out and a thre
 
 To get evidence faster, find a repeatable condition that makes the same failure more frequent. If slowing the CPU raises the old rate to 40%, six independent clean runs under the same stress have probability 0.6⁶ ≈ 4.7% if the old rate still holds. This is evidence for that condition. Follow it with a check under normal conditions.
 
+### Say it in an interview
+
+"Fifty green runs do not prove a 2% flake is gone."
+
 ## What retries hide
 
 **What it is.** A **retry** runs a failed test again.
 
 **How it works.** A 10 % failure with two retries shows red only 0.1 % of the time, while the problem remains. Record first-attempt results.
 
-### Going further
+### Step by step
+
+1. Record first-attempt outcome.
+2. Report flaky separately.
+3. Set a budget.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | A pass on retry is information | Keep it |
+
+### In detail
 
 | First result | Retry result | What you should retain |
 |---|---|---|
@@ -86,11 +130,27 @@ Let a real product bug appear in 5% of the runs.
 
 So retries hide *rare real bugs* as efficiently as noise. This is the argument for recording each pass-on-retry as a separate signal.
 
+### Say it in an interview
+
+"Retries can keep delivery moving, as long as the first result is tracked and someone owns it."
+
 ## Detecting flakiness in data
 
 **What it is.** Finding tests whose result changes while the code does not.
 
-### Going further
+### Step by step
+
+1. Collect results with commit and environment.
+2. Find mixed outcomes on one commit.
+3. Rank by cost.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Rare flakes need many runs | Look over weeks |
+
+### In detail
 
 | Evidence | Strength | Trap |
 |---|---|---|
@@ -116,19 +176,53 @@ flowchart LR
   classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
 ```
 
+### Say it in an interview
+
+"I rank by blocked builds, not only by rate."
+
 ## Grouping failures
 
 **What it is.** Putting failures with the same cause together, by removing changing parts (ids, times) from the message and stack.
 
-### Going further
+### Step by step
+
+1. Normalise the message.
+2. Keep the top stack frames.
+3. Hash and group.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Too coarse hides causes, too fine splits them | Tune with samples |
+
+### In detail
 
 500 red tests are often 3 causes. Normalize the message (replace ids, numbers, times and addresses), add the top frames of the stack, and hash it: a **fingerprint**. Show groups, not tests. It is a simple rule that beats an AI model on cost, so use it first.
+
+### Say it in an interview
+
+"One environment outage should appear as one group, not 200 tickets."
 
 ## A worked investigation
 
 **What it is.** The method on one example: observe, form a hypothesis, make it fail on purpose, fix, prove.
 
-### Going further
+### Step by step
+
+1. Observe.
+2. Hypothesise.
+3. Force.
+4. Fix.
+5. Verify.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Change one thing at a time | Know what fixed it |
+
+### In detail
 
 **Symptom.** "Edit profile" fails in 3% of CI runs: expected "Ana B", received "Ana". Never locally.
 
@@ -142,13 +236,31 @@ flowchart LR
 
 Tell a story like this in interviews. It shows method, statistics, user focus and scale.
 
+### Say it in an interview
+
+"If I cannot make it fail on purpose, I do not yet understand it."
+
 ## Sharding theory
 
 **What it is.** Splitting tests over machines. The run ends when the slowest shard ends.
 
 **How it works.** Balance by measured duration: give the longest remaining test to the least loaded shard.
 
-### Going further
+### Step by step
+
+1. Gather durations.
+2. Sort longest first.
+3. Give each to the lightest shard.
+4. Refresh data regularly.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | The longest file is the floor | Split it |
+| 2 | Setup cost per shard limits the gain | Measure it |
+
+### In detail
 
 | Batch of four tests | Worker 1 | Worker 2 | Finish time |
 |---|---|---|---|
@@ -171,6 +283,10 @@ Work 60 min, setup 3 min:
 | 30 | 5 | 150 |
 
 From 10 to 30 you save 4 minutes and pay 67% more. Is it worth it? Developer time says perhaps yes at 200 runs a day *if* people really wait. Then show that shortening the setup to 1 minute at 10 shards gives 7 minutes for 70: better than most sharding.
+
+### Say it in an interview
+
+"More shards stop helping when setup and the longest test dominate."
 
 ## Ladders
 
