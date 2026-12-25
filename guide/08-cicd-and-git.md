@@ -102,6 +102,11 @@ One change on its way: push → build → tests → artifact `shop:4f2a` → dep
 
 **Why jobs do not share files:** each starts on a clean machine. To pass a build on, upload it as an artifact. "It works in the build job, but the test job can't find `dist/`" is a typical beginner question.
 
+### Common mistakes
+
+- Using delivery and deployment as the same word.
+- Calling a nightly build continuous integration.
+
 ### Say it in an interview
 
 "CI is about merging and verifying often; delivery keeps the result releasable; continuous deployment releases it automatically."
@@ -164,6 +169,11 @@ Principles:
 4. **Reproducible:** lock files, pinned versions, containers.
 5. **Pipeline as code**, reviewed like code.
 6. **Every gate needs an owner and a reason.** A check nobody acts on should not block.
+
+### Common mistakes
+
+- Slow checks first.
+- Rebuilding the artifact for each environment.
 
 ### Say it in an interview
 
@@ -241,6 +251,11 @@ Explain each choice: `fail-fast: false` shows all failures. `concurrency` cancel
 
 Other systems use the same ideas: GitLab has stages, `needs` and `rules`; Jenkins has a `Jenkinsfile`, agents and shared libraries, and more maintenance.
 
+### Common mistakes
+
+- No `if: always()` on the report upload.
+- Secrets printed or given to jobs that do not need them.
+
 ### Say it in an interview
 
 "I keep workflows small, use a matrix for shards, cache dependencies and always keep traces from failures."
@@ -284,6 +299,11 @@ Other systems use the same ideas: GitLab has stages, `needs` and `rules`; Jenkin
 ### In detail
 
 Key the cache by what defines the content: OS plus the lock file hash. Cache downloads and build outputs. A wrong key gives stale results, which is worse than slow. Artifacts are different: they are *outputs you keep*; a cache is only a speed-up.
+
+### Common mistakes
+
+- A key that never changes, so stale files stay.
+- Depending on the cache being there.
 
 ### Say it in an interview
 
@@ -333,6 +353,11 @@ The risk is a dependency the map does not know, such as a setting read at run ti
 Use the dependency graph (Nx, Turborepo, Bazel) to run what a change can affect. Risk: hidden dependencies such as configuration. Safety net: run everything on main and record what selection missed.
 
 **Merge queue:** two pull requests can each be green and break together. A queue tests each change on top of those ahead of it before merging.
+
+### Common mistakes
+
+- Selecting tests with no full run anywhere.
+- A dependency map nobody verifies.
 
 ### Say it in an interview
 
@@ -393,6 +418,11 @@ Rolling back code is easy; rolling back data is not. Make database changes compa
 
 Test flags in the states that will exist in production: on, off and the default when the flag service fails. Do not try all combinations. Give each flag an owner and an end date.
 
+### Common mistakes
+
+- A rollback that was never tried.
+- A canary with no measure that decides.
+
 ### Say it in an interview
 
 "I choose by blast radius and how fast we can detect a problem and go back."
@@ -424,6 +454,11 @@ A team deploys once a month and one release in three breaks. Looking closer, a c
 ### In detail
 
 Deployment frequency, lead time for changes, change failure rate, time to restore service. Two for speed, two for stability. Good teams improve both. Use them for a system, never to compare people.
+
+### Common mistakes
+
+- Ranking people by them.
+- Improving speed while ignoring failures.
 
 ### Say it in an interview
 
@@ -472,6 +507,11 @@ With this, a malicious test script cannot push code, and there is no stored clou
 - Least-privilege tokens, protected branches, required reviews.
 - Scan for secrets, vulnerable dependencies and image problems. Create an SBOM (list of components) and sign artifacts.
 - If a secret leaks: **rotate first**, then clean history, then check for use.
+
+### Common mistakes
+
+- Running code from forks with secrets.
+- Actions pinned to a moving tag.
 
 ### Say it in an interview
 

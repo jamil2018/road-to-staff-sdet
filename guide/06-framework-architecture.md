@@ -97,6 +97,11 @@ No setup file of their own, no copied login code. Signing in, data and reporting
 
 Its users are engineers. They want to write a correct test quickly, trust the result, and understand failures without asking you. Judge every feature by that.
 
+### Common mistakes
+
+- Building for yourself and announcing it.
+- No documentation, versioning or owner.
+
 ### Say it in an interview
 
 "I treat the framework as an internal product: it has users, versions, docs and an owner, and I judge it by adoption and by how fast teams get trustworthy feedback."
@@ -172,6 +177,11 @@ The behavior: *a customer applies a coupon*.
 
 **One repository or many?** Tests beside the product: one pull request changes both, and the test version always fits the product version. A separate test repository looks tidy, but the product merges first, the tests break afterwards, and somebody else has to repair them. Separate makes sense for journeys across many products that nobody owns alone.
 
+### Common mistakes
+
+- Test files calling raw selectors and raw HTTP everywhere.
+- So many layers that a failure cannot be followed.
+
 ### Say it in an interview
 
 "Tests say what, actions say how in business terms, clients and pages talk to the system. A change in the UI then touches one layer."
@@ -221,6 +231,11 @@ A common answer: use it directly, and wrap *business actions* (`signIn`, `placeO
 | Tags | Owner, priority, area | Few, documented, checked by lint |
 
 **Fail fast on configuration.** A missing variable should stop the run with a clear message, not fail test 300.
+
+### Common mistakes
+
+- Presenting a choice with no cost.
+- Wrapping a library with no reason.
 
 ### Say it in an interview
 
@@ -388,6 +403,11 @@ flowchart LR
 4. Repeat 100 times. Fix. Repeat 100 times again.
    With a true failure rate of 5%, 100 clean runs happen by luck only 0.6% of the time, which is good evidence.
 
+### Common mistakes
+
+- Adding retries or sleeps and closing the ticket.
+- Quarantine with no owner or end date.
+
 ### Say it in an interview
 
 "I treat flakiness as a defect with a root cause. I measure the rate, reproduce it, fix the hidden difference and verify statistically. Quarantine is only a short, owned exception."
@@ -455,6 +475,11 @@ Measure first. Then, in usual order of value:
 
 Example: 60 minutes = 5 setup + 55 tests. With 10 shards: 5 + 5.5 = 10.5 minutes, about 105 machine-minutes. Faster, but 75% more compute. State both numbers.
 
+### Common mistakes
+
+- Adding machines before profiling.
+- Parallel runs over shared data.
+
 ### Say it in an interview
 
 "I profile first. Usually setup and fixed waits dominate, so I fix those before buying more machines."
@@ -501,6 +526,11 @@ The second one tells the reader to look at payments, without running anything.
 
 A good failure answers: what behavior broke, what was expected, what happened, where the evidence is, who owns it. Test names state behavior: `rejects a coupon that was already used`, not `test coupon 2`.
 
+### Common mistakes
+
+- "Expected true to be false".
+- Printing secrets or whole responses into logs.
+
 ### Say it in an interview
 
 "My goal is that someone can tell from the report whether it is the product, the test or the environment."
@@ -543,6 +573,11 @@ A good failure answers: what behavior broke, what was expected, what happened, w
 - Version the shared packages, write migration notes, provide codemods, avoid surprise breakage.
 - Measure use: active teams, time to first test, support questions.
 - Set support hours and a contribution path so you are not the bottleneck.
+
+### Common mistakes
+
+- Forcing a migration.
+- Measuring how many teams installed it instead of whether their problem went away.
 
 ### Say it in an interview
 

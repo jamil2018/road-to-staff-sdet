@@ -270,6 +270,15 @@ const x = 1;
 | 2 | `let` and `const` cannot be used before their line | You get a ReferenceError |
 | 3 | A closure sees later changes | It holds the variable, not a snapshot |
 
+### Common mistakes
+
+- `var` in a loop with callbacks, so they all see the last value.
+- Keeping a large object alive through a closure that no longer needs it.
+
+### In testing work
+
+A variable shared by tests in one file is this problem: each test sees what the last one left.
+
 ### Say it in an interview
 
 "A closure is a function together with the variables around it. I use it for fixtures and private state, and watch for it keeping large objects alive."
@@ -344,6 +353,15 @@ flowchart LR
 | 1 | `this` is chosen at call time | Passing a method alone loses it |
 | 2 | Arrows take `this` from around them | Good for callbacks, wrong for prototype methods |
 | 3 | Methods on the prototype are shared | Instance fields are per object |
+
+### Common mistakes
+
+- Passing `obj.method` as a callback and losing `this`.
+- Using an arrow function as a method that needs its object.
+
+### In testing work
+
+Page object methods passed to a helper fail with "cannot read properties of undefined" for this reason.
 
 ### Say it in an interview
 
@@ -625,6 +643,12 @@ With one server, check and change without an `await` between them (reserve first
 | 2 | Bound the concurrency | Thousands of parallel calls overload a system |
 | 3 | Give every wait a deadline | Hanging tests hide the cause |
 
+### Common mistakes
+
+- A missing `await`, so the test passes before the check runs.
+- `forEach` with an async callback.
+- Awaiting independent calls one after another.
+
 ### Say it in an interview
 
 "A promise is a one-time result. I await everything, run independent work together with a limit, and use abort signals to stop work, not only waiting."
@@ -841,6 +865,11 @@ envs.dev;   // still known to have exactly dev and prod
 | 1 | Types do not exist at run time | Validate external data |
 | 2 | `any` switches checking off | Prefer `unknown` and narrow |
 | 3 | Model states with unions | Impossible combinations cannot be written |
+
+### Common mistakes
+
+- `any` or `as` to silence an error instead of fixing the type.
+- Believing a type checks what arrives from the network.
 
 ### Say it in an interview
 

@@ -106,6 +106,11 @@ The pattern: the more managed the service, the less you patch. But **data and pe
 
 **The names, translated:** EC2 = a computer. S3 = a huge folder reached over HTTP. RDS = a database that someone else backs up. SQS = a to-do list. Lambda = a function without a server to manage. IAM = the doorman. VPC = your own fenced area. CloudWatch = graphs and logs.
 
+### Common mistakes
+
+- Working in the root user.
+- One account for everything.
+
 ### Say it in an interview
 
 "I think in accounts for isolation, regions for location and zones for failure."
@@ -259,6 +264,11 @@ flowchart TD
 
 Typical layout: load balancer in public subnets, application and database in private subnets.
 
+### Common mistakes
+
+- Databases in public subnets.
+- Opening a port to the world to debug and leaving it.
+
 ### Say it in an interview
 
 "For "cannot connect" I check name, route, security group, ACL and whether anything listens."
@@ -330,6 +340,11 @@ flowchart TD
 
 **Lambda testing:** keep the handler thin and test logic as normal code, test integrations in a real account, cover duplicate events, timeouts, cold starts and concurrency limits.
 
+### Common mistakes
+
+- Choosing a service by habit.
+- Ignoring start-up time.
+
 ### Say it in an interview
 
 "For browser shards I would use containers on Fargate or EC2 Spot, scaled by queue depth, with retryable jobs."
@@ -375,6 +390,11 @@ A test run produces three things, and each has a natural home: the trace files g
 | ElastiCache | Managed Redis-compatible or Memcached | Cache, locks, counters |
 
 Presigned S3 URLs give temporary access to one object: a clean way to share a private trace.
+
+### Common mistakes
+
+- A public bucket.
+- No expiry on test artifacts.
 
 ### Say it in an interview
 
@@ -432,6 +452,11 @@ sequenceDiagram
 
 **SQS details that come up:** standard queues deliver at least once, in approximate order. FIFO queues keep order inside a group and remove duplicates within a time window. After a consumer receives a message, it is hidden for the **visibility timeout**. If the consumer does not delete it in time, it appears again. After too many tries it goes to a **dead-letter queue**. Set the timeout longer than the job, or extend it while working.
 
+### Common mistakes
+
+- Assuming a message arrives once.
+- No dead-letter queue or alarm.
+
 ### Say it in an interview
 
 "SQS for work to be done once by someone, SNS to tell many, EventBridge to route events by rules."
@@ -465,6 +490,11 @@ sequenceDiagram
 
 - **CloudWatch:** metrics, logs, alarms. **X-Ray:** traces. **CloudTrail:** who called which AWS API.
 - "Who deleted the bucket?" → CloudTrail. "Why is it slow?" → metrics and traces.
+
+### Common mistakes
+
+- Logs with no request id.
+- Alarms nobody acts on.
 
 ### Say it in an interview
 
@@ -513,6 +543,11 @@ const reports = new s3.Bucket(this, 'Reports', {
   lifecycleRules: [{ expiration: Duration.days(30) }],
 });
 ```
+
+### Common mistakes
+
+- Manual changes beside the code.
+- Reviewing the code and not the change set.
 
 ### Say it in an interview
 
@@ -588,6 +623,11 @@ Why: the queue absorbs bursts, workers scale on queue depth, a lost Spot worker 
 
 Alternatives to mention: hosted runners (less work, less control), EKS (if the company already runs it).
 
+### Common mistakes
+
+- Workers keeping state on their own disk.
+- No plan for a job that runs twice.
+
 ### Say it in an interview
 
 "A queue between the request and the workers absorbs bursts and survives lost workers; I would cover duplicates with an idempotent result write."
@@ -620,6 +660,11 @@ Forty runners at an illustrative $0.20 an hour, left on all month, cost `40 × 0
 ### In detail
 
 Tag by team and environment, set budgets and alerts, stop idle environments at night, expire old artifacts, use Spot, watch NAT and cross-AZ traffic. Report **cost per pull request**; it is a number leaders understand.
+
+### Common mistakes
+
+- Idle runners overnight.
+- No tags, so nobody knows who spends.
 
 ### Say it in an interview
 
@@ -654,6 +699,11 @@ Backups every hour and a restore that takes two hours means: up to 1 hour of dat
 - **RTO:** how long recovery may take. **RPO:** how much data, measured in time, you may lose.
 - Recovery options from cheap to fast: backup and restore, pilot light, warm standby, active-active.
 - The **Well-Architected** pillars: operational excellence, security, reliability, performance efficiency, cost optimization, sustainability.
+
+### Common mistakes
+
+- Backups that were never restored.
+- Confusing data loss allowed (RPO) with downtime allowed (RTO).
 
 ### Say it in an interview
 
@@ -697,6 +747,11 @@ You can then say: "I've built keyless CI access to AWS with a least-privilege ro
 > "My AWS experience is hands-on but limited: I've set up S3, IAM roles with OIDC, and [what you did]. I understand how VPCs, ECS and SQS fit together and have designed with them, but haven't run them at large scale. In my last role I learned [X] in [time] when we needed it."
 
 Precise honesty scores well. Bluffing fails at the second "why?".
+
+### Common mistakes
+
+- Claiming production experience you do not have.
+- Saying "I don't know" and stopping there.
 
 ### Say it in an interview
 

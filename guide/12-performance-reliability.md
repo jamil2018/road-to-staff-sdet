@@ -103,6 +103,11 @@ Real systems differ, but the shape is right: from 50% to 80% almost nothing seem
 
 **Little's law as a tool.** A pool has 20 database connections, and a query takes 50 ms. Maximum throughput: 20 ÷ 0.05 = 400 queries per second. If the queries slow down to 100 ms, the limit falls to 200. At 300 arriving per second, a queue now grows without end. That is how a *slightly* slower database takes down a healthy service.
 
+### Common mistakes
+
+- Reporting averages.
+- Confusing latency with throughput.
+
 ### Say it in an interview
 
 "p95 under 300 ms at 500 requests per second with under 0.1% errors is a testable statement."
@@ -159,6 +164,11 @@ The gradual line is a **load** test. The sudden peak is a **spike** test. A **so
 | Soak | Does it degrade over hours (leaks)? |
 | Capacity | How much can we serve per unit of cost? |
 
+### Common mistakes
+
+- One "load test" expected to answer everything.
+- A soak test too short to show a leak.
+
 ### Say it in an interview
 
 "I start from the question: expected peak, breaking point, sudden jump or slow degradation."
@@ -212,6 +222,11 @@ export default function () {
   check(res, { 'status is 200': (r) => r.status === 200 });
 }
 ```
+
+### Common mistakes
+
+- Using fixed users to model public traffic.
+- Ignoring dropped iterations.
 
 ### Say it in an interview
 
@@ -267,6 +282,11 @@ export default function () {
 **In CI:** small benchmarks with thresholds. Shared runners are noisy, so compare with a baseline on the same machine and use several runs.
 
 **Web vitals:** LCP (loading), INP (response to input), CLS (layout shift). "Good" is commonly LCP ≤ 2.5 s, INP ≤ 200 ms, CLS ≤ 0.1, at the 75th percentile of real users. Lab tools find regressions; field data shows the truth.
+
+### Common mistakes
+
+- No pass criteria before the run.
+- Tiny data and a warm cache.
 
 ### Say it in an interview
 
@@ -331,6 +351,11 @@ Monitoring tells you *that* something is wrong. Observability lets you ask *why*
 
 For tests: send a trace id with each test request, and link it in the failure report. Triage time drops sharply.
 
+### Common mistakes
+
+- Collecting everything and asking nothing.
+- High-cardinality values such as user ids as metric labels.
+
 ### Say it in an interview
 
 "Metrics tell me that something is wrong, traces where, logs why."
@@ -390,6 +415,11 @@ Budget left: ship faster. Budget spent: reliability work goes first. It turns an
 
 You can treat your CI the same way: SLO "95% of pull request runs finish in 10 minutes" and "99% have no infrastructure failure".
 
+### Common mistakes
+
+- A 100% target.
+- A budget with no agreed action when it is spent.
+
 ### Say it in an interview
 
 "The budget turns reliability into a shared decision: while it lasts we ship, when it is spent we stabilise."
@@ -422,6 +452,11 @@ A synthetic check signs in with a marked test account every five minutes, adds a
 ### In detail
 
 Canary releases, synthetic checks of critical journeys, shadow traffic, feature flags, real user monitoring. Rules: marked test accounts, no side effects on real users, excluded from business metrics, a quick stop switch.
+
+### Common mistakes
+
+- No way to tell test traffic from real.
+- No kill switch.
 
 ### Say it in an interview
 
@@ -479,6 +514,11 @@ flowchart LR
 
 Start in staging. Without monitoring and a stop switch, you are not ready. Good first experiments: a slow dependency (often worse than a dead one), a killed instance, an expired certificate.
 
+### Common mistakes
+
+- No hypothesis.
+- No stop condition.
+
 ### Say it in an interview
 
 "I test that recovery works before a real failure tests it for us."
@@ -527,6 +567,11 @@ flowchart LR
 5. **Blameless review:** timeline, impact, contributing factors, what helped, actions with owners and dates.
 
 Ask "what made this seem reasonable at the time?" rather than "who did it?" An SDET's strongest question is: "which check could have caught this, at the cheapest layer?" Sometimes the honest answer is faster detection or rollback instead of another test.
+
+### Common mistakes
+
+- Hunting the cause before reducing harm.
+- A review that blames a person.
 
 ### Say it in an interview
 

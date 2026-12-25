@@ -245,6 +245,11 @@ fc.assert(fc.property(fc.array(fc.integer()), (xs) => {
 
 The tool tries hundreds of inputs. When one fails, it **shrinks** it: a failing list of 80 numbers becomes `[1, 0]`. Note the gap in this property: a function that returns `[0, 0, 0]` for any three numbers passes. You also need "contains the same items". Typical shapes to look for: round trip, unchanged total, same result when repeated, and equal to a simple slow version.
 
+### Common mistakes
+
+- Testing many values from one group and none at its edges.
+- A decision table with impossible combinations left in and real ones left out.
+
 ### Say it in an interview
 
 "I start with equivalence classes so I do not repeat myself, add boundaries because that is where off-by-one mistakes are, use a decision table when rules combine and a state model when history matters. Then I spend remaining time exploring the risky parts."
@@ -323,6 +328,11 @@ Follow-up you will get: **"Which do you prefer?"** Fakes and stubs, because they
 
 Over-mocking gives tests that pass while production fails. Mock at boundaries you do not own, and use contract tests to keep mocks honest.
 
+### Common mistakes
+
+- Checking business rules only through the UI.
+- Mocking the very thing whose behaviour is in doubt.
+
 ### Say it in an interview
 
 "I put each check at the cheapest layer that can catch the bug with confidence. Logic goes into unit tests, anything about the database or queue into integration tests, agreements between services into contract tests, and a few journeys stay end to end."
@@ -386,6 +396,11 @@ Risk = likelihood × impact.
 
 Spend effort from the top. Say what you will *not* test and why. That is a staff signal.
 
+### Common mistakes
+
+- Ranking by what is easy to test.
+- Never revisiting the ranking after incidents.
+
 ### Say it in an interview
 
 "I rank harms by likelihood and impact, spend effort from the top, and say clearly what I am not testing and how we would notice if it broke."
@@ -448,6 +463,11 @@ Coverage went up and nothing is safer. A better report: escaped defects per mont
 
 Goodhart's law: when a measure becomes a target, it stops being a good measure. Pair metrics so that one checks the other, such as speed with change failure rate.
 
+### Common mistakes
+
+- Making a number a target, so people work on the number.
+- Reporting a figure with no decision attached.
+
 ### Say it in an interview
 
 "I pick a few metrics tied to decisions, such as escaped defects, change failure rate, time to feedback and flake rate, and I pair speed with safety so that neither is gamed."
@@ -496,6 +516,11 @@ Automate when a check is repeated, stable, objective and valuable. Keep people f
 
 Return estimate: `(manual minutes × runs) − (build + maintenance + triage)`. Say plainly when automation is not worth it.
 
+### Common mistakes
+
+- Automating a feature that is still changing daily.
+- Ignoring upkeep.
+
 ### Say it in an interview
 
 "I automate what is repeated, objective and valuable, and keep human time for new, unclear and experiential things. I also count maintenance, not only writing time."
@@ -542,6 +567,11 @@ Use **CRAFT**:
 5. **Trade-offs and tracking:** what you skip, what gates release, what you monitor after release, how you roll back.
 
 A senior answer lists many test cases. A staff answer ranks risk, fits checks to layers, covers release and production, and names who owns what.
+
+### Common mistakes
+
+- Listing cases before asking what matters.
+- Forgetting failures, permissions and recovery.
 
 ### Say it in an interview
 
@@ -606,6 +636,11 @@ Then they usually push:
 Title with effect and condition, environment, minimal steps, expected, actual, evidence, frequency, impact.
 
 > **Double tap on Send creates two transfers on slow networks.** Android 15, build 812, 3G. 5 of 5 tries. Impact: customers lose money and support must reverse it by hand.
+
+### Common mistakes
+
+- "It does not work."
+- No steps, environment or expected result.
 
 ### Say it in an interview
 
