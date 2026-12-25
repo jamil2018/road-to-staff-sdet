@@ -56,9 +56,22 @@ If nobody collected a metric, describe an observation you can defend. Then ask w
 
 **How it works.** "Tell me about a time when..." asks for one real event. The interviewer listens for the size of the problem, what **you** decided, and what changed.
 
-**Rules.** "We" hides your part. A general opinion is not a story.
+### Step by step
 
-### Going further
+1. Hear which quality the question is about.
+2. Choose a real story that shows it.
+3. Tell it with your own actions.
+4. Give the result and lesson.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Specific beats general | "Last spring", not "I usually" |
+| 2 | Say "I" for your part | And credit others for theirs |
+| 3 | Conflict stories need the other side's reason | Shows judgement |
+
+### In detail
 
 | Signal | Weak | Strong |
 |---|---|---|
@@ -70,13 +83,32 @@ If nobody collected a metric, describe an observation you can defend. Then ask w
 | Honesty | "I work too hard" | A real mistake, and what changed afterwards |
 | Growing others | "I helped people" | "She now leads that area" |
 
+### Say it in an interview
+
+"Here is one specific example."
+
 ## Structure: STAR plus two
 
 **What it is.** A shape that keeps a story short and complete.
 
 **How it works.** **S**ituation, **T**ask, **A**ction, **R**esult, plus what you learned and the trade-off you accepted. Spend most of the time on Action.
 
-### Going further
+### Step by step
+
+1. Situation in two sentences.
+2. Your task.
+3. Actions and decisions.
+4. Result with evidence.
+5. Trade-off and lesson.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Keep setup short | Action is what is scored |
+| 2 | Have numbers or say you lack them | Never invent |
+
+### In detail
 
 ```mermaid
 pie title Where your speaking time goes
@@ -95,6 +127,10 @@ pie title Where your speaking time goes
 - **Reach:** who else benefited.
 
 Two to three minutes. Then stop and let them ask. Say "I" for your own actions and "we" for the team's.
+
+### Say it in an interview
+
+"The headline is this; let me give you the short context and what I did."
 
 ## Example (invented, to show the level)
 
@@ -194,7 +230,22 @@ Choose something with weight. "I argued for [X] because [reason]. After [time] w
 
 **How it works.** Write the facts once, then practise telling each from different angles: conflict, failure, influence.
 
-### Going further
+### Step by step
+
+1. List events from recent work.
+2. Note facts for each.
+3. Map each to several questions.
+4. Practise aloud.
+5. Fill gaps.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | One story can serve several questions | Change the emphasis |
+| 2 | Include a real failure | With your part in it |
+
+### In detail
 
 1. **Biggest impact** across teams.
 2. **Influence without authority:** someone disagreed at first.
@@ -208,6 +259,10 @@ Choose something with weight. "I argued for [X] because [reason]. After [time] w
 Good extra: something you *stopped* or decided not to build.
 
 One story can answer several questions. Map them in `stories/story-bank.md`.
+
+### Say it in an interview
+
+"I have an example that shows both influence and a mistake I corrected."
 
 ## If your scope feels too small
 
@@ -226,7 +281,23 @@ If a story is really missing, create it now: write a one-page proposal for a cro
 
 **How it works.** Understand what they care about, show evidence, offer a small reversible trial, share credit, write it down.
 
-### Going further
+### Step by step
+
+1. Learn their goals.
+2. Show the problem with their data.
+3. Offer options.
+4. Pilot.
+5. Share the result and the credit.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Listen before proposing | Objections hold information |
+| 2 | Reversible steps are easier to approve | Ask for a trial |
+| 3 | Disagree openly, then commit | And keep your word |
+
+### In detail
 
 ```mermaid
 flowchart LR
@@ -246,15 +317,38 @@ flowchart LR
 7. **Disagree and commit**, unless it concerns safety or ethics.
 8. **Escalate** the decision together, not against a person.
 
+### Say it in an interview
+
+"I got agreement by making the first step small and showing the result in their own numbers."
+
 ## Writing a test strategy or proposal
 
 **What it is.** A short document that gets a decision.
 
 **How it works.** Problem with evidence, goal, options with costs, your recommendation, plan, risks, how you will know it worked.
 
-### Going further
+### Step by step
+
+1. Problem and evidence.
+2. Goal and non-goals.
+3. Options.
+4. Recommendation and plan.
+5. Risks, measures, owner and review date.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Lead with the decision you need | Busy readers |
+| 2 | Short | Detail goes in an appendix |
+
+### In detail
 
 One or two pages: problem with data, goals and non-goals, options with trade-offs, recommendation, rollout, risks, measures, decision needed and by when. Practice by writing one for your current company, without confidential details in anything you share.
+
+### Say it in an interview
+
+"I write one or two pages so people can disagree with something concrete."
 
 ## Your first 90 days
 
@@ -262,7 +356,22 @@ One or two pages: problem with data, goals and non-goals, options with trade-off
 
 **How it works.** First month: learn and listen. Second: fix one visible pain. Third: propose the longer direction with evidence.
 
-### Going further
+### Step by step
+
+1. Listen: people, incidents, pipeline.
+2. Map problems and pick one small win.
+3. Deliver it.
+4. Propose a direction.
+5. Set measures and owners.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Understand before changing | There are reasons for what exists |
+| 2 | Visible early help builds trust | Then bigger work |
+
+### In detail
 
 ```mermaid
 flowchart LR
@@ -278,6 +387,10 @@ flowchart LR
 - **Days 61-90, direct:** propose a 6-12 month plan with priorities, owners, measures and a list of things not to do.
 
 Do not arrive with "at my last company we...". Learn why things are as they are.
+
+### Say it in an interview
+
+"In the first month I would mostly learn, and fix one thing that hurts people daily."
 
 ## Common questions, and what is behind them
 
@@ -304,12 +417,31 @@ Do not arrive with "at my last company we...". Learn why things are as they are.
 
 **How it works.** Start with the headline, keep it near two minutes, then stop and let them ask.
 
-### Going further
+### Step by step
+
+1. Headline.
+2. Context.
+3. Action.
+4. Result.
+5. Pause.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Two minutes is enough | Let follow-ups guide depth |
+| 2 | Record yourself | You hear the filler |
+
+### In detail
 
 - Record yourself. Cut the introduction: most people take 90 seconds to reach the action.
 - Prepare bullets, not a script.
 - Numbers you cannot share: use percentages or ranges.
 - If you do not remember, say so and estimate openly.
+
+### Say it in an interview
+
+"The short answer is this. Would you like the detail on the technical or the people side?"
 
 ## Check yourself
 

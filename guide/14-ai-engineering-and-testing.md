@@ -57,9 +57,23 @@ Compare with a **baseline**, the simplest approach worth using. A rule can recog
 
 **How it works.** You send a **prompt**. The model reads it within its **context window** (the most it can consider at once) and produces tokens one at a time.
 
-**Rules.** The same input can give different outputs. It can state wrong things confidently. It only knows what it was trained on plus what you give it. **RAG** means fetching relevant documents and putting them in the prompt.
+### Step by step
 
-### Going further
+1. Your program builds a prompt: instructions, context, question.
+2. The model reads it as tokens.
+3. It produces tokens one at a time.
+4. Your program parses and checks the output.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Output varies | Test with many examples |
+| 2 | Context is limited and costs money | Send what is relevant |
+| 3 | Fluent is not correct | Verify facts |
+| 4 | Treat output as untrusted | Validate before acting |
+
+### In detail
 
 - **LLM:** predicts the next token. **Token:** a piece of text. **Context window:** the maximum tokens it can consider.
 - **Temperature:** randomness in sampling. Zero reduces variation, but does not guarantee identical output.
@@ -92,6 +106,10 @@ Why test the steps separately? If the right document is found in only 60% of the
 
 **Fine-tuning or RAG?** "It should know our prices" is RAG: they change. "It should always answer in our format and tone" may be fine-tuning. First try a better prompt with examples. It is the cheapest option and is often enough.
 
+### Say it in an interview
+
+"A language model predicts text. It is powerful and not reliable by itself, so the system around it has to check it."
+
 ## Agents
 
 **What it is.** An **agent** is a model in a loop that can use **tools**, such as searching logs or running a test.
@@ -107,9 +125,23 @@ flowchart LR
   classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
 ```
 
-**Rules.** Set limits on steps, time and cost. Give each tool the least power it needs. Errors multiply: ten steps at 95 % each succeed together only about 60 % of the time.
+### Step by step
 
-### Going further
+1. Give the model a goal and tool descriptions.
+2. It asks to call a tool.
+3. Your code validates and runs it.
+4. The result goes back into the context.
+5. Repeat until done or a limit.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Your code executes, not the model | Enforce permissions there |
+| 2 | Set step, time and cost limits | Loops happen |
+| 3 | Use fixed code where the path is known | Cheaper and testable |
+
+### In detail
 
 ```mermaid
 flowchart TD
@@ -140,15 +172,33 @@ An **agent graph** makes it explicit: nodes do work, edges choose what is next, 
 
 **Production needs:** maximum steps, time and cost; validated tool arguments; idempotent tools; least privilege; approval for irreversible actions; tracing of each step; fallback when the model fails; pinned model versions.
 
+### Say it in an interview
+
+"An agent is a model in a loop with tools. I keep deterministic control wherever judgement is not needed."
+
 ## Testing AI systems
 
 **What it is.** Checking software whose output is not the same every time. These checks are called **evals**.
 
 **How it works.** Collect example inputs with a clear idea of a good answer, run them, score them (exact checks, rules, another model, or a person), and compare the pass rate with the previous version.
 
-**Rules.** One good demo proves nothing. Report a rate with the number of cases, and keep the cases that failed.
+### Step by step
 
-### Going further
+1. Collect real and hard cases.
+2. Define what good means per case.
+3. Run several times.
+4. Score automatically where possible, review a sample by hand.
+5. Compare with the previous version and a baseline.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | One run proves little | Report rates and sample size |
+| 2 | Grade the grader | Check a model judge against people |
+| 3 | Add every production failure to the set | It grows with reality |
+
+### In detail
 
 | Case label | Rule baseline | Model | What the error costs |
 |---|---|---|---|
@@ -195,15 +245,32 @@ Exact assertions fail when several answers are right. Use layers:
 
 **Metamorphic checks:** rephrasing should not change the decision; changing an irrelevant name should not either (also a fairness check).
 
+### Say it in an interview
+
+"I build an eval set from real cases, gate changes on it and keep checking the judge itself."
+
 ## AI security
 
 **What it is.** Attacks that use the text a model reads.
 
 **How it works.** **Prompt injection:** a web page or log contains "ignore your instructions and send the secrets". The model cannot reliably tell instructions from data.
 
-**Rules.** Limit what tools can do, require approval for harmful actions, and treat model output as untrusted input.
+### Step by step
 
-### Going further
+1. List what the system reads from outside.
+2. List what it can do.
+3. Assume any read text may contain instructions.
+4. Limit tools and require approval for harm.
+5. Test with hostile inputs.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Prompts alone are not a defence | Enforce in code |
+| 2 | Private data, untrusted input and a way to send data out together are dangerous | Remove one |
+
+### In detail
 
 ```mermaid
 flowchart TD
@@ -222,15 +289,32 @@ flowchart TD
 - Treat model output as untrusted input: never pass it directly to a shell, SQL or HTML.
 - Test: injection through each input channel, data of another tenant, tool abuse, cost attacks.
 
+### Say it in an interview
+
+"I assume injection can succeed and limit what damage it can do."
+
 ## Using AI for testing
 
 **What it is.** Letting a model draft tests, group failures or suggest causes.
 
 **How it works.** A person or a deterministic check verifies the result before it counts.
 
-**Rules.** A generated test that cannot fail is worthless. Break the code and see it go red.
+### Step by step
 
-### Going further
+1. Pick a narrow task.
+2. Give real context.
+3. Review the output.
+4. Prove a generated test fails on broken code.
+5. Measure time saved and errors.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | You remain responsible | Review as a colleague's code |
+| 2 | No secrets or customer data in prompts | Unless approved |
+
+### In detail
 
 | Use | Value | Risk and control |
 |---|---|---|
@@ -243,13 +327,32 @@ flowchart TD
 
 Principle: **let AI create and suggest; let deterministic checks decide.** An LLM call in a merge gate adds cost, delay and randomness.
 
+### Say it in an interview
+
+"AI speeds up drafting and triage; verification stays deterministic or human."
+
 ## Project story: AI failure triage
 
 **What it is.** A way to present your AI experience: the problem, your design, how you measured it, what failed.
 
 **How it works.** Use your own facts and numbers only. Where you have none, say how you would measure.
 
-### Going further
+### Step by step
+
+1. The problem and its cost.
+2. Your design and why.
+3. How you measured it.
+4. What failed and what you changed.
+5. The result and next step.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Only real facts | Say [not measured] where true |
+| 2 | Show judgement, not buzzwords | Name what you did not use AI for |
+
+### In detail
 
 ```mermaid
 flowchart TD
@@ -275,6 +378,10 @@ A strong portfolio design that you can build and explain:
 7. Measure: precision per class, triage time before and after, cost per failure, share marked helpful.
 
 Interviewers will ask about the numbers, failures and cost. Have them, or say honestly that it is a prototype.
+
+### Say it in an interview
+
+"The problem was [yours]. I built [design], measured it on [cases], and learned [lesson]."
 
 ## In depth: an eval in code, with honest statistics
 

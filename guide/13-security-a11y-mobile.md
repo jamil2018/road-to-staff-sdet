@@ -50,9 +50,29 @@ The checks need different evidence. Inspect focus and accessible names for the k
 | XSS | your page runs another person's script | store `<img onerror>` and view it |
 | Secrets exposed | keys in code or logs | scan the repository and logs |
 
-**Rules.** Test only systems you are allowed to test.
+### Step by step
 
-### Going further
+1. Draw what comes in from outside.
+2. Ask who could misuse each entry.
+3. Test identity, permission per object, input and secrets.
+4. Add scanners for dependencies and code.
+5. Report privately with impact.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Check on the server | The UI can be bypassed |
+| 2 | Allow lists beat block lists | Attackers find what you forgot |
+| 3 | Scanners find only part | Authorization logic needs your own tests |
+
+### Common mistakes
+
+| Mistake | Do this instead |
+|---|---|
+| Testing only with your own account | Use two users and two roles |
+
+### In detail
 
 | Identity in a test environment | Request | Expected decision |
 |---|---|---|
@@ -127,15 +147,38 @@ The last test is the staff part: a new endpoint *cannot* be added without someon
 
 **Hashing passwords: why slow?** A normal hash such as SHA-256 is fast: a graphics card tries billions per second. Argon2 and bcrypt are slow on purpose, so an attacker manages perhaps thousands. The *salt*, a random value per user, makes equal passwords look different, so that one prepared table does not break all.
 
+### Say it in an interview
+
+"My first security tests are authorization ones: can one user reach another's objects, or a lower role do a higher role's action."
+
+Then they usually push:
+
+- **"How do you prevent XSS?"** Encode output for its context, avoid raw HTML, and add a content security policy as a second layer.
+
 ## Accessibility
 
 **What it is.** A product that people can use with a keyboard, a screen reader, low vision or other limits.
 
 **How it works.** **WCAG** is the standard, built on four ideas: perceivable, operable, understandable, robust. Screen readers read the role and name of each element.
 
-**Rules.** Automatic tools find only part of the problems. Try the main flow with the keyboard alone: can you reach everything, see where you are and get out of dialogs?
+### Step by step
 
-### Going further
+1. Use the keyboard alone through the main flow.
+2. Check focus order and visibility.
+3. Check names and roles with a screen reader or the accessibility tree.
+4. Check contrast and zoom.
+5. Add automated scans to CI.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Native elements first | A real `button` has keyboard support built in |
+| 2 | Every control needs a name | Icons need labels |
+| 3 | Do not rely on colour alone | Add text or shape |
+| 4 | Automated pass is not accessible | Manual checks remain |
+
+### In detail
 
 | Action | Observe |
 |---|---|
@@ -215,15 +258,33 @@ await expect(page.getByRole('button', { name: 'Delete' })).toBeFocused();
 
 **What does axe find?** Missing labels, contrast, invalid ARIA. Not: whether "image123" is a useful description, whether the order makes sense, or whether the process can be completed. Studies give different shares, often between a third and a half of the problems. So say "part of them", not a precise number.
 
+### Say it in an interview
+
+"I automate what rules can detect, check keyboard and screen reader by hand on key flows, and role-based locators make tests push for better markup."
+
 ## Mobile
 
 **What it is.** Testing apps on phones, where the network, battery, screen and operating system vary.
 
 **How it works.** Test logic in unit tests, screens on emulators, and device-specific risks on a few real devices chosen from your users' data.
 
-**Rules.** Try the interruptions: a call, a lost signal, the app sent to the background and killed.
+### Step by step
 
-### Going further
+1. Pick devices and OS versions from usage data.
+2. Test logic without a device.
+3. Run UI journeys on emulators.
+4. Run risky cases on real devices.
+5. Watch crash reports after release.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Old app versions stay installed | APIs must remain compatible |
+| 2 | Releases cannot be rolled back quickly | Use feature flags and staged rollout |
+| 3 | Network and interruptions are normal | Test them |
+
+### In detail
 
 | Change during checkout | State you should verify afterward |
 |---|---|
@@ -276,6 +337,10 @@ You cannot roll back an installed app. So use server-side flags, staged rollout,
 | Native (Swift, Kotlin) | Two code bases: business rules are tested twice, or shared through the API |
 | React Native, Flutter | Logic once. Flutter draws its own controls, so check that identifiers reach the accessibility tree |
 | WebView | Switch the context in Appium. The browser version depends on the device |
+
+### Say it in an interview
+
+"The big difference from web is that we cannot take a release back, so compatibility and staged rollout matter."
 
 ## Under fire: follow-ups with spoken answers
 

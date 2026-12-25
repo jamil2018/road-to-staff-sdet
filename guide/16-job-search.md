@@ -51,7 +51,20 @@ A **recruiter screen** is an early conversation about fit and logistics. Ask wha
 
 **How it works.** Read the duties and the level, not only the title.
 
-### Going further
+### Step by step
+
+1. Search several titles.
+2. Read responsibilities.
+3. Check the level and scope.
+4. Shortlist.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Titles differ between companies | Judge by duties |
+
+### In detail
 
 The same job has many names: Staff SDET, Staff Software Engineer in Test, Staff QA Engineer, Staff Quality Engineer, Test Infrastructure Engineer, Developer Productivity Engineer, Engineering Effectiveness, Release Engineer, Quality Architect.
 
@@ -59,15 +72,32 @@ Read the duties, not the title. "Staff" at a 30-person startup may be senior els
 
 Given your profile, also search **developer productivity** and **AI quality or evaluation** roles. Test infrastructure plus agents is an unusual combination.
 
+### Say it in an interview
+
+"What does success look like in this role after a year?"
+
 ## Resume
 
 **What it is.** A one or two page argument that you fit this role. Its job is to get a conversation.
 
 **How it works.** Each line: what you did, for whom, and what changed, with a number you can defend.
 
-**Rules.** Never invent a number.
+### Step by step
 
-### Going further
+1. Collect real results.
+2. Write action, scope, result.
+3. Order by relevance.
+4. Cut to two pages.
+5. Have someone read it for half a minute.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Numbers must be defensible | You will be asked |
+| 2 | No skill you cannot discuss | It invites questions |
+
+### In detail
 
 Formula: **verb + what + scale + result**.
 
@@ -90,13 +120,32 @@ Summary example:
 
 > Test infrastructure engineer with 8 years of experience, 5 in automation platforms and CI/CD. Builds TypeScript and Playwright systems used across teams, and AI agent workflows with measured evaluation. Looking for staff scope in quality or developer productivity.
 
+### Say it in an interview
+
+"Reduced [measure] for [who] by [action]."
+
 ## Search
 
 **What it is.** Finding openings and getting a real person to look at you.
 
 **How it works.** Referrals and direct contact usually do better than applying cold. Track each application and follow up.
 
-### Going further
+### Step by step
+
+1. Choose target companies.
+2. Ask contacts for referrals.
+3. Apply with a tailored resume.
+4. Track and follow up.
+5. Review what is not working.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Quality over volume | Tailoring matters |
+| 2 | Keep several processes going | Better choices and leverage |
+
+### In detail
 
 ```mermaid
 flowchart TD
@@ -120,17 +169,38 @@ flowchart TD
 
 **Remote and international:** ask early about location rules, contract type (employee, employer of record, contractor), currency, working hours and visa. Compare net income after tax, benefits, leave and insurance.
 
+### Say it in an interview
+
+"I saw your team is working on [thing]; I have done [relevant thing]. Could we talk?"
+
 ## Recruiter screen
 
 **What it is.** A short first call about fit, logistics and motivation.
 
 **How it works.** Have your pitch ready, ask about the process and level, and avoid naming a salary before you know the range and the role.
 
-### Going further
+### Step by step
+
+1. Give your pitch.
+2. Ask about team, level and process.
+3. State logistics honestly.
+4. Agree next steps.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Ask for the range before naming a number | Avoid anchoring low |
+
+### In detail
 
 **Expected salary?** "I'd like to understand the scope and level first. What range is budgeted?" If pressed, give a researched range whose lower end you would accept.
 
 Ask: level, rounds, language, AI policy, timeline, reason for the opening.
+
+### Say it in an interview
+
+"Could you share the level and salary range for this role?"
 
 ## Negotiation
 
@@ -138,7 +208,22 @@ Ask: level, rounds, language, AI policy, timeline, reason for the opening.
 
 **How it works.** Know your minimum, compare the whole package, ask politely with a reason, and get it in writing.
 
-### Going further
+### Step by step
+
+1. Know your minimum and target.
+2. Wait for the written offer.
+3. Ask with a reason.
+4. Consider the whole package.
+5. Accept or decline politely.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Never bluff about other offers | It can be checked |
+| 2 | Once you accept, stop | Keep your word |
+
+### In detail
 
 ```mermaid
 flowchart LR
@@ -156,6 +241,10 @@ flowchart LR
 5. Make one clear request with a reason: "If we can reach X, I'm ready to sign."
 6. Never invent another offer.
 7. Get every promise in the written contract. Resign only after signing.
+
+### Say it in an interview
+
+"I am keen to join. Based on the scope we discussed, is there room to move the base to [number]?"
 
 ## In depth: turning a task into a resume line
 
@@ -225,9 +314,27 @@ If yes: "Yes, I need to answer by [date]. You're my preference, because [reason]
 
 **How it works.** Write down the questions while you remember them and find the weakest one.
 
-### Going further
+### Step by step
+
+1. Thank them.
+2. Ask for feedback.
+3. Note the questions.
+4. Practise the weak area.
+5. Continue.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | One result is noisy | Look for patterns over several |
+
+### In detail
 
 Ask for feedback once, politely. Look for patterns: no replies means resume or targeting; failing screens means pitch or fundamentals; failing finals means depth, scope or stories. Change one thing and continue.
+
+### Say it in an interview
+
+"Thank you. Is there one area you would suggest I work on?"
 
 ## Interview day
 
@@ -235,12 +342,31 @@ Ask for feedback once, politely. Look for patterns: no replies means resume or t
 
 **How it works.** Test your setup, sleep, bring your stories and questions, and after each round let it go.
 
-### Going further
+### Step by step
+
+1. Test equipment.
+2. Review story notes.
+3. Arrive early.
+4. Note questions after each round.
+5. Rest.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | No new topics on the day | Calm beats cramming |
+| 2 | A bad round is not the whole result | Start the next fresh |
+
+### In detail
 
 - The day before: 30 minutes of review, then rest.
 - Test camera, microphone, editor and screen sharing. Keep water, paper and your story bullets ready.
 - Join 5 minutes early. Have two questions prepared per interviewer.
 - A bad round does not decide the day. Start the next one fresh.
+
+### Say it in an interview
+
+"May I take a moment to think?"
 
 ## Check yourself
 
