@@ -15,6 +15,23 @@ flowchart TD
   classDef key fill:#fff3bf,stroke:#e67700,color:#111
 ```
 
+## How to study this chapter
+
+A **tree** is nodes with children, one root and no loops. Almost every tree solution is one recursion: ask the children, combine their answers.
+
+```mermaid
+flowchart TD
+  R["root 5"]:::key --> L["3"]:::sys
+  R --> G["8"]:::sys
+  L --> a["1 (leaf)"]:::good
+  L --> b["4 (leaf)"]:::good
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
+**Depth** is steps from the root; **height** is steps down to the farthest leaf.
+
 ## Start with a tiny tree
 
 ~~~mermaid
@@ -31,6 +48,17 @@ A **tree** is a branching structure. The **root** is the starting node, a **chil
 At node 6, the local parent rule says 6 is allowed to the right of 4. Root 8 still sets an upper bound for the entire left branch. So 6 must be greater than 4 and less than 8. This is why a validator carries lower and upper bounds down the tree instead of checking only each node’s parent.
 
 ## Orders
+
+**What it is.** The order in which you visit the nodes.
+
+| Order | Visit | In the tree above | Use |
+|---|---|---|---|
+| Pre | node, left, right | 5 3 1 4 8 | copy, save |
+| In | left, node, right | 1 3 4 5 8 | sorted order in a BST |
+| Post | left, right, node | 1 4 3 8 5 | work that needs the children first |
+| Level | row by row | 5 3 8 1 4 | shortest depth |
+
+### Going further
 
 ```mermaid
 flowchart TD
@@ -68,6 +96,12 @@ As a generator it is also the "BST iterator" problem: O(h) memory, O(1) amortize
 
 ## Information down: valid BST
 
+**What it is.** A **binary search tree** keeps all smaller values to the left and larger to the right, for the whole subtree.
+
+**How it works.** Pass each child the range it is allowed to be in. Comparing only with the parent is the classic mistake.
+
+### Going further
+
 Wrong: compare a node only with its children. In the tree below, 4 is a legal left child of 8, but it lies in the right half of 5.
 
 ```mermaid
@@ -82,6 +116,12 @@ flowchart TD
 Pass the allowed range down: 8 gets (5, ∞), so its left child gets (5, 8). 4 is outside.
 
 ## Information up, answer inside
+
+**What it is.** Each call returns one thing to its parent and also updates a best answer on the side.
+
+**How it works.** Diameter: return the height, record `left height + right height`.
+
+### Going further
 
 **Longest path (diameter), largest path sum, balanced tree** are one problem.
 
@@ -100,6 +140,12 @@ Drop negative branches with `Math.max(0, …)`. Start "best" at −∞, for tree
 
 ## Lowest common ancestor
 
+**What it is.** The deepest node that has both targets below it.
+
+**How it works.** Search both sides. If each side finds one target, this node is the answer.
+
+### Going further
+
 Return what you find: a, b, or nothing. If *both* sides report something, this node is the answer; otherwise pass on what was found.
 
 - **BST:** simply walk: both smaller, go left; both larger, go right; else here. O(h).
@@ -109,17 +155,35 @@ Return what you find: a, b, or nothing. If *both* sides report something, this n
 
 ## Build and serialize
 
+**What it is.** Turning a tree into text and back.
+
+**How it works.** Write pre-order with a mark for every missing child, so the shape is not lost.
+
+### Going further
+
 Pre-order says *what the root is*; in-order says *what is left of it*. A map from value to in-order index avoids searching: O(n) instead of O(n²).
 
 One order alone is not unique, unless you also write down the empty places. This is why `1,2,#,#,3,#,#` is enough. *SDET follow-up:* test it with the property `deserialize(serialize(t))` equals `t`, on random trees, including one-sided ones, negative values and depth 10,000 (recursion!).
 
 ## BST operations
 
+**What it is.** Find, add and delete in a binary search tree.
+
+**Rules.** Each costs O(height): log n when balanced, n when it has become a chain.
+
+### Going further
+
 - **Delete a node with two children:** replace its value with the smallest one of the right subtree, then delete that one there.
 - **k-th smallest:** in-order, stop at k. For many queries, store subtree sizes: O(h).
 - **Balanced?** A plain BST from sorted input becomes a list: O(n). AVL and red-black trees rotate to stay at O(log n). B-trees have many keys per node, because disks read pages. Know *why*; nobody asks you to write rotations.
 
 ## Tries
+
+**What it is.** A tree of letters where words with the same beginning share a path.
+
+**How it works.** Each node maps a letter to a child and marks where a word ends. Finding a prefix costs its length, however many words there are.
+
+### Going further
 
 ```mermaid
 flowchart TD
@@ -137,6 +201,12 @@ Words `log`, `login`, `load`. Searching costs the word's length, however many wo
 
 ## Range questions: segment tree and Fenwick tree
 
+**What it is.** Structures for "sum or minimum of a range" when the values keep changing.
+
+**How it works.** They store totals of blocks, so both update and question cost O(log n).
+
+### Going further
+
 "Sum of l..r, while values change." A prefix sum needs O(n) per update. These trees need O(log n) for both.
 
 ```ts
@@ -151,6 +221,10 @@ class Fenwick {
 `i & -i` is the lowest set bit: the length of the piece that this place is responsible for. It is rare in SDET rounds. Knowing *when* it fits is usually enough.
 
 ## Basics you must be able to explain
+
+**What it is.** The definitions and costs an interviewer expects at once.
+
+### Going further
 
 | Word | Meaning |
 |---|---|

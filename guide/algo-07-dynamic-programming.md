@@ -3,6 +3,18 @@
 > [!TIP]
 > **Remember:** dynamic programming is brute force that takes notes.
 
+## How to study this chapter
+
+Dynamic programming is recursion that remembers. If the same small question is asked many times, answer it once and store it.
+
+```mermaid
+flowchart LR
+  A["Recursion"]:::sys --> B["Add memory"]:::key --> C["Turn into a table"]:::sys --> D["Save space"]:::good
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
 ## Start with four ways-to-reach values
 
 | Target step | Last jump came from | Ways |
@@ -17,6 +29,23 @@ Suppose each jump is 1 or 2 stairs. Every route to step 3 ends with one of those
 **Dynamic programming** stores answers to smaller repeated questions. A **state** is the specific question an entry answers. Here `ways[i]` counts routes to step `i`. A **transition** combines smaller answers. A **base case** needs no smaller answer. There is one route to step 0 because taking no jumps is a valid route. Explain these meanings before writing the loop.
 
 ## From recursion to a table
+
+**What it is.** Two ways to reuse answers. **Memoization** starts from the big question and stores results. **Tabulation** starts from the smallest and fills upwards.
+
+```ts
+const memo = new Map<number, number>();
+function ways(n: number): number {          // ways to climb n steps, 1 or 2 at a time
+  if (n <= 1) return 1;
+  if (!memo.has(n)) memo.set(n, ways(n - 1) + ways(n - 2));
+  return memo.get(n)!;
+}
+```
+
+Without the memo this is exponential. With it, each `n` is computed once: O(n).
+
+<!-- sim: coin-change -->
+
+### Going further
 
 *Robber: no two neighboring houses.* At each house: take it (and skip the next), or skip it.
 
@@ -43,6 +72,10 @@ In an interview, stopping at step 2 is acceptable if you name steps 3 and 4. Cor
 
 ## The five questions
 
+**What it is.** A checklist that builds any DP: what does a state mean, how does it follow from others, what are the base cases, in which order, where is the answer.
+
+### Going further
+
 | Question | Stair example |
 |---|---|
 | What does an entry mean? | `ways[i]` is the number of routes to step `i` |
@@ -67,6 +100,12 @@ If the recurrence does not work, the state is missing something. Add it: a day, 
 
 ## The families
 
+**What it is.** Most DP problems have one of a few shapes: a line, a grid, two strings, a bag with a limit, an interval.
+
+**How it works.** Recognize the shape and you know what the state looks like.
+
+### Going further
+
 | Family | State | Examples |
 |---|---|---|
 | Line | best up to i | Robber, climbing stairs, decode ways |
@@ -80,6 +119,12 @@ If the recurrence does not work, the state is missing something. Add it: a day, 
 | Tree | node, taken or not | Robber on a tree |
 
 ## Two strings: longest common subsequence
+
+**What it is.** The longest sequence of letters that appears in both, in order, with gaps allowed.
+
+**How it works.** `dp[i][j]` is the answer for the first `i` and `j` letters. Equal letters add one to the diagonal; otherwise take the better of dropping one letter.
+
+### Going further
 
 `d[i][j]`: the answer for the first i letters of A and the first j of B.
 
@@ -101,6 +146,12 @@ Draw this table in the interview. Two minutes of drawing save ten of debugging.
 
 ## Knapsack: the direction of the loop
 
+**What it is.** Choose items with a weight limit.
+
+**Rules.** Looping the capacity downwards uses each item once. Upwards allows it again and again.
+
+### Going further
+
 "Can some numbers sum to S?" One row `reachable[s]`.
 
 - **Each item once:** go *downward*, so `reachable[s − n]` is still from before this item.
@@ -117,6 +168,12 @@ upward:   3? 0 yes → {0, 3}.  6? 3 yes → {0, 3, 6}     3 was used twice
 **"Pseudo-polynomial":** O(n × S) depends on the *value* of S, not on its length. With S = 10¹² it is useless. For few items, split them in halves (meet in the middle): 2^(n/2).
 
 ## Longest rising subsequence in O(n log n)
+
+**What it is.** The longest chain of increasing values, keeping order.
+
+**How it works.** Keep for each length the smallest possible last value, and binary search where the next value goes.
+
+### Going further
 
 `tails[k]`: the smallest possible last value of a rising subsequence of length k + 1. A small end is easier to continue.
 
@@ -139,6 +196,12 @@ upward:   3? 0 yes → {0, 3}.  6? 3 yes → {0, 3, 6}     3 was used twice
 
 ## Interval DP: burst balloons
 
+**What it is.** The state is a stretch `[left, right]` of the input.
+
+**How it works.** Choose which item is handled **last** inside it, so the two sides become independent.
+
+### Going further
+
 The natural question "which one first?" leaves pieces that depend on each other. Ask instead: **which is the *last* in this part?** Then both sides are independent.
 
 `best[l][r] = max over last k: best[l][k] + best[k][r] + v[l]·v[k]·v[r]`, with borders that stay. O(n³). Fill by growing length.
@@ -146,6 +209,12 @@ The natural question "which one first?" leaves pieces that depend on each other.
 "Turn the question around: what happened last?" helps in many hard problems.
 
 ## DP as a state machine: stocks with a pause
+
+**What it is.** Each day you are in one of a few states, such as holding, sold, resting.
+
+**How it works.** Draw the allowed moves between states; each arrow is one line of the update.
+
+### Going further
 
 ```mermaid
 stateDiagram-v2
@@ -166,6 +235,10 @@ Each arrow becomes one term:
 Draw the states and the code writes itself. This works for all stock variants: with a fee, with at most k trades.
 
 ## Basics you must be able to explain
+
+**What it is.** The two conditions for DP: overlapping subproblems, and a best answer built from best answers of parts.
+
+### Going further
 
 **Two conditions.** *Overlapping subproblems:* the same question comes up again and again, so notes are worth it. *Optimal substructure:* the best total solution consists of the best partial solutions. The second can fail. The *longest* simple path from A to C through B is not the longest A-B plus the longest B-C, because both might use the same node.
 

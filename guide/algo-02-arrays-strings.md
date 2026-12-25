@@ -16,6 +16,18 @@ flowchart TD
   classDef key fill:#fff3bf,stroke:#e67700,color:#111
 ```
 
+## How to study this chapter
+
+An **array** is a row of boxes numbered from 0; a **string** is a row of characters. Reading box `i` is instant; inserting in the middle moves everything after it. Every technique here avoids looking at the same items again and again.
+
+```mermaid
+flowchart LR
+  A["Two pointers"]:::sys --> B["Sliding window"]:::key --> C["Prefix sums"]:::sys --> D["Running best"]:::sys --> E["Hashing, matrices, strings"]:::good
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
 ## Start with a line of five values
 
 | What the question asks for | Example on `[2, 4, 1, 7, 3]` |
@@ -30,6 +42,14 @@ A **window** is a contiguous range whose ends move. A **prefix sum** records how
 Before choosing a pattern, ask whether positions must touch and whether moving an end changes the answer predictably. Adding a positive value always increases a window sum. Adding a negative can decrease it, so the usual “too large, shrink” rule for positive values can miss answers.
 
 ## Two pointers: why may you skip pairs?
+
+**What it is.** Two indexes that move through the array by a rule.
+
+**How it works.** In sorted `[1, 3, 5, 9]` looking for 8: `1 + 9 = 10` is too big, and 9 is too big even with the smallest number, so 9 is finished. That one look removed three pairs.
+
+**Rules.** You may skip only when you can *prove* the skipped pairs cannot win.
+
+### Going further
 
 **maxArea.** Walls at both ends. Water = width × lower wall. Why move the *lower* wall?
 
@@ -47,6 +67,12 @@ L=0(1)           R=8(7)   area 8*1 = 8     move L (lower)
 
 ## Trapping rain water, three levels
 
+**What it is.** Given wall heights, how much water stays between them?
+
+**How it works.** Water above one position is `min(highest wall left, highest wall right) - its own height`. The three versions only differ in how they find those two numbers.
+
+### Going further
+
 Water above bar i = min(highest to the left, highest to the right) − height.
 
 1. **Brute force:** look both ways for each bar. O(n²).
@@ -57,7 +83,13 @@ Presenting this development is better than writing version 3 from memory.
 
 ## Sliding window: one template
 
+**What it is.** A contiguous part of the array that moves forward and never goes back.
+
+**Rules.** It works when shrinking from the left can only make a broken window better.
+
 <!-- sim: sliding-window -->
+
+### Going further
 
 ```ts
 let left = 0;
@@ -84,6 +116,14 @@ The trick: allow *negative* counts for spare copies. A letter becomes "missing" 
 
 ## Prefix sums
 
+**What it is.** A second array where position `i` holds the total of the first `i` items.
+
+**How it works.** For `[2, 4, 1]` the prefix is `[0, 2, 6, 7]`. The sum of any stretch is one subtraction: items 1 to 2 are `7 - 2 = 5`.
+
+**Rules.** Build once O(n), answer each question O(1).
+
+### Going further
+
 Sum of i..j = prefix[j+1] − prefix[i]. With a map: "how many earlier prefixes equal current − k?" Start with `{0: 1}`, for parts that begin at index 0. Forgetting this is the most common bug.
 
 In 2D: `sum(r1..r2, c1..c2) = P[r2][c2] − P[r1−1][c2] − P[r2][c1−1] + P[r1−1][c1−1]`. The corner was removed twice, so add it back.
@@ -91,6 +131,12 @@ In 2D: `sum(r1..r2, c1..c2) = P[r2][c2] − P[r1−1][c2] − P[r2][c1−1] + P[
 **Difference array:** the reverse. To add v to l..r: `d[l] += v`, `d[r+1] -= v`. After all updates, one running sum gives the result.
 
 ## Kadane
+
+**What it is.** The largest sum of a contiguous stretch.
+
+**How it works.** At each item decide: extend the stretch before me, or start again here. `best_here = max(x, best_here + x)`. A negative total behind you never helps.
+
+### Going further
 
 "Best sum *ending here*" is either this number alone, or this number plus the best ending just before.
 
@@ -102,9 +148,21 @@ Start with the first number, not with 0, or all-negative input gives a wrong 0. 
 
 ## Hashing with an invariant
 
+**What it is.** A map or set that always holds a stated fact about what you have passed. That stated fact is the **invariant**.
+
+**How it works.** Say the invariant first, for example "the map holds how often each prefix sum appeared so far", then the code follows.
+
+### Going further
+
 **longestConsecutive:** put all in a set. Start counting only at numbers *without* a predecessor. The inner loop then touches each number once in total: O(n), although it looks nested.
 
 ## Matrices
+
+**What it is.** An array of rows: a grid, read as `grid[row][col]`.
+
+**How it works.** Neighbours are the four moves `[1,0], [-1,0], [0,1], [0,-1]`. Check the bounds before reading.
+
+### Going further
 
 - **Rotate 90° clockwise:** transpose, then reverse each row. Counter-clockwise: transpose, then reverse each column.
 - **Spiral:** four borders. After the top row and right column, *check again* that a row and column are left. A single row or column is the trap.
@@ -112,6 +170,12 @@ Start with the first number, not with 0, or all-negative input gives a wrong 0. 
 - **Mark in place:** use the first row and column as notes, for O(1) memory.
 
 ## Next permutation
+
+**What it is.** Given an arrangement, produce the next larger one in dictionary order.
+
+**How it works.** From the right, find the first digit that can grow, swap it with the next larger one behind it, then reverse the tail to make it as small as possible.
+
+### Going further
 
 `1 3 5 4 2` → ?
 
@@ -121,11 +185,21 @@ Start with the first number, not with 0, or all-negative input gives a wrong 0. 
 
 ## Strings
 
+**What it is.** Text as a sequence of characters.
+
+**Rules.** JavaScript strings cannot be changed, so build a list and `join`. Ask whether input is only lowercase letters or any Unicode.
+
+### Going further
+
 - Comparing or slicing costs O(length). It is easy to forget it in the complexity.
 - **Anagram in a window:** fixed-size counts, and one number for "letters that match".
 - **Pattern search:** brute force O(nm). KMP is O(n + m): the table stores, for each position, the longest prefix that is also a suffix, so the text pointer never goes back. Rabin-Karp uses a rolling hash and must verify hits. Know the ideas; writing KMP is rarely asked.
 
 ## Basics you must be able to explain
+
+**What it is.** The short answers an interviewer expects without thinking time.
+
+### Going further
 
 **What is an array in memory?** One block, items side by side. To find item 500, the computer calculates `start + 500 × size`: one step, whatever the length. Inserting at the front means moving all others: O(n). JavaScript arrays are more flexible than that, but this is the model to use in an interview.
 

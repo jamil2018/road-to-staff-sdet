@@ -3,6 +3,16 @@
 > [!TIP]
 > **Remember:** a stack holds promises. Something is waiting there until its answer arrives.
 
+## How to study this chapter
+
+All three structures are about **order**: who comes next, and who leaves first.
+
+| Structure | Add | Remove | Picture |
+|---|---|---|---|
+| Linked list | anywhere, if you hold the node | same | a treasure hunt of clues |
+| Stack | on top | from the top | a pile of plates |
+| Queue | at the back | from the front | a line at a shop |
+
 ## Start with the order of three test jobs
 
 | Operation | Queue, oldest first | Stack, newest first |
@@ -16,6 +26,20 @@ A **queue** is first in, first out. A **stack** is last in, first out, like a pi
 For list changes, draw the arrows first. In `A → B → C`, removing B means making A point to C. In a reversal, save the link from B to C before pointing B backward. Otherwise you can lose the only path to C.
 
 ## Linked lists: draw before you code
+
+**What it is.** Nodes, each holding a value and an arrow to the next node.
+
+```ts
+type Node = { value: number; next: Node | null };
+```
+
+**How it works.** To reverse, walk the list and turn each arrow around. Keep three names: previous, current, next.
+
+<!-- sim: reverse-list -->
+
+**Rules.** Save `next` before you overwrite it, or the rest of the list is lost.
+
+### Going further
 
 ```mermaid
 flowchart LR
@@ -42,6 +66,12 @@ Four tools solve nearly all list problems:
 
 ## Why Floyd's cycle trick works
 
+**What it is.** Detecting a loop with two walkers, one moving one step and one moving two.
+
+**How it works.** Once both are inside the loop, the gap between them shrinks by one each turn, so they must meet. It uses O(1) memory.
+
+### Going further
+
 Distance head → cycle start: a. Start → meeting point: b. Rest of the cycle: c.
 
 - Slow walked a + b. Fast walked a + b + some full rounds.
@@ -51,6 +81,14 @@ Distance head → cycle start: a. Start → meeting point: b. Rest of the cycle:
 The same trick finds a duplicate in an array of n + 1 numbers from 1 to n, with `i → nums[i]` as the "next" pointer.
 
 ## Stacks
+
+**What it is.** Last in, first out.
+
+**How it works.** `push` adds, `pop` takes the newest. Function calls work this way, which is why recursion can be rewritten with a stack.
+
+**Rules.** A **monotonic** stack keeps its values in order by popping the ones that can never matter again.
+
+### Going further
 
 ```mermaid
 flowchart TD
@@ -91,6 +129,12 @@ Two ideas are enough. (1) Keep finished terms on a stack; `*` and `/` change the
 
 ## Queues
 
+**What it is.** First in, first out.
+
+**Rules.** In JavaScript, use a `head` index instead of `shift()`. A **deque** allows both ends.
+
+### Going further
+
 **Monotonic queue: maximum of each window.** Keep indexes whose values *fall*. A new larger value makes all smaller ones before it useless for good: they are older *and* smaller. The front is the maximum; drop it when it leaves the window.
 
 ```text
@@ -108,6 +152,12 @@ nums 1 3 -1 -3 5, k = 3        (values in the queue)
 
 ## Design problems in this family
 
+**What it is.** Building a structure that must do several operations quickly.
+
+**How it works.** List the operations and their required cost, then combine structures until each is met.
+
+### Going further
+
 | Problem | Combination |
 |---|---|
 | LRU cache | Map + doubly linked list |
@@ -119,6 +169,10 @@ nums 1 3 -1 -3 5, k = 3        (values in the queue)
 Idea behind all: *each structure repairs the weakness of the other.*
 
 ## Basics you must be able to explain
+
+**What it is.** The short definitions and costs behind everything above.
+
+### Going further
 
 **What is a linked list?** Each node knows its value and where the next node is. There is no index: for the 500th item you walk 500 steps. In exchange, inserting after a node you *already hold* changes two pointers.
 

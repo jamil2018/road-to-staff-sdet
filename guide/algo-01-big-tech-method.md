@@ -5,6 +5,18 @@
 
 Read chapter 3 first. It has the pattern map. This track goes deeper, one family at a time.
 
+## How to study this chapter
+
+This chapter is the method that every later algorithm chapter uses: understand the round, estimate, choose, code, test.
+
+```mermaid
+flowchart LR
+  A["The round"]:::sys --> B["Input size"]:::key --> C["Complexity"]:::key --> D["Recursion"]:::sys --> E["When stuck"]:::sys --> F["Test it"]:::good
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
 ## Start with a 30-second trace
 
 | Step | What you say for “find a repeated test ID” |
@@ -18,6 +30,12 @@ Read chapter 3 first. It has the pattern map. This track goes deeper, one family
 **Brute force** is the direct method you can explain before optimizing. An **invariant** is a statement that stays true at an agreed point in each step. Before reading the next ID, the set contains exactly the IDs already visited. That is why a lookup gives the right answer. Explain this rule before coding. Then test empty input, all distinct IDs, and a duplicate close to the end.
 
 ## What the round looks like
+
+**What it is.** An **algorithm** is a clear list of steps that solves a problem. The round asks you to find one, explain it and code it while someone watches.
+
+**How it works.** One or two problems in about 45 minutes. They score how you understand, plan, code, test and talk.
+
+### Going further
 
 Companies differ and change their format, so ask your recruiter. Typical: 45 to 60 minutes, one or two medium problems or one hard, often in a plain editor without running code. For SDET roles some rounds add "now test it" or a practical task.
 
@@ -40,6 +58,21 @@ flowchart TD
 
 ## Let the input size choose for you
 
+**What it is.** The limits in the problem tell you how slow a solution may be.
+
+**How it works.** A computer does very roughly 10⁷ to 10⁸ simple JavaScript steps per second. Put `n` into each cost and see which fits.
+
+| n up to | Affordable |
+|---|---|
+| 20 | O(2ⁿ) |
+| 1,000 | O(n²) |
+| 100,000 | O(n log n) |
+| 10,000,000 | O(n) |
+
+**Rules.** This is a guide, not a promise. Say your estimate aloud.
+
+### Going further
+
 | n up to | Affordable | Typical idea |
 |---|---|---|
 | 12 | n! | Permutations |
@@ -54,6 +87,12 @@ Roughly 10⁸ simple steps take about a second. So ask "how large can n be?" It 
 
 ## Complexity you must be able to derive
 
+**What it is.** Time and memory cost, worked out from the code instead of remembered.
+
+**How it works.** Ask how often each line runs. A loop that halves runs log n times. A recursion costs the number of calls times the work in each.
+
+### Going further
+
 - **Nested loops that do not reset** (sliding window, monotonic stack): count how often each *element* is touched, not how the loops look. Usually O(n).
 - **Halving:** O(log n).
 - **Divide in two, linear merge:** T(n) = 2T(n/2) + n = O(n log n). There are log n levels with n work each.
@@ -63,6 +102,23 @@ Roughly 10⁸ simple steps take about a second. So ask "how large can n be?" It 
 - **Space** includes the recursion depth: O(h) for a tree. That is O(n) for a tree shaped like a list.
 
 ## Recursion you can trust
+
+**What it is.** A function that solves a problem by calling itself on a smaller one.
+
+**How it works.** Three parts: a **base case** that stops, a step that makes the problem smaller, and a way to combine the answer.
+
+```ts
+function sum(list: number[], i = 0): number {
+  if (i === list.length) return 0;       // base case
+  return list[i] + sum(list, i + 1);     // smaller problem, then combine
+}
+```
+
+<!-- sim: recursion-stack -->
+
+**Rules.** Trust the call on the smaller input; check only the base and the combination. Very deep recursion overflows the stack.
+
+### Going further
 
 Do not trace every call. Think like this:
 
@@ -74,6 +130,12 @@ Do not trace every call. Think like this:
 If you cannot write sentence 1, the code will not work.
 
 ## When you are stuck
+
+**What it is.** A fixed list of moves for when no idea comes.
+
+**How it works.** Solve a tiny case by hand, write the simple solution, find the repeated work, and ask which structure removes it.
+
+### Going further
 
 ```mermaid
 flowchart TD
@@ -91,6 +153,10 @@ A precise question: "I have O(n²), and the repeated work is finding the maximum
 
 ## Sentences that keep you in control
 
+**What it is.** Ready phrases that keep the interviewer informed while you think.
+
+### Going further
+
 - "Let me restate it, to be sure that I have it right."
 - "The simple way is O(n²). I'll look for something better before I write code."
 - "I'm choosing the map because lookups are the repeated work. It costs O(n) memory."
@@ -98,6 +164,12 @@ A precise question: "I have O(n²), and the repeated work is finding the maximum
 - "I see a bug: with an empty input, this line fails. I'll fix it."
 
 ## Test like an SDET
+
+**What it is.** Checking your own code by hand before you say "done".
+
+**How it works.** Trace a normal case, then empty, one item, duplicates, and the edges of the input.
+
+### Going further
 
 Always try: empty, one element, two elements, all equal, sorted, reversed, negative, zero, maximum size, answer at the first and at the last position, no answer. Choose the three that threaten *your* code, and say why.
 
@@ -202,6 +274,10 @@ Keep an **error log** with the *reason*: wrong pattern, right pattern but wrong 
 **You are ready when** you solve most unseen mediums in 25 minutes while speaking, name the pattern of 9 in 10 before coding, and your first version is usually right.
 
 ## The JavaScript toolbox
+
+**What it is.** The few built-in tools you use all the time: `Map`, `Set`, `sort((a, b) => a - b)`, `push`, `pop`, spread and destructuring.
+
+### Going further
 
 | Need | Use | Careful |
 |---|---|---|

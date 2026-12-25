@@ -3,6 +3,18 @@
 > [!TIP]
 > **Remember:** binary search does not need a sorted array. It needs a question whose answer flips once.
 
+## How to study this chapter
+
+**Searching** finds something, **sorting** puts things in order so searching becomes cheap, and a **heap** keeps just enough order to hand you the next most important item.
+
+```mermaid
+flowchart LR
+  A["Binary search"]:::key --> B["Sorting"]:::sys --> C["Heaps"]:::sys --> D["Greedy with a heap"]:::good
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
 ## Start with one search and one ranking question
 
 | Need | Structure | What stays true |
@@ -15,6 +27,14 @@
 Trace the heap with `4, 9, 2, 8`. Keep 4 and 9. Discard 2 because it is smaller than the current minimum 4. When 8 arrives, replace 4 with 8. The two kept durations are 8 and 9, and the root is 8. You only need to compare new arrivals with that root.
 
 ## One template for all
+
+**What it is.** Binary search written as "find the first position where the answer becomes yes".
+
+**How it works.** Keep a half-open range `[low, high)`. If `mid` says yes, the first yes is at `mid` or before. Otherwise it is after.
+
+<!-- sim: binary-search -->
+
+### Going further
 
 ```mermaid
 flowchart LR
@@ -50,15 +70,39 @@ If "no yes at all" is possible, set `high` one beyond the end.
 
 ## Rotated array
 
+**What it is.** A sorted list cut and swapped, such as `[5, 7, 9, 1, 3]`.
+
+**How it works.** At any middle, at least one half is still sorted. Check whether the target lies inside that half.
+
+### Going further
+
 `7 9 11 1 3 5`: cut it anywhere, and **at least one half is sorted**. Check whether the target lies inside the sorted half (a simple range test). If not, take the other.
 
 With duplicates, `a[low] === a[mid] === a[high]` tells you nothing. Move both ends by one; worst case O(n). It is a common follow-up.
 
 ## Median of two sorted arrays (the famous hard one)
 
+**What it is.** The middle value of two sorted lists together, without merging them.
+
+**How it works.** Choose a cut in each list so that the left parts hold half of all items and every left item is at most every right item. Binary search the cut.
+
+### Going further
+
 Idea: choose a cut in the shorter array. The cut in the other follows, because the left side must hold half of all numbers. Correct when `leftA ≤ rightB` and `leftB ≤ rightA`. If `leftA > rightB`, move the cut left. O(log(min(m, n))). Use −∞ and +∞ at the edges. Understand the picture; derive the code from it.
 
 ## Sorting: what you must know
+
+**What it is.** Putting items in order.
+
+| Algorithm | Idea | Time | Extra memory | Keeps equal order |
+|---|---|---|---|---|
+| Merge sort | split, sort, merge | O(n log n) | O(n) | yes |
+| Quicksort | split around a pivot | O(n log n), worst O(n²) | O(log n) | no |
+| Counting sort | count each value | O(n + k) | O(k) | yes |
+
+**Rules.** JavaScript's `sort` compares as text unless you pass a function, and changes the array.
+
+### Going further
 
 | | Average | Worst | Memory | Stable |
 |---|---|---|---|---|
@@ -89,6 +133,14 @@ function mergeSort(a: number[]): number[] {
 **Custom order:** arrange numbers to form the largest one: compare `b + a` with `a + b` as strings. **Three colors** (0, 1, 2 in one pass): three pointers, and after swapping with the right side do *not* move forward, because the new value is unchecked.
 
 ## Heaps
+
+**What it is.** A tree stored in an array where each parent is smaller than its children.
+
+**How it works.** Children of `i` are at `2i+1` and `2i+2`. Add at the end and swap up. Remove the top, move the last item there and swap down.
+
+**Rules.** JavaScript has no built-in heap, so be ready to write it.
+
+### Going further
 
 ```mermaid
 flowchart TD
@@ -126,6 +178,12 @@ Array `[1, 3, 2, 7, 5, 4]`. Parent `(i−1)>>1`, children `2i+1`, `2i+2`. A pare
 **Lazy deletion:** heaps cannot remove from the middle. Mark items as deleted, and skip them when they reach the top. Needed for "median of a sliding window".
 
 ## Greedy with a heap: task scheduler
+
+**What it is.** Repeatedly take the most urgent item, where "most urgent" changes as you go.
+
+**How it works.** A heap gives that item in O(log n) each time.
+
+### Going further
 
 *Tasks with letters; the same letter needs a pause of n.* Always run the most frequent available one. Or use the formula: with maximum count f, and m letters that have it: `max(total, (f − 1) × (n + 1) + m)`. Explain the picture: f − 1 full blocks plus a last row.
 

@@ -3,6 +3,16 @@
 > [!TIP]
 > **Remember:** backtracking = choose, explore, undo. Greedy = choose and never look back, but only with a proof.
 
+## How to study this chapter
+
+Three different ways to make choices.
+
+| Way | Idea | Cost |
+|---|---|---|
+| Backtracking | try every choice, undo, try the next | exponential |
+| Greedy | take the best-looking choice and never look back | cheap, must be proven |
+| Bits | store yes/no choices inside one number | very compact |
+
 ## Start with three kinds of decisions
 
 | Situation | Method | Reason |
@@ -16,6 +26,21 @@
 **Greedy** commits to one choice at a time. A plausible local choice needs a proof that it can be part of a best overall answer. For **bits**, read `0101` from the right starting at position zero. Positions 0 and 2 are on. A mask such as `0100` checks position 2 without touching the other positions.
 
 ## Backtracking
+
+**What it is.** Exploring a tree of decisions depth first.
+
+```ts
+function subsets(items: number[], i = 0, chosen: number[] = [], out: number[][] = []) {
+  if (i === items.length) { out.push([...chosen]); return out; }  // copy!
+  chosen.push(items[i]); subsets(items, i + 1, chosen, out);      // take it
+  chosen.pop();          subsets(items, i + 1, chosen, out);      // skip it
+  return out;
+}
+```
+
+**Rules.** Undo exactly what you did. Stop a branch as soon as it cannot succeed.
+
+### Going further
 
 ```mermaid
 flowchart TD
@@ -60,6 +85,14 @@ One template, four variants:
 
 ## Greedy
 
+**What it is.** At each step take what looks best now.
+
+**How it works.** It is right only if that choice never blocks a better total. Coins 1, 3, 4 making 6: greedy gives 4+1+1, the best is 3+3.
+
+**Rules.** Either give a reason (an exchange argument) or find a counterexample.
+
+### Going further
+
 | Problem | Safe choice | Why it is safe |
 |---|---|---|
 | Most meetings without overlap | Ends first | Swapping it in never causes a new overlap |
@@ -73,6 +106,19 @@ One template, four variants:
 In the interview: say the greedy idea, *try to break it* with a small case, then give the exchange argument in one or two sentences. If you find a counterexample, you have saved yourself; say that too.
 
 ## Bits
+
+**What it is.** A number is stored as a row of 0s and 1s. You can read and set each position.
+
+| Operation | Code | Example |
+|---|---|---|
+| is bit `i` on? | `(x >> i) & 1` | 5 is `101`, bit 2 is 1 |
+| turn it on | `x \| (1 << i)` | |
+| remove lowest 1 | `x & (x - 1)` | `110` becomes `100` |
+| same pairs cancel | `a ^ a === 0` | find the single number |
+
+**Rules.** JavaScript bit operators work on 32-bit signed integers.
+
+### Going further
 
 | Operation | Effect |
 |---|---|
@@ -91,6 +137,10 @@ In the interview: say the greedy idea, *try to break it* with a small case, then
 In JavaScript, bit operations use **signed 32-bit** numbers: `1 << 31` is negative. Use `>>> 0` for unsigned, or `BigInt`.
 
 ## Mathematics that comes up
+
+**What it is.** Small tools: remainder, greatest common divisor, primes, counting choices.
+
+### Going further
 
 ```ts
 const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
@@ -207,6 +257,12 @@ count the ones: repeat this until 0. For 12: 1100 → 1000 → 0000, so 2 rounds
 "From the end: for position i, choose a random j from 0 to i, inclusive, and swap. The last position gets each card with 1/n. The one before gets each of the rest with 1/(n−1), and so on: n! equally likely orders. If I chose j from *all* n positions each time, there would be nⁿ paths for n! orders, and this doesn't divide evenly for n > 2. So some orders would be more likely. I'd test it with 60,000 shuffles of three cards: each of the 6 orders should occur about 10,000 times."
 
 ## Concurrency questions for JavaScript
+
+**What it is.** Problems about many asynchronous jobs: limit how many run, retry, order results.
+
+**How it works.** Re-read the event loop section in chapter 2 first; these are its rules applied.
+
+### Going further
 
 Some companies replace a problem with one of these. You have practiced most of them:
 

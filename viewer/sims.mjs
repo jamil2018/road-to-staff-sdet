@@ -155,4 +155,86 @@ await queue.delete(message);`,
       { lines: [5], note: 'Worker 2 deletes the message. Now it is gone for good.', boxes: [[], ['dead'], ['done'], ['1']] },
     ],
   },
+  'recursion-stack': {
+    title: 'Simulation: the call stack during sum([4, 7])',
+    prompt: 'Which call finishes first?',
+    code: `function sum(list, i = 0) {
+  if (i === list.length) return 0;
+  return list[i] + sum(list, i + 1);
+}
+sum([4, 7]);`,
+    boxes: ['Call stack (newest on top)', 'Returned values'],
+    steps: [
+      { lines: [5], note: 'The first call starts.', boxes: [['sum i=0'], []] },
+      { lines: [3], note: 'It needs the rest first, so it waits and calls again.', boxes: [['sum i=1', 'sum i=0 (waits)'], []] },
+      { lines: [3], note: 'The same again.', boxes: [['sum i=2', 'sum i=1 (waits)', 'sum i=0 (waits)'], []] },
+      { lines: [2], note: 'Base case: nothing is left, so return 0.', boxes: [['sum i=1', 'sum i=0 (waits)'], ['i=2 gives 0']] },
+      { lines: [3], note: 'The waiting call can now finish: 7 + 0.', boxes: [['sum i=0'], ['i=2 gives 0', 'i=1 gives 7']] },
+      { lines: [3], note: '4 + 7. The newest call finished first, the oldest last.', boxes: [[], ['i=2 gives 0', 'i=1 gives 7', 'i=0 gives 11']] },
+    ],
+  },
+  'reverse-list': {
+    title: 'Simulation: reverse 1 → 2 → 3',
+    prompt: 'What must you remember before you turn an arrow?',
+    code: `let previous = null;
+let current = head;
+while (current) {
+  const next = current.next;
+  current.next = previous;
+  previous = current;
+  current = next;
+}
+return previous;`,
+    boxes: ['previous (reversed part)', 'current', 'not yet visited'],
+    steps: [
+      { lines: [1, 2], note: 'Nothing is reversed yet.', boxes: [['null'], ['1'], ['2 → 3']] },
+      { lines: [4, 5, 6, 7], note: 'Save 2, point 1 back to nothing, then move on.', boxes: [['1 → null'], ['2'], ['3']] },
+      { lines: [4, 5, 6, 7], note: 'Save 3, point 2 back to 1.', boxes: [['2 → 1 → null'], ['3'], []] },
+      { lines: [4, 5, 6, 7], note: 'Point 3 back to 2. current is now null, so the loop ends.', boxes: [['3 → 2 → 1 → null'], ['null'], []] },
+      { lines: [9], note: 'previous is the new head.', boxes: [['3 → 2 → 1 → null'], ['null'], []] },
+    ],
+  },
+  'bfs': {
+    title: 'Simulation: breadth-first search from A',
+    prompt: 'Edges: A to B and C, B to D, C to D. In which order are the nodes visited?',
+    code: `const queue = ['A'];
+const seen = new Set(['A']);
+for (let head = 0; head < queue.length; head++) {
+  const node = queue[head];
+  for (const next of graph.get(node)) {
+    if (seen.has(next)) continue;
+    seen.add(next);
+    queue.push(next);
+  }
+}`,
+    boxes: ['Visiting', 'Waiting in queue', 'Seen', 'Visit order'],
+    steps: [
+      { lines: [1, 2], note: 'Start: A is claimed and waiting.', boxes: [[], ['A'], ['A'], []] },
+      { lines: [4, 7, 8], note: 'Visit A. Its neighbours B and C are new.', boxes: [['A'], ['B', 'C'], ['A', 'B', 'C'], ['A']] },
+      { lines: [4, 7, 8], note: 'Visit B, which was added first. D is new.', boxes: [['B'], ['C', 'D'], ['A', 'B', 'C', 'D'], ['A', 'B']] },
+      { lines: [6], note: 'Visit C. D is already claimed, so it is not added twice.', boxes: [['C'], ['D'], ['A', 'B', 'C', 'D'], ['A', 'B', 'C']] },
+      { lines: [4], note: 'Visit D. The queue is used up. Nodes came out in order of distance from A.', boxes: [['D'], [], ['A', 'B', 'C', 'D'], ['A', 'B', 'C', 'D']] },
+    ],
+  },
+  'coin-change': {
+    title: 'Simulation: fewest coins to make 6 from 1, 3 and 4',
+    prompt: 'Greedy takes 4 first. Is that the best?',
+    code: `const best = [0];
+for (let amount = 1; amount <= 6; amount++) {
+  best[amount] = Infinity;
+  for (const coin of [1, 3, 4]) {
+    if (coin <= amount) best[amount] = Math.min(best[amount], best[amount - coin] + 1);
+  }
+}`,
+    boxes: ['amount', 'Choices: previous best + 1', 'best[0..amount]'],
+    steps: [
+      { lines: [1], note: 'Zero needs zero coins.', boxes: [['0'], [], ['0']] },
+      { lines: [5], note: 'Only coin 1 fits.', boxes: [['1'], ['coin 1: 1'], ['0 1']] },
+      { lines: [5], note: 'Only coin 1 fits again.', boxes: [['2'], ['coin 1: 2'], ['0 1 2']] },
+      { lines: [5], note: 'Coin 3 alone beats three ones.', boxes: [['3'], ['coin 1: 3', 'coin 3: 1'], ['0 1 2 1']] },
+      { lines: [5], note: 'Coin 4 alone.', boxes: [['4'], ['coin 1: 2', 'coin 3: 2', 'coin 4: 1'], ['0 1 2 1 1']] },
+      { lines: [5], note: '1 + 4.', boxes: [['5'], ['coin 1: 2', 'coin 3: 3', 'coin 4: 2'], ['0 1 2 1 1 2']] },
+      { lines: [5], note: 'Coin 3 wins: 3 + 3 uses two coins. Greedy would have used three (4 + 1 + 1).', boxes: [['6'], ['coin 1: 3', 'coin 3: 2', 'coin 4: 3'], ['0 1 2 1 1 2 2']] },
+    ],
+  },
 };

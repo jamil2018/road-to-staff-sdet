@@ -17,6 +17,18 @@ flowchart LR
   classDef key fill:#fff3bf,stroke:#e67700,color:#111
 ```
 
+## How to study this chapter
+
+A **graph** is things and the connections between them: builds and dependencies, pages and links, rooms and doors.
+
+```mermaid
+flowchart LR
+  A["Model it"]:::key --> B["Walk it: BFS, DFS"]:::sys --> C["Cycles, order"]:::sys --> D["Weights: Dijkstra"]:::sys --> E["Groups: union-find"]:::good
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
 ## Start by drawing one build’s dependencies
 
 ~~~mermaid
@@ -35,6 +47,16 @@ An **in-degree** counts arrows pointing into a node. Start with Build at zero. R
 
 ## Finding the graph
 
+**What it is.** Many problems hide a graph. Name the **nodes** and the **edges** first.
+
+```ts
+const graph = new Map<string, string[]>([['build', ['test']], ['test', ['deploy']], ['deploy', []]]);
+```
+
+**Rules.** An edge is **directed** (one way) or not, and may have a **weight** (cost).
+
+### Going further
+
 | Problem | Node | Edge |
 |---|---|---|
 | Grid with walls | Cell | Neighboring cell |
@@ -47,6 +69,16 @@ An **in-degree** counts arrows pointing into a node. Start with Build at zero. R
 The last line is the most important trick in hard problems: **put into the state everything that changes what you may do next.** The same cell with a new key is a new node.
 
 ## BFS, correct
+
+**What it is.** Breadth-first search visits all nodes one step away, then two steps, and so on.
+
+**How it works.** A queue holds what to visit next, a set holds what is already claimed.
+
+<!-- sim: bfs -->
+
+**Rules.** Mark a node visited when you **add** it to the queue, or it gets added many times. Cost O(nodes + edges).
+
+### Going further
 
 ```ts
 const seen = new Set([start]);
@@ -77,6 +109,12 @@ minute 0    minute 1    minute 2    minute 4
 
 ## Cycles
 
+**What it is.** A path that returns to where it started.
+
+**How it works.** In a directed graph, DFS with three states: not seen, in the current path, finished. Reaching a node that is in the current path means a cycle.
+
+### Going further
+
 - **Undirected:** a visited neighbor that is not where you came from. Or: union-find connects two that already belong together.
 - **Directed:** three colors. White: new. Gray: on the current path. Black: finished. **An edge to gray is a cycle.** An edge to black is not: two paths may lead to the same place.
 
@@ -95,6 +133,12 @@ function hasCycle(graph: number[][]): boolean {
 
 ## Topological sort
 
+**What it is.** An order in which every task comes after the tasks it needs.
+
+**How it works.** Repeatedly take a task with no unmet needs and remove it. If tasks are left over, there is a cycle.
+
+### Going further
+
 Take away what has no open dependency, and repeat. If something is left: a cycle. O(V + E).
 
 **Alien alphabet:** the difficulty is to *find the edges*. Compare neighbors in the list; only the **first** different letter tells you something. And `abc` before `ab` is impossible.
@@ -102,6 +146,14 @@ Take away what has no open dependency, and repeat. If something is left: a cycle
 **How long with unlimited machines?** The longest path: `finish[job] = duration + max(finish[dependencies])`. That is the critical path of a CI pipeline: a nice link to your work.
 
 ## Dijkstra
+
+**What it is.** The cheapest path when edges have different costs.
+
+**How it works.** Always continue from the cheapest reached node, using a heap, and improve its neighbours' costs.
+
+**Rules.** It is not correct with negative costs.
+
+### Going further
 
 Always settle the nearest open node. Why may you? Every other way to it leads over a node that is already farther away, and costs are not negative.
 
@@ -121,6 +173,12 @@ Always settle the nearest open node. Why may you? Every other way to it leads ov
 
 ## Union-find
 
+**What it is.** A structure that answers "are these two in the same group?" while groups are being joined.
+
+**How it works.** Each item points to a parent; the top one names the group. Path compression keeps the chains short.
+
+### Going further
+
 ```mermaid
 flowchart BT
   B(("b")):::sys --> A(("a")):::good
@@ -139,11 +197,19 @@ Each group has a representative. `find` walks up and shortens the way. Best when
 
 ## Clone, bipartite, bridges
 
+**What it is.** Three classic uses of a walk: copy a graph, split it into two sides, find edges whose removal disconnects it.
+
+### Going further
+
 - **Clone a graph:** map from old to new. Put the copy into the map *before* visiting neighbors, or cycles never end.
 - **Bipartite** (two groups, no edge inside a group): color in turns with BFS. Two neighbors with the same color: impossible. Do not forget separate parts.
 - **Bridges** (connections whose loss splits the network): DFS with entry times and "lowest reachable time" (Tarjan). Rare; know that it exists and is O(V + E).
 
 ## Basics you must be able to explain
+
+**What it is.** The definitions behind everything above.
+
+### Going further
 
 **A graph is things and connections.** *Directed:* "A needs B" is not "B needs A". *Weighted:* connections have a cost. A tree is a graph that is connected and has no cycle.
 
