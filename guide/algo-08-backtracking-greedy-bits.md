@@ -3,7 +3,57 @@
 > [!TIP]
 > **Remember:** backtracking = choose, explore, undo. Greedy = choose and never look back, but only with a proof.
 
+## How to study this chapter
+
+Three different ways to make choices.
+
+| Way | Idea | Cost |
+|---|---|---|
+| Backtracking | try every choice, undo, try the next | exponential |
+| Greedy | take the best-looking choice and never look back | cheap, must be proven |
+| Bits | store yes/no choices inside one number | very compact |
+
+## Start with three kinds of decisions
+
+| Situation | Method | Reason |
+|---|---|---|
+| Try device and browser combinations under a constraint | Backtracking | Keep a partial choice, explore it, then undo it |
+| Fit the most non-overlapping meetings on one calendar | Greedy | Picking the earliest finish leaves room and can be proved safe |
+| Track which of four features are enabled | Bit mask | One bit per feature can represent on or off |
+
+**Backtracking** tries a path, stops if it cannot lead to a solution, and returns to try another choice. For devices `[phone, tablet]` and browsers `[A, B]`, try phone with A, then remove A before trying phone with B. If phone with A is disallowed, discard that branch.
+
+**Greedy** commits to one choice at a time. A plausible local choice needs a proof that it can be part of a best overall answer. For **bits**, read `0101` from the right starting at position zero. Positions 0 and 2 are on. A mask such as `0100` checks position 2 without touching the other positions.
+
 ## Backtracking
+
+**What it is.** Exploring a tree of decisions depth first.
+
+```ts
+function subsets(items: number[], i = 0, chosen: number[] = [], out: number[][] = []) {
+  if (i === items.length) { out.push([...chosen]); return out; }  // copy!
+  chosen.push(items[i]); subsets(items, i + 1, chosen, out);      // take it
+  chosen.pop();          subsets(items, i + 1, chosen, out);      // skip it
+  return out;
+}
+```
+
+### Step by step
+
+1. Choose.
+2. Check.
+3. Recurse.
+4. Undo.
+5. Save copies of complete answers.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Output size bounds the cost | Say it |
+| 2 | Prune before recursing | Cheaper |
+
+### In detail
 
 ```mermaid
 flowchart TD
@@ -46,7 +96,61 @@ One template, four variants:
 
 **Cost:** subsets 2ⁿ × n, permutations n! × n, parentheses: Catalan number, about 4ⁿ / n^1.5. If only the *count* is asked, think of dynamic programming first.
 
+### A worked example
+
+Subsets of `[1, 2]`:
+
+| chosen | Action |
+|---|---|
+| `[1]` | took 1 |
+| `[1, 2]` | took 2, record |
+| `[1]` | undo 2, skip it, record |
+| `[]` | undo 1 |
+| `[2]` | took 2, record |
+| `[]` | skip 2, record |
+
+### Common mistakes
+
+- Saving `chosen` itself instead of a copy, so every result ends empty.
+- Forgetting to undo.
+
+### In testing work
+
+It generates all combinations of options. With many options that explodes, so test pairs of values instead of every combination (pairwise testing).
+
+### Say it in an interview
+
+"I will draw the first two levels of the decision tree."
+
+Then they usually push:
+
+- **"Can you cut work?"** Stop a branch as soon as it cannot succeed, for example when the sum already passes the target.
+
 ## Greedy
+
+**What it is.** At each step take what looks best now.
+
+**How it works.** It is right only if that choice never blocks a better total. Coins 1, 3, 4 making 6: greedy gives 4+1+1, the best is 3+3.
+
+### A worked example
+
+Meetings `[1,4] [2,3] [3,5]`: take the one that *ends* first, `[2,3]`, then `[3,5]`: two meetings. Taking the earliest start would give only `[1,4]`.
+
+### Step by step
+
+1. Propose a rule.
+2. Hunt for a counterexample.
+3. Argue by exchange.
+4. Implement, usually after sorting.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Plausible is not proven | Test small cases |
+| 2 | If it fails, consider DP | The usual fallback |
+
+### In detail
 
 | Problem | Safe choice | Why it is safe |
 |---|---|---|
@@ -60,7 +164,56 @@ One template, four variants:
 
 In the interview: say the greedy idea, *try to break it* with a small case, then give the exchange argument in one or two sentences. If you find a counterexample, you have saved yourself; say that too.
 
+### In code
+
+```ts
+function mostMeetings(m: [number, number][]): number {
+  let count = 0, free = -Infinity;
+  for (const [start, end] of [...m].sort((a, b) => a[1] - b[1]))
+    if (start >= free) { count++; free = end; }
+  return count;
+}
+```
+
+### Common mistakes
+
+- Sorting by start or by length without testing the rule.
+- Not asking whether meetings that touch count as overlapping.
+
+### In testing work
+
+The touching case (`[1,2]` and `[2,3]`) is a boundary test. A brute force over all subsets of a small list is a good judge of any greedy rule.
+
+### Say it in an interview
+
+"For meeting selection, taking the earliest end leaves the most room."
+
 ## Bits
+
+**What it is.** A number is stored as a row of 0s and 1s. You can read and set each position.
+
+| Operation | Code | Example |
+|---|---|---|
+| is bit `i` on? | `(x >> i) & 1` | 5 is `101`, bit 2 is 1 |
+| turn it on | `x \| (1 << i)` | |
+| remove lowest 1 | `x & (x - 1)` | `110` becomes `100` |
+| same pairs cancel | `a ^ a === 0` | find the single number |
+
+### Step by step
+
+1. Number the positions.
+2. Build a mask with shift.
+3. Test, set or clear.
+4. Iterate subsets from 0 to 2^n − 1.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | 32-bit limit | `1 << 31` is negative |
+| 2 | Parenthesise | Bit operators bind weakly |
+
+### In detail
 
 | Operation | Effect |
 |---|---|
@@ -78,7 +231,45 @@ In the interview: say the greedy idea, *try to break it* with a small case, then
 
 In JavaScript, bit operations use **signed 32-bit** numbers: `1 << 31` is negative. Use `>>> 0` for unsigned, or `BigInt`.
 
+### A worked example
+
+Permissions read = 1, write = 2, run = 4. A user with 5 (`101`) can read and run. `5 & 2` is 0, so no write. `5 | 2` gives 7.
+
+### Common mistakes
+
+- `x & mask == 0` compares first, because `==` binds tighter. Write `(x & mask) === 0`.
+- Using bit tricks where a `Set` is clearer and fast enough.
+
+### In testing work
+
+Feature flags and permissions packed into one number need tests for each bit alone, all off, all on, and that changing one leaves the others.
+
+### Say it in an interview
+
+"A mask of n bits can represent which of n items are used."
+
 ## Mathematics that comes up
+
+**What it is.** Small tools: remainder, greatest common divisor, primes, counting choices.
+
+### A worked example
+
+`gcd(48, 18)` → `gcd(18, 12)` → `gcd(12, 6)` → `gcd(6, 0)` = 6.
+
+### Step by step
+
+1. Recognise the tool.
+2. State the formula.
+3. Watch overflow and negatives.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | `%` keeps the sign in JavaScript | Add the modulus |
+| 2 | Check divisors only up to the square root | Primality |
+
+### In detail
 
 ```ts
 const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
@@ -91,7 +282,29 @@ const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
 - **Random line of an endless stream (reservoir):** replace the kept one with the i-th with probability 1/i. In the end each has 1/n.
 - **Overflow:** JavaScript has none for small integers, but loses exactness above 2⁵³. In Java or C++, `(low + high) / 2` can overflow. Mention it.
 
+### Common mistakes
+
+- Multiplying large numbers before taking the remainder and losing exactness.
+- A negative remainder: `-1 % 5` is `-1` in JavaScript.
+
+### In testing work
+
+Money in floating point is the classic bug: `0.1 + 0.2 !== 0.3`. Store cents as whole numbers, and test rounding at half a cent.
+
+### Say it in an interview
+
+"gcd(a, b) equals gcd(b, a mod b) until b is zero."
+
 ## In depth: combination sum, with every call visible
+
+| Choice so far | Remaining total | Next decision |
+|---|---|---|
+| Empty | 5 | Try 2, then 3, then 5 |
+| 2 | 3 | An additional 3 completes the sum |
+| 3 | 2 | Restrict later choices to 3 or larger so you skip reversing `[2, 3]` |
+| 5 | 0 | Record a copy of the current choices |
+
+**Backtracking** edits a temporary list, explores that choice, and undoes it afterward. Reusing the same index allows repeats. Keeping indexes from decreasing gives each combination a canonical order. The early “too large” stop assumes sorted positive numbers; state that input rule before using it.
 
 *Numbers 2, 3, 5. All combinations that give 5. Numbers may be repeated.*
 
@@ -130,6 +343,10 @@ rest 5  []
 
 ## In depth: how to prove greedy, and how to break it
 
+**Try a swap.** In any optimal schedule, replace its first meeting with the feasible meeting that ends earliest. The remaining meetings can still start when planned.
+
+An **exchange argument** shows that one greedy choice can be part of an optimal answer. After the swap, apply the same reasoning to the remaining free time. State the objective and assumptions: maximize the number of non-overlapping meetings of equal value on one calendar. If meetings carry different values, preserving the number of meetings no longer proves the result you want.
+
 *Most meetings in one room.* Three ideas that all sound sensible:
 
 | Idea | Counterexample | |
@@ -143,6 +360,14 @@ rest 5  []
 **In the interview:** try three nasty cases first (one long one, two overlapping, equal ends). Only then say "I believe that greedy works, because…". Somebody who destroys their own idea makes a better impression than somebody who is lucky.
 
 ## In depth: bits, with real digits
+
+| Operation on flags `011` | Result |
+|---|---|
+| Check bit `010` with AND | `010`, so the flag is on |
+| Turn on `100` with OR | `111` |
+| Turn off `010` using an inverted mask and AND | `001` |
+
+A **bit mask** selects a set of bit positions. AND keeps positions present in both operands, and OR turns on positions present in either. Line up fixed-width binary digits before translating to JavaScript. Number-based bitwise operations use 32-bit integer representations, so explicitly choose wider data when your flags exceed that range.
 
 ```text
 x         = 12  = 1100
@@ -175,9 +400,60 @@ count the ones: repeat this until 0. For 12: 1100 → 1000 → 0000, so 2 rounds
 
 ## Concurrency questions for JavaScript
 
+**What it is.** Problems about many asynchronous jobs: limit how many run, retry, order results.
+
+**How it works.** Re-read the event loop section in chapter 2 first; these are its rules applied.
+
+### A worked example
+
+```ts
+async function mapLimit<T, R>(items: T[], k: number, fn: (x: T) => Promise<R>) {
+  const out: R[] = [];
+  let next = 0;
+  async function worker() {
+    while (next < items.length) {
+      const i = next++;            // no await between check and take
+      out[i] = await fn(items[i]); // result keeps its place
+    }
+  }
+  await Promise.all(Array.from({ length: k }, worker));
+  return out;
+}
+```
+
+### Step by step
+
+1. Define the limit and the result order.
+2. Start up to the limit.
+3. When one finishes, start the next.
+4. Decide what a failure does.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Keep results by index | Order preserved |
+| 2 | Release the slot in `finally` | Or it leaks |
+
+### In detail
+
 Some companies replace a problem with one of these. You have practiced most of them:
 
 `promiseAll`, `mapLimit`, `retry`, `debounce`, `EventBus`, `TokenBucket`, `Mutex`. Others: throttle, memoize with expiry, async queue with priorities, flatten a nested array, `Promise.any`, a virtual DOM difference.
+
+### Common mistakes
+
+- `await` inside a loop, which runs one at a time.
+- `items.map(fn)` with no limit, which starts everything at once.
+- One failure rejecting early while other work carries on unnoticed.
+
+### In testing work
+
+This is how you create test data fast without flooding the server. Test that no more than `k` run at once, that order is kept, and what happens on a failure.
+
+### Say it in an interview
+
+"I will run k workers that each take the next index until none are left."
 
 ## Mixed practice: name the pattern
 

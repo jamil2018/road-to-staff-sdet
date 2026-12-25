@@ -23,7 +23,78 @@ mindmap
 > [!TIP]
 > **Remember:** Ask of every write: what if it happens twice, or at the same time?
 
+## How to study this chapter
+
+First how one request works, then how to test it, then the harder parts: contracts, databases and messages.
+
+```mermaid
+flowchart LR
+  A["HTTP"]:::key --> B["Test an endpoint"]:::sys --> C["Login and permissions"]:::sys --> D["Contracts"]:::sys --> E["SQL"]:::sys --> F["Queues and events"]:::good
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
+## Start with one order through four boundaries
+
+| Boundary | What you inspect | Bug you can find |
+|---|---|---|
+| HTTP reply | Status and returned order ID | A successful response is missing its ID |
+| Database | Rows for the logical order | A retry creates two orders |
+| Event delivery | `OrderPlaced` received by the worker | The same event reappears after a crash |
+| User outcome | Recorded confirmation | The customer gets two messages |
+
+An **endpoint** is a method and path, such as `POST /orders`. A **contract** is what the caller and provider agree to send and accept. A **queue** holds work for a **consumer**, the program that reads it and acts.
+
+An API timeout leaves the outcome uncertain. The order might already be saved. An **idempotency key** gives repeat requests for the same action one identity. Simulate losing the response after saving an order, retry with the same key, and check that the same order ID returns and only one order exists. Test the worker's confirmation effect separately.
+
 ## HTTP
+
+**What it is.** The language of the web: a **client** sends a request, a **server** sends back a response. An **API** is the set of requests a server accepts.
+
+**How it works.**
+
+```mermaid
+sequenceDiagram
+  participant C as Client
+  participant S as Server
+  C->>S: POST /orders (headers, JSON body)
+  S-->>C: 201 Created (headers, JSON body)
+```
+
+A request has a **method** (what to do), a **path** (on what), **headers** (extra facts such as who you are) and often a **body**.
+
+| Method | Means | Safe to repeat? |
+|---|---|---|
+| GET | read | yes, changes nothing |
+| PUT | replace | yes, same result |
+| DELETE | remove | yes, it stays removed |
+| POST | create or act | **no**, may create twice |
+
+| Status | Means |
+|---|---|
+| 2xx | it worked |
+| 4xx | the request is wrong: 401 who are you, 403 you may not, 404 not here, 409 conflict, 429 too many |
+| 5xx | the server failed |
+
+### Step by step
+
+1. The client finds the server's address and opens an encrypted connection.
+2. It sends method, path, headers and body.
+3. The server authenticates, checks permission and validates.
+4. It does the work.
+5. It answers with a status, headers and body.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Status says what kind of outcome | Do not return 200 with an error inside |
+| 2 | A missing reply does not mean failure | Retries need idempotency |
+| 3 | GET must not change data | Caches and crawlers repeat it |
+| 4 | Never trust client input | The server validates everything |
+
+### In detail
 
 A request has a method, path, headers and an optional body. A response has a status, headers and a body.
 
@@ -89,7 +160,42 @@ HTTP is **stateless**: the server does not remember the previous request. That i
 
 **Caching.** `Cache-Control: max-age=60` lets a client reuse the answer for 60 s. An `ETag` is a version label: the client sends `If-None-Match`, and the server replies 304 with no body if nothing changed. The same label prevents lost updates: `If-Match: "v7"` makes the server refuse with 412 when someone else changed the object. The dangerous bug: a *shared* cache stores a personal response, and Bob sees Ana's page. Test that personal responses carry `private` or `no-store`.
 
+### Common mistakes
+
+- Asserting only the status code.
+- Retrying a non-repeatable request automatically.
+
+### Say it in an interview
+
+"HTTP is a stateless request and response. I care about method semantics, especially which calls are safe to retry, status codes, headers for auth and caching, and timeouts."
+
+Then they usually push:
+
+- **"PUT or POST?"** PUT replaces a known resource and can be repeated; POST creates or triggers and needs an idempotency key to be repeated safely.
+
 ## What to test on an endpoint
+
+**What it is.** An **endpoint** is one method on one path. It is a promise: given this request, you get that result and these changes.
+
+**How it works.** Check five things: the status, the body, the effect (was it really saved?), who may call it, and what happens with bad input or a repeat.
+
+### Step by step
+
+1. Send a valid request and check status and body shape.
+2. Read the data back to prove the effect.
+3. Try no login, the wrong user and the wrong role.
+4. Send missing, wrong-type, huge and boundary input.
+5. Repeat and send in parallel.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | The response is a claim | Verify the stored state too |
+| 2 | Errors are part of the contract | Check status and error body |
+| 3 | Authorization is checked per object | Change ids in the request |
+
+### In detail
 
 1. **Happy path:** status, body, headers *and* the side effect (read it back).
 2. **Validation:** missing, null, wrong type, boundaries, too long, unknown fields, Unicode.
@@ -113,7 +219,44 @@ test('a member cannot read another member\'s invoice', async ({ api }) => {
 
 Validate the shape with a schema and the important values with explicit assertions. A schema alone accepts a wrong total.
 
+### Common mistakes
+
+- Testing only valid input with one user.
+- Never checking that user A cannot read user B's data.
+
+### Say it in an interview
+
+"For each endpoint I cover the happy path with its side effect, identity and permission, invalid input, repeats and concurrency, and the error contract."
+
 ## Authentication
+
+**What it is.** **Authentication** proves who you are. **Authorization** decides what you may do.
+
+**How it works.** You sign in once and receive a session cookie or a token. You send it with every request. The server checks it, then checks your rights for *this* object.
+
+### Step by step
+
+1. The user proves identity once.
+2. The server issues a session or token.
+3. The client sends it with each request.
+4. The server verifies it, including expiry.
+5. The server checks permission on the resource.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | 401 means not authenticated, 403 not allowed | Test both |
+| 2 | A JWT payload is readable by anyone | Never put secrets in it |
+| 3 | Logout and expiry must really end access | Test old tokens |
+
+### Common mistakes
+
+| Mistake | Do this instead |
+|---|---|
+| Testing only that the button is hidden | Call the API directly as the wrong user |
+
+### In detail
 
 ```mermaid
 sequenceDiagram
@@ -148,14 +291,100 @@ sequenceDiagram
 
 **CSRF and XSS, not the same.** *XSS:* the attacker's script runs *in your page*. *CSRF:* another site makes the user's browser send a request, and the cookie goes along. `HttpOnly` limits XSS theft, `SameSite` limits CSRF, and neither replaces the other.
 
+### Say it in an interview
+
+"Authentication says who, authorization says what. My most valuable tests try to reach another user's data by changing identifiers."
+
 ## REST, GraphQL, gRPC
+
+**What it is.** Three styles for offering an API.
+
+| Style | Idea | Watch for in tests |
+|---|---|---|
+| REST | many URLs, one per thing | status codes |
+| GraphQL | one URL, the client asks for the fields it wants | errors can come with status 200 |
+| gRPC | call a remote function, compact binary messages | its own status codes, streaming |
+
+### Picture it
+
+REST is a shop with a counter for each product. GraphQL is one counter where you hand over a list of exactly what you want. gRPC is a phone line between two departments who agreed on a form in advance.
+
+### A worked example
+
+The same question, "order 7 and its total":
+
+```http
+GET /orders/7                          → 404 if missing
+
+POST /graphql                          → 200 even on failure
+{ "query": "{ order(id: 7) { total } }" }
+{ "data": { "order": null }, "errors": [{ "message": "not found" }] }
+```
+
+A GraphQL test that checks only the status passes while the query fails.
+
+### Step by step
+
+1. Find the schema or specification.
+2. Check the style's error signal.
+3. Test compatibility when the schema changes.
+4. Test limits: page size, query depth, deadlines.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Schema changes can break old clients | Add, do not rename or remove |
+| 2 | In GraphQL check `errors` as well as status | 200 can still be a failure |
+| 3 | In gRPC set deadlines | A call can otherwise wait very long |
+
+### In detail
 
 - **REST:** resources and HTTP rules. Watch over- and under-fetching.
 - **GraphQL:** the client picks fields. Errors often arrive with status 200, so check `errors`. Test depth and cost limits, per-field authorization and N+1 queries.
 - **gRPC:** binary Protocol Buffers over HTTP/2, streaming. Never reuse a field number. Test deadlines and status codes.
 - **WebSocket:** test reconnect, ordering, missed messages and authentication expiry.
 
+### Common mistakes
+
+- Trusting a GraphQL 200 without reading `errors`.
+- Changing a gRPC field number.
+
+### Say it in an interview
+
+"The testing idea is the same for all three; what differs is where the contract lives and how errors are reported."
+
 ## Contract testing
+
+**What it is.** A **consumer** calls a service, the **provider** offers it. A contract test checks that they still agree, without running both together.
+
+**How it works.** The consumer records what it needs ("I read `id` and `total`"). The provider's build replays that expectation against the real provider. If a field disappears, the provider's build fails before release.
+
+```mermaid
+flowchart LR
+  C["Consumer test"]:::sys --> K["Contract file"]:::key --> P["Provider verifies it"]:::good
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
+### Step by step
+
+1. The consumer writes a test describing the request and the fields it needs.
+2. That produces a contract file and publishes it.
+3. The provider's pipeline replays it against the real code.
+4. A mismatch fails the build.
+5. Before deploying, check that the versions are compatible.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Specify only what you use | Otherwise harmless changes fail |
+| 2 | Both sides must run it | A contract nobody verifies is a mock |
+| 3 | It does not replace integration tests | Networking and data are not covered |
+
+### In detail
 
 ```mermaid
 sequenceDiagram
@@ -188,7 +417,47 @@ Contracts verify the *shape and meaning of messages*, not whole business flows. 
 
 **Expand and contract:** add the new field, move consumers, then remove the old one.
 
+### Common mistakes
+
+- Treating it as a replacement for functional tests.
+- Contracts that demand exact values where only the shape matters.
+
+### Say it in an interview
+
+"Contract tests let two teams release independently: the consumer states its needs, and the provider proves it still meets them in its own build."
+
 ## SQL
+
+**What it is.** The language for asking a relational database. Data is in **tables** of rows and columns. A **key** identifies a row, and rows point to each other by key.
+
+```sql
+SELECT u.email, COUNT(o.id) AS orders
+FROM users u
+LEFT JOIN orders o ON o.user_id = u.id   -- LEFT keeps users without orders
+GROUP BY u.email
+HAVING COUNT(o.id) = 0;                  -- filter after grouping
+```
+
+**How it works.** Think in this order: FROM and JOIN, WHERE, GROUP BY, HAVING, SELECT, ORDER BY.
+
+### Step by step
+
+1. Name the tables that hold the answer.
+2. Join them on keys.
+3. Filter rows, then group, then filter groups.
+4. Choose the columns and order.
+5. Check the query plan if it is slow.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | `NULL` is not equal to anything, not even itself | Use `IS NULL` |
+| 2 | An INNER JOIN drops rows without a match | LEFT JOIN keeps them |
+| 3 | Without ORDER BY the order is not guaranteed | Tests must not depend on it |
+| 4 | Use parameters, never string building | Prevents SQL injection |
+
+### In detail
 
 ```mermaid
 flowchart TD
@@ -264,7 +533,49 @@ Alternatives: `SELECT ... FOR UPDATE` (pessimistic lock) or a version column (op
 
 **NoSQL:** designed around access patterns. Test for stale reads and items with old shapes.
 
+### Common mistakes
+
+- A `WHERE` on the right table of a `LEFT JOIN`, which drops the unmatched rows.
+- Comparing with `= NULL`.
+
+### Say it in an interview
+
+"I use SQL to verify effects and find bad data: joins, grouping, finding duplicates and orphans, and I read a query plan to see whether an index is used."
+
 ## Events and queues
+
+**What it is.** Instead of calling another service and waiting, you leave a message. A **queue** keeps it until a worker takes it.
+
+**How it works.** The worker receives a message, which becomes hidden for a while. It does the work and then deletes it. If it crashes first, the message appears again.
+
+<!-- sim: queue-redelivery -->
+
+### Step by step
+
+1. The producer writes a message.
+2. The queue stores it.
+3. A consumer receives it; it is hidden from others.
+4. The consumer does the work.
+5. It deletes the message, or the message returns.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | At least once delivery is normal | Consumers must be idempotent |
+| 2 | Order is not guaranteed by default | Use versions or a partition key |
+| 3 | Poison messages need a way out | Dead-letter queue with an alert |
+| 4 | Waiting tests poll with a deadline | Never sleep a fixed time |
+
+### In detail
+
+| Step | Durable order status | Queue message |
+|---|---|---|
+| Consumer receives the event | Pending | In progress |
+| Consumer writes the result | Confirmed | Still in progress |
+| Consumer acknowledges the event | Confirmed | Processing is complete |
+
+An **acknowledgment** tells the messaging system the consumer is done. If the process crashes between the second and third rows, it may get the event again. Check that repeating it keeps the durable outcome correct. For an email or any side effect outside the database, check whether a stable operation ID can connect repeated attempts to the same downstream action.
 
 ```mermaid
 flowchart LR
@@ -296,9 +607,49 @@ Careful: this can pass before the duplicate is processed. Send a marker event af
 
 **CAP:** during a network partition a distributed system must choose between consistency and availability. **Eventual consistency** means reads can be old for a while: poll with a limit, and agree on what that limit is.
 
+### Common mistakes
+
+- Assuming order and single delivery.
+- A fixed sleep before checking the effect.
+
+### Say it in an interview
+
+"With queues I test duplicates, reordering, failure in the middle and the dead-letter path, and I assert the final state with a bounded wait."
+
 ## Integration tests with real dependencies
 
+**What it is.** Tests that run your code against a real database or broker, usually started in a container for the test run.
+
+**How it works.** Start it, wait until it is ready, create the schema, run tests with their own data, throw it away.
+
+### Step by step
+
+1. Start the dependency in a container.
+2. Wait until it accepts connections.
+3. Apply the real migrations.
+4. Give each test its own data or schema.
+5. Stop the container.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Ready is not the same as started | Use a health check |
+| 2 | Use the same major version as production | Behaviour differs between versions |
+| 3 | Fake only what you cannot run | Third parties behind a contract |
+
+### In detail
+
 Testcontainers starts a real database or broker in Docker for a test run. It finds problems that in-memory fakes miss, such as SQL dialect and constraints. Costs: a container runtime and start time. Reuse one container per suite and isolate by schema or transaction.
+
+### Common mistakes
+
+- Sharing one database between parallel tests.
+- Using an in-memory substitute that behaves differently from the real one.
+
+### Say it in an interview
+
+"For database and queue behaviour I run the real thing in a container, because constraints, locks and query semantics are exactly what a fake gets wrong."
 
 ## Questions with model answers
 
@@ -309,6 +660,14 @@ Testcontainers starts a real database or broker in Docker for a test run. It fin
 **What is the difference between 401 and 403?** 401: we do not know who you are. 403: we know, and you may not.
 
 ## In depth: testing one endpoint completely
+
+| Evidence to collect | Question it answers |
+|---|---|
+| HTTP status and body | What did the caller learn? |
+| Order rows and amount | What did the service actually store? |
+| Events or downstream effects | What work did it start? |
+
+Use one normal order as a control. For each variation, change one input and keep the other inputs constant. For a failed validation, prove the rule rejected the request and that no order or event escaped. For two requests with the same idempotency key, count durable effects and inspect both responses.
 
 `POST /orders` with `{ "items": [{ "sku": "BOOK-1", "quantity": 2 }], "couponCode": "SAVE10" }` and the header `Idempotency-Key`.
 
@@ -339,6 +698,10 @@ expect(await stockOf('BOOK-1')).toBe(before - 2);
 ```
 
 ## In depth: a contract test from start to end
+
+**Follow one agreement.** Checkout client requests user 42 → the mock checks the request → the consumer publishes the interaction → the real provider verifies it.
+
+A **consumer** calls an API. A **provider** serves it. A **provider state** such as “user 42 exists” gives verification known data. The consumer test proves its real client can send and read the agreed interaction. Provider verification proves the provider can fulfill it. If the provider renames the email field, verification should fail even if both applications' isolated unit tests pass.
 
 The checkout service (consumer) needs a user's email from the user service (provider).
 
@@ -374,6 +737,14 @@ Three details that are asked:
 
 ## In depth: how a query really runs
 
+| Index entries in order | Action |
+|---|---|
+| User 6, newest to oldest | Skip this range |
+| User 7, newest to oldest | Find the start of this range and take 20 eligible rows |
+| User 8, newest to oldest | Never needed for this result |
+
+A **composite index** orders entries by multiple columns. Think of a phone book arranged by surname, then first name. With `(user_id, created_at)`, the engine can find a user's entries and then traverse dates. Check the actual plan and rows examined with representative data. The optimizer, index visibility, lookups for non-indexed columns, and tied timestamps can affect what happens.
+
 `orders` has 10 million rows. "The last 20 orders of user 7":
 
 ```sql
@@ -386,7 +757,7 @@ SELECT id, total_cents FROM orders WHERE user_id = 7 ORDER BY created_at DESC LI
 | `(user_id)` | Finds the user's 5,000 orders, sorts them | 5,000 |
 | `(user_id, created_at)` | Jumps to the user, reads the last 20 in order | 20 |
 
-The third is not just faster, it is *independent of growth*. The user can have a million orders and it still reads 20.
+With a suitable plan, the third index lets the database stop the ordered scan after it finds 20 matching, visible rows. It pays for finding the start of the range and may do extra index or row reads. The saving is avoiding a scan and sort of all the user's matching orders. [PostgreSQL indexes and ORDER BY](https://www.postgresql.org/docs/current/indexes-ordering.html)
 
 **Why is `OFFSET 100000 LIMIT 20` slow?** The database must produce and throw away 100,000 rows. It is also *wrong* while data changes: if a new row arrives between page 1 and page 2, one item appears twice. Keyset paging solves both: `WHERE (created_at, id) < (:last_date, :last_id) ORDER BY created_at DESC, id DESC LIMIT 20`. The `id` is needed because two rows can have the same time.
 
@@ -405,6 +776,14 @@ SELECT u.name, o.id FROM users u LEFT JOIN orders o
 For Bob the join produces NULL. `NULL >= '2026-01-01'` is *unknown*, WHERE keeps only *true*, so Bob disappears.
 
 ## In depth: a webhook that arrives twice, late and out of order
+
+| Input | State to record | What the next step can decide |
+|---|---|---|
+| Refund first | Refund event pending for payment 42 | It needs the matching payment |
+| Payment arrives | Record payment and apply pending refund | Final state is refunded |
+| Same payment event again | Event ID already recorded | No second money movement |
+
+A **webhook** is an HTTP notification sent by another service. Keep the event ID, which identifies a delivery's logical event, separate from the payment ID, which groups related events. In a test, assert the final record and each durable effect after every step. Treat the state transition and its deduplication record as one consistent operation if they share the same database.
 
 ```mermaid
 sequenceDiagram

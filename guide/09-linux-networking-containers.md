@@ -24,7 +24,71 @@ mindmap
 > [!TIP]
 > **Remember:** Readiness controls traffic. Liveness restarts.
 
+## How to study this chapter
+
+First the operating system, then how two machines talk, then containers, then running many of them.
+
+```mermaid
+flowchart LR
+  A["Linux"]:::sys --> B["Network"]:::key --> C["Containers"]:::key --> D["Kubernetes"]:::sys --> E["Environments as code"]:::good
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
+## Start with a runner that cannot reach the app
+
+| Check from the runner | What success tells you | What to inspect on failure |
+|---|---|---|
+| Resolve the app hostname | You got a network address | DNS configuration |
+| Open a connection to the app port | Something accepts the connection | Routing, firewall, listener, container port |
+| Complete TLS for HTTPS | You established a secured connection | Hostname, certificate, trust setup |
+| Send the HTTP request | The app or proxy replied | Authentication, handler, application logs |
+
+A **process** is a running program. A **container image** packages the program and its files. A **container** runs processes from that image in isolation. A **port** is a numbered connection point. **DNS** maps a hostname to records such as IP addresses.
+
+A 401 response means something replied in HTTP. A connection timeout leaves the path uncertain. When explaining an outage, name the earliest step you can show failed. A connection from your laptop establishes a different path from the runner’s connection.
+
 ## Linux essentials
+
+**What it is.** Linux runs most servers and CI runners. It manages **processes** (running programs), **files** and **permissions**.
+
+**How it works.** A shell takes a command and starts a process. Every process has an id, a user, input (stdin), two outputs (stdout for results, stderr for errors) and an **exit code**.
+
+```bash
+npm test > results.log 2>&1   # send both outputs to a file
+echo $?                       # 0 means success, anything else is failure
+```
+
+### A worked example
+
+A runner job dies without an error message:
+
+```bash
+echo $?            # 137 = 128 + 9: the process was killed
+dmesg | tail       # "Out of memory: Killed process ... chrome"
+free -h            # how much memory there is
+```
+
+The test did not fail. The machine ran out of memory, so fewer workers or a bigger runner is the fix.
+
+### Step by step
+
+1. Find the process.
+2. Read its logs and exit code.
+3. Check files, permissions and disk space.
+4. Check CPU and memory.
+5. Check which ports it listens on.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Exit code 137 means killed, often out of memory | Check memory limits |
+| 2 | `chmod` sets who may read, write, execute | "Permission denied" starts here |
+| 3 | A full disk causes strange errors | `df -h` early |
+
+### In detail
 
 | Need | Command |
 |---|---|
@@ -80,7 +144,63 @@ set -o pipefail             # now the failure counts
 | Disk | `df -h`, `df -i` | Full |
 | Network | `ss -s` | Thousands of connections |
 
+### Common mistakes
+
+- `kill -9` as the first move.
+- Reading only the last line of a log.
+
+### Say it in an interview
+
+"On a broken runner I look at the exit code, logs, disk, memory and listening ports before guessing."
+
 ## Networking: what happens when you open https://shop.test?
+
+**What it is.** Four things happen before you see a page, and each can fail in its own way.
+
+**How it works.**
+
+```mermaid
+sequenceDiagram
+  participant B as Browser
+  participant D as DNS
+  participant S as Server
+  B->>D: what is the address of shop.test?
+  D-->>B: 203.0.113.10
+  B->>S: open a TCP connection, port 443
+  B->>S: TLS: prove who you are, agree on keys
+  B->>S: GET /
+  S-->>B: 200 and the page
+```
+
+| Error you see | The step that failed |
+|---|---|
+| could not resolve host | DNS |
+| connection refused | nothing listens on that port |
+| connection timed out | a firewall or routing drops the packets |
+| certificate error | TLS |
+| 502 or 504 | a proxy could not get an answer from the app |
+
+### Picture it
+
+Phoning a company: look up the number (DNS), the line connects (TCP), you confirm who you are talking to and speak privately (TLS), then you ask your question (HTTP).
+
+### Step by step
+
+1. Resolve the name.
+2. Connect to the address and port.
+3. Agree encryption and check the certificate.
+4. Send the request.
+5. Read the response.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Each step has its own error | It tells you where to look |
+| 2 | Refused is fast, timeout is slow | No listener against dropped packets |
+| 3 | Do not disable certificate checks to "fix" it | Trust the right authority instead |
+
+### In detail
 
 ```mermaid
 sequenceDiagram
@@ -138,7 +258,48 @@ Every step can fail, and every step is a test idea.
 
 **CORS, step by step.** A page on `shop.example` calls `api.example`. For simple requests the browser *sends* the request and then hides the answer if the header `Access-Control-Allow-Origin` is missing. So the server may have done the work. For others (JSON body, special headers, DELETE), it first asks with an OPTIONS *preflight*. Your API tests never see CORS problems, because only browsers apply it.
 
+### Common mistakes
+
+- Reading "refused" and "timeout" as the same thing.
+- Turning off certificate checks to make a test pass.
+
+### Say it in an interview
+
+"I walk the layers: `dig` for the name, `curl -v` for connection, TLS and response."
+
 ## Docker
+
+**What it is.** A way to ship a program together with everything it needs, so it runs the same everywhere.
+
+**How it works.** A **Dockerfile** is the recipe, an **image** is the built package, a **container** is a running copy of it.
+
+```dockerfile
+FROM node:22            # start from a known base
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci              # cached until the lock file changes
+COPY . .
+CMD ["node", "server.js"]
+```
+
+### Step by step
+
+1. Write the Dockerfile.
+2. Build an image; unchanged layers are cached.
+3. Run a container with ports, variables and volumes.
+4. Read its logs.
+5. Remove it.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Order instructions from stable to changing | Better cache |
+| 2 | One main process per container | Its exit stops the container |
+| 3 | Publish ports to reach it from the host | `-p 8080:3000` |
+| 4 | Never bake secrets into images | Layers keep them |
+
+### In detail
 
 ```mermaid
 flowchart TD
@@ -206,7 +367,54 @@ Plain `depends_on` waits for *started*, not *ready*. That is a classic source of
 
 **Browsers in Docker:** use the official Playwright image with the same version as your package. Chromium may crash with small shared memory; use `--ipc=host` or a larger `--shm-size`.
 
+### Common mistakes
+
+- `latest` tags.
+- Secrets baked into an image layer.
+
+### Say it in an interview
+
+"An image is an immutable package; a container is an isolated process from it. That gives the same test environment on a laptop and in CI."
+
 ## Kubernetes
+
+**What it is.** A system that runs containers on many machines and keeps them in the state you described.
+
+**How it works.** You declare "three copies of this". A controller compares the wish with reality and repairs the difference, again and again.
+
+| Object | Plain meaning |
+|---|---|
+| Pod | one or more containers that live together |
+| Deployment | keeps a number of identical pods running |
+| Service | one stable address in front of changing pods |
+| Ingress | routes traffic from outside to services |
+
+### Step by step
+
+1. Write the desired state.
+2. Apply it.
+3. The scheduler places pods on nodes.
+4. Controllers keep them matching.
+5. Services route to ready pods.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Pods are disposable | Keep state outside |
+| 2 | Requests place a pod, limits restrain it | Too low limits cause slow or killed tests |
+| 3 | Debug from describe, events, logs | In that order |
+
+### In detail
+
+| Term | Plain-language meaning | Test runner example |
+|---|---|---|
+| Pod | A unit of execution containing one or more containers | A runner container, possibly with a helper |
+| Deployment | Keeps a desired number of Pods running and manages rollouts | Three long-lived API Pods |
+| Job | Runs work to completion | One database migration or browser test batch |
+| Service | Gives clients a stable network entry point in front of Pods | The test app remains reachable as its Pods change |
+
+A **readiness probe** is a check used to decide whether a Pod should receive service traffic. During rollout, a process can exist while the app is still starting, opening connections, or loading data. Test that a replacement Pod receives no traffic until ready, then watch whether active requests finish when the old Pod goes away.
 
 ```mermaid
 flowchart LR
@@ -275,7 +483,52 @@ kubectl rollout undo deployment/app -n test
 
 **Helm** packages templates with values. **GitOps** (Argo CD, Flux) syncs the cluster from Git.
 
+### Common mistakes
+
+- No resource requests.
+- Readiness and liveness doing the same check.
+
+### Say it in an interview
+
+"It is a control loop: I declare the state and it keeps reality matching. When something fails I read events and logs."
+
 ## Ephemeral environments
+
+**What it is.** A temporary copy of the system, created for one change and destroyed afterwards.
+
+**How it works.** A pull request opens, automation creates the services and test data, tests run, the environment is removed on close or after a time limit.
+
+### Picture it
+
+A rented rehearsal room: set up for you, used, cleared. No one else's chairs are in the way.
+
+### A worked example
+
+```mermaid
+flowchart LR
+  P["PR opened"]:::sys --> C["Create env pr-42"]:::sys --> S["Seed data"]:::sys --> T["Run tests"]:::key --> D["Delete on close<br/>or after 48 h"]:::good
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
+### Step by step
+
+1. A trigger requests an environment.
+2. Infrastructure and services are created.
+3. Data is seeded.
+4. Tests and reviewers use it.
+5. It is destroyed.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Give it a time limit | Cost control |
+| 2 | Seed small known data | Fast and repeatable |
+| 3 | Shared external services limit isolation | Stub or namespace them |
+
+### In detail
 
 One short-lived environment per pull request, usually a namespace.
 
@@ -283,11 +536,74 @@ One short-lived environment per pull request, usually a namespace.
 - **Hard:** cost, start time, data, shared dependencies, cleanup.
 - **Make it work:** deploy only changed services and route the rest to a shared baseline, seed small data, set a time to live, limit quotas, and show the cost per team.
 
+### Common mistakes
+
+- No automatic deletion.
+- Data copied from production.
+
+### Say it in an interview
+
+"Each change gets its own place to be tested, which removes queueing for a shared staging system, at the price of cost and upkeep."
+
 ## Infrastructure as code
+
+**What it is.** Describing servers, networks and databases in files instead of clicking in a console.
+
+**How it works.** A tool compares the files with what exists and shows a **plan** of changes before applying them.
+
+### A worked example
+
+```hcl
+resource "aws_s3_bucket" "reports" {
+  bucket = "shop-test-reports"
+}
+```
+
+```text
+$ terraform plan
+  + aws_s3_bucket.reports   will be created
+Plan: 1 to add, 0 to change, 0 to destroy.
+```
+
+Read the last line every time. A surprising "destroy" is the warning.
+
+### Step by step
+
+1. Describe resources in files.
+2. Review them in a pull request.
+3. Plan.
+4. Apply.
+5. Detect drift.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | The state file is sensitive and precious | Store remotely with locking |
+| 2 | Read "replace" in a plan carefully | It can delete data |
+
+### In detail
 
 Terraform keeps *state* that maps code to real resources. `plan` shows the change; `apply` makes it. Store state remotely with locking. **Drift** is manual change outside the code. Test with format and validate, policy checks on the plan, and a real deployment in a sandbox account for important modules.
 
+### Common mistakes
+
+- Editing by hand in the console, so code and reality drift.
+- Applying a plan nobody read.
+
+### Say it in an interview
+
+"Infrastructure gets the same review and history as code, and an environment can be rebuilt."
+
 ## In depth: what a container really is
+
+| Same machine | Runner A sees | Runner B sees |
+|---|---|---|
+| Process listing | A's processes | B's processes |
+| File at `/tmp/trace.zip` | A's temporary file | B's temporary file unless storage is shared |
+| CPU and memory | Capacity as constrained for A | Capacity as constrained for B |
+
+A **namespace** controls which view of a resource a process sees. A **control group** tracks and limits resource use. A container can have a private filesystem view while sharing the host kernel. If a bind mount gives both containers the same directory, add distinct output paths or they can overwrite the same trace.
 
 There is no "container" object in the Linux kernel. It is an ordinary process with two restrictions:
 
@@ -316,6 +632,14 @@ A layer is reused only if its command, its input files *and every layer before i
 
 ## In depth: CPU limits and the mysterious flake
 
+| Time in a simplified 100 ms accounting period | What four busy threads do on four available cores |
+|---|---|
+| First 25 ms | Spend a combined 100 ms of CPU time |
+| Remaining 75 ms | Wait if the group has spent its full quota |
+| Next period | Work resumes when the budget renews |
+
+**Throttling** pauses work when the CPU-time quota is spent. Wall-clock delay and CPU time are different. A browser can have long pauses despite moderate average use across an entire run. Compare throttling and test timings on the same workload before and after reducing workers per container. The example assumes four threads actually execute concurrently.
+
 A limit of 1 CPU means: 100 ms of CPU time in each period of 100 ms. A browser has several busy threads. With 4 of them active, the budget is used up after 25 ms, and then **everything stops for 75 ms**. On average, CPU use looks fine at 60%, while clicks and timers have gaps.
 
 - **Sign:** random timeouts, only in the cluster, with "normal" CPU graphs.
@@ -325,6 +649,10 @@ A limit of 1 CPU means: 100 ms of CPU time in each period of 100 ms. A browser h
 Memory behaves differently: there is no slowing down. Over the limit, the process is killed (137).
 
 ## In depth: a deployment without lost requests
+
+**Follow two requests.** One reaches the old instance before removal and needs time to finish. Another arrives while routing is still updating and may still go to the old instance.
+
+**Draining** means allowing in-flight requests to finish while traffic moves away from an instance. Keep the instance capable of serving while routing converges, then close it gracefully within the shutdown budget. Use a rollout test with slow and normal requests, measuring dropped connections, errors, and the longest in-flight request when a replica terminates.
 
 When a pod is removed, two things happen *at the same time*: it gets SIGTERM, and it is taken out of the Service's list. The second needs a moment to reach every node. If the app stops immediately, requests still arrive at a closed door.
 

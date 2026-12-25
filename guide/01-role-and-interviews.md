@@ -24,11 +24,139 @@ mindmap
 > [!TIP]
 > **Remember:** Senior solves the problem. Staff chooses it.
 
+## How to study this chapter
+
+Read it in this order: what the role is, how it differs from senior, how hiring tests for it, then how you present yourself. Each section starts from the plain idea and then goes to interview level.
+
+```mermaid
+flowchart LR
+  A["The role"]:::sys --> B["Senior vs staff"]:::key --> C["The hiring process"]:::sys --> D["How you are scored"]:::sys --> E["Your pitch"]:::good
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
+## Start with a checkout suite nobody trusts
+
+| Scope | What you change | Evidence it helped |
+|---|---|---|
+| One test | Wait for the order confirmation | The test passes even when the service responds slowly |
+| One team | Give every test its own cart | Parallel tests stop clearing one another’s carts |
+| Several teams | Pilot a shared data-isolation tool and help teams adopt it | Compare false failures per 100 runs in the teams that adopted it |
+
+An **SDET** is a software development engineer in test. The job is to build ways for teams to tell whether software works. **Scope** means how far your work reaches. A staff-level answer explains why the problem mattered beyond one team, who needed to agree to the change, and how you know people kept using it.
+
+Pick a real incident you remember. Write down who was blocked, what you personally changed, and what happened afterward. If you have no measured result, use an observation you can defend, such as who changed their workflow and how you verified it.
+
 ## What an SDET is
+
+**What it is.** SDET means Software Development Engineer in Test. It is a software engineer whose product is *confidence*: knowing quickly whether a change is safe to release.
+
+**How it works.** A developer changes code. Something has to answer "did this break anything that matters?". An SDET builds the things that answer it: test frameworks, test data, pipelines, environments and reports.
+
+```mermaid
+flowchart LR
+  C["Code change"]:::sys --> F["Fast, trustworthy feedback<br/>built by the SDET"]:::key --> D["Decision: release or fix"]:::good
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
+### Picture it
+
+A restaurant can taste every plate before it leaves, or it can set up the kitchen so that bad plates are unlikely and noticed at once: fresh ingredients checked on delivery, thermometers, clear recipes. A tester who checks by hand is the taster. An SDET builds the kitchen.
+
+### A worked example
+
+A developer changes the discount rule. Compare two teams:
+
+| Moment | Team without an SDET system | Team with one |
+|---|---|---|
+| Minute 0 | Change is pushed | Change is pushed |
+| Minute 5 | Nothing happens | A unit test fails: "10% coupon gave 100% off" |
+| Day 3 | A tester notices something odd | Already fixed |
+| Day 10 | Customers report free orders | Nothing to report |
+
+The test itself is a few lines. The SDET's work is everything that made it run within five minutes, be believed, and point at the cause.
+
+### Step by step
+
+1. A change is made.
+2. Automated checks built by the SDET run on it.
+3. Results are reported clearly to the person who made it.
+4. Problems found in production feed new checks.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | The product is confidence | Judge work by decisions it enables, not test count |
+| 2 | Quality belongs to the team | The SDET makes it cheap to do well |
+| 3 | You are a software engineer | Design, review and code quality apply to test code |
+
+### Common mistakes
+
+| Mistake | Do this instead |
+|---|---|
+| Being the person who tests at the end | Build feedback into each step |
+
+### In detail
 
 An SDET (software development engineer in test) builds software that helps a team release safely: test frameworks, pipelines, environments, tooling and quality signals. A tester asks "does this work?" An SDET also asks "how will we know, every day, cheaply, without me?"
 
+### Say it in an interview
+
+"I am a software engineer who builds the systems that tell a team quickly and reliably whether a change is safe."
+
 ## What changes at staff
+
+**What it is.** "Staff" is the level above senior. The difference is not writing harder code. It is the **size of the problem** you are trusted with.
+
+**How it works.** Ask three questions about any piece of work: who has the problem, how long does the fix last, and who does it without you.
+
+| Question | Senior answer | Staff answer |
+|---|---|---|
+| Who has the problem? | my team | several teams |
+| How long does the fix last? | until the next release | for years, with an owner |
+| Who does it without you? | nobody, I do it | other people, because you made it easy |
+
+### Picture it
+
+A senior engineer repairs the bridge that is shaking. A staff engineer asks why bridges keep shaking, changes how they are built, and makes sure others can build them that way.
+
+### A worked example
+
+The problem: end-to-end tests are flaky in your team.
+
+| Level | What they do | What exists a year later |
+|---|---|---|
+| Mid | Adds a retry to the failing test | The same flake, hidden |
+| Senior | Finds the race and fixes the team's ten worst tests | A better suite in one team |
+| Staff | Measures flakiness across teams, finds shared test data is the main cause, builds a data service with one team, then helps others adopt it | A shared service with an owner and a falling flake rate |
+
+### Step by step
+
+1. Find a problem that several teams share.
+2. Show its cost with evidence.
+3. Agree a direction with those affected.
+4. Build the smallest version with one team.
+5. Make others able to run it without you.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Scope grows, not only difficulty | Look across teams |
+| 2 | Influence replaces authority | Evidence and trust move people |
+| 3 | Success outlasts you | Ownership and documentation are part of the work |
+
+### Common mistakes
+
+| Mistake | Do this instead |
+|---|---|
+| Solving everything yourself | Grow others and hand over |
+
+### In detail
 
 ```mermaid
 flowchart LR
@@ -57,6 +185,10 @@ Common staff shapes:
 
 Know which shape you are and which one the job wants. Ask the recruiter.
 
+### Say it in an interview
+
+"At senior level I deliver hard things in my team; at staff level I choose which problems matter across teams and make the solution stick."
+
 ## Your profile, read as an interviewer would
 
 | You have | How it reads | What to do |
@@ -71,6 +203,40 @@ Know which shape you are and which one the job wants. Ask the recruiter.
 The most likely objection is: "Strong senior, but is the scope staff?" Chapter 15 and the story bank exist to answer that.
 
 ## The typical process
+
+**What it is.** A series of separate conversations, each testing one skill. A company decides by combining the notes from all of them.
+
+**How it works.** Recruiter screen (is there a match), then a technical screen (can you code and reason), then a set of longer rounds (design, testing depth, behaviour), then a decision.
+
+### A worked example
+
+A common shape, to confirm with the recruiter:
+
+```mermaid
+flowchart LR
+  A["Recruiter<br/>is there a match?"]:::sys --> B["Technical screen<br/>can you code?"]:::sys --> C["Loop: coding, design,<br/>testing, behaviour"]:::key --> D["Debrief<br/>level and decision"]:::sys --> E["Offer"]:::good
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
+### Step by step
+
+1. Recruiter screen.
+2. Technical screen.
+3. Several longer rounds.
+4. Debrief and decision.
+5. Offer and negotiation.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Each round tests something different | Ask which before preparing |
+| 2 | Level is often decided during the loop | Show scope in every round |
+| 3 | Communication is scored everywhere | Think aloud |
+
+### In detail
 
 ```mermaid
 flowchart TD
@@ -103,7 +269,49 @@ How the mix shifts by company type:
 - **Product companies and startups:** practical coding, framework design, ownership.
 - **Enterprise and fintech:** tools, process, compliance, API and data depth, sometimes Java. Ask about language.
 
+### Common mistakes
+
+- Preparing only coding when the loop also scores design and behaviour.
+- Not asking the recruiter which rounds there are and what each one checks.
+
+### Say it in an interview
+
+"Could you tell me what each round assesses and at what level the role is scoped?"
+
 ## The rubric behind the rounds
+
+**What it is.** A rubric is the interviewer's scoring sheet: a list of signals with a level for each.
+
+**How it works.** The interviewer writes down what you said and did, then matches it to the signals. What you only thought cannot be scored.
+
+### A worked example
+
+Same question, "how would you test a search box?", two sets of interviewer notes:
+
+| Candidate said | What the interviewer can write |
+|---|---|
+| "I'd test empty, long text, special characters." | Lists cases. No priorities, no users. |
+| "Who searches, and what hurts most if it is wrong? I'd say wrong prices first, then..." | Clarifies, ranks risk, explains choices. |
+
+The second candidate may know no more. They made their thinking visible.
+
+### Step by step
+
+1. Listen to the question.
+2. Clarify and state assumptions.
+3. Give the structure before the detail.
+4. Name trade-offs.
+5. Say how you would verify and what you would do next.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Unsaid thinking scores nothing | Narrate decisions |
+| 2 | Depth on one point beats a shallow list | Follow the interviewer's interest |
+| 3 | Admit limits plainly | Then reason from what you know |
+
+### In detail
 
 Interviewers write down evidence, usually for signals like these:
 
@@ -115,7 +323,45 @@ Interviewers write down evidence, usually for signals like these:
 
 So say your reasoning aloud. Silent correct thinking produces no evidence.
 
+### Common mistakes
+
+- Solving in silence, so there is nothing to score.
+- Treating a hint as a failure instead of using it.
+
+### Say it in an interview
+
+"I will outline my approach first, then go deep where you think the risk is."
+
 ## Your 60-second pitch
+
+**What it is.** The answer to "tell me about yourself": who you are, one proof, and why this role.
+
+**How it works.** Present (what you do now), proof (one result with a number), future (why this job). Use only facts you can defend under follow-up questions.
+
+### A worked example
+
+The brackets are yours to fill; do not borrow numbers.
+
+> "I'm a test engineer with [years] years, the last [years] on automation and infrastructure. Recently I [built or changed what], which [measured effect] for [whom]. I'm looking for a role where [what this job offers], and your [something specific about them] is why I applied."
+
+Read it aloud. If a follow-up "how did you measure that?" would be uncomfortable, change the sentence.
+
+### Step by step
+
+1. One sentence on who you are now.
+2. One result with a number you can defend.
+3. One sentence on why this role.
+4. Stop.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Never invent numbers | Follow-ups expose them |
+| 2 | Tailor the proof to the role | Pick the closest example |
+| 3 | Practise aloud with a timer | Written text sounds stiff |
+
+### In detail
 
 Structure: **now, proof, direction**.
 
@@ -123,7 +369,20 @@ Structure: **now, proof, direction**.
 
 Fill in the brackets with true figures. If you have none, start measuring now: suite duration, flake rate, time from merge to deploy, escaped defects.
 
+### Common mistakes
+
+- Reciting your whole career in order.
+- A claim you cannot back with one concrete story.
+
+### Say it in an interview
+
+"I am a test engineer who builds [area]. Recently I [result, with your real number]. I am looking for [what this role offers]."
+
 ## In depth: one problem at three levels
+
+**Read the example as three decisions.** Repair a failing assertion → remove the cause from one suite → remove it from several suites and give teams a way to keep it from coming back.
+
+The third step is a change in **leverage**, meaning one improvement helps multiple teams. Write down who owns the shared fixture and how a team adopts it. “I fixed bugs in nine repos” describes reach. “Nine teams could provision unique data themselves, and [owner] maintained the fixture” describes a change that can keep working after you move on.
 
 The same situation, "our end-to-end suite is flaky", shows the difference better than any definition.
 
@@ -138,6 +397,14 @@ The staff version contains less coding *per team* and more choosing, measuring a
 **A trap:** "staff" is not "senior who works more hours", and not "manager without reports". You are still expected to be technically strong. The difference is what you aim that strength at.
 
 ## In depth: what an interviewer writes down
+
+| Claim | Evidence the interviewer can record |
+|---|---|
+| “The new runner was faster” | Same tests, comparable workers, measured before and after |
+| “We chose the new runner” | Why the old one was still viable and what finally tipped the decision |
+| “Teams adopted it” | Who moved, when, and how you removed an adoption barrier |
+
+A **baseline** is the starting measurement you compare against. Answer “faster than what, for whom, and under what conditions?” before quoting an improvement. If you only measured the pilot, describe that scope. Use one real detail an interviewer could repeat accurately after the round.
 
 After each round, the interviewer fills in a form. Compare the notes for two candidates who built the *same* thing:
 

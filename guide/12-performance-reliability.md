@@ -24,7 +24,56 @@ mindmap
 > [!TIP]
 > **Remember:** Metrics say that. Traces say where. Logs say why.
 
+## How to study this chapter
+
+First the measurements, then how to create load, then how to watch a live system and react.
+
+```mermaid
+flowchart LR
+  A["Measure"]:::key --> B["Load tests"]:::sys --> C["Observe"]:::sys --> D["Targets: SLO"]:::key --> E["Production and incidents"]:::good
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
+## Start with 100 checkout requests
+
+| Requests | Time each |
+|---|---|
+| 90 | 100 ms |
+| 5 | 800 ms |
+| 5 | 2,000 ms |
+
+**Latency** is time per request. **Throughput** is how many requests finish in a unit of time. A **percentile** names a point in a sorted list. With the nearest-rank definition, the 95th value out of 100 is 800 ms, so p95 is 800 ms. The average is 230 ms even though five users waited two seconds.
+
+Define “good” as a correct response within 500 ms. If every request succeeds, 90 of 100 count as good. That measured ratio is a **service level indicator** (SLI). An **SLO** is its target over a window, such as 99% over 30 days. The 1% allowed to be bad is the **error budget**.
+
+In a load test, check offered load, finished requests, slow requests, and errors together. Finished requests per second can level off while the waiting line grows.
+
 ## Performance terms
+
+**What it is.** **Latency** is how long one request takes. **Throughput** is how many finish per second. **Errors** are the share that fail. **Saturation** is how full a resource is.
+
+**How it works.** Sort all latencies. **p95** is the value that 95 % of requests are at or below. The average hides the slow ones.
+
+`10, 10, 10, 10, 10, 10, 10, 10, 10, 1000 ms` has an average of 109 ms, but most users saw 10 ms and one saw a full second.
+
+### Step by step
+
+1. Measure latency per request.
+2. Sort and read percentiles.
+3. Count throughput and errors over the same window.
+4. Watch resource saturation.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | State percentile, load and window | "200 ms" alone means little |
+| 2 | Averages hide pain | Use p95 and p99 |
+| 3 | Fast errors lower latency | Read errors beside it |
+
+### In detail
 
 - **Latency:** time for one request. **Throughput:** requests per second. **Concurrency:** requests in progress. **Saturation:** how full a resource is.
 - **Percentiles:** p95 = 300 ms means 95% finished within 300 ms. Averages hide pain: 99 requests at 100 ms and one at 10 s average about 200 ms.
@@ -54,7 +103,46 @@ Real systems differ, but the shape is right: from 50% to 80% almost nothing seem
 
 **Little's law as a tool.** A pool has 20 database connections, and a query takes 50 ms. Maximum throughput: 20 ÷ 0.05 = 400 queries per second. If the queries slow down to 100 ms, the limit falls to 200. At 300 arriving per second, a queue now grows without end. That is how a *slightly* slower database takes down a healthy service.
 
+### Common mistakes
+
+- Reporting averages.
+- Confusing latency with throughput.
+
+### Say it in an interview
+
+"p95 under 300 ms at 500 requests per second with under 0.1% errors is a testable statement."
+
 ## Types of test
+
+| Type | Question it answers |
+|---|---|
+| Load | does it meet targets at expected traffic? |
+| Stress | where and how does it break? |
+| Spike | can it absorb a sudden jump? |
+| Soak | does it degrade over hours, for example a leak? |
+
+**How it works.** Choose the question first; the shape of the traffic follows from it.
+
+### Picture it
+
+A lift: does it carry the normal crowd (load), at what weight does it stop (stress), what if a whole bus arrives at once (spike), and is it still fine after running all week (soak)?
+
+### Step by step
+
+1. State the question.
+2. Choose the traffic shape.
+3. Set stop conditions.
+4. Run and watch both sides.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | One test answers one question | Do not mix goals |
+| 2 | Stress tests need permission | They can break shared systems |
+| 3 | Soak long enough for slow leaks | Hours, not minutes |
+
+### In detail
 
 ```mermaid
 xychart-beta
@@ -76,7 +164,39 @@ The gradual line is a **load** test. The sudden peak is a **spike** test. A **so
 | Soak | Does it degrade over hours (leaks)? |
 | Capacity | How much can we serve per unit of cost? |
 
+### Common mistakes
+
+- One "load test" expected to answer everything.
+- A soak test too short to show a leak.
+
+### Say it in an interview
+
+"I start from the question: expected peak, breaking point, sudden jump or slow degradation."
+
 ## Open and closed models
+
+**What it is.** Two ways to create load.
+
+**How it works.** **Closed:** a fixed number of virtual users, each waits for a reply before sending again. **Open:** requests arrive at a set rate, whether or not earlier ones finished.
+
+### A worked example
+
+The server slows from 0.1 s to 2 s per request. With 100 closed users, throughput drops from 1,000 to 50 requests per second: the test stops pushing. With an open rate of 500 per second, requests keep arriving and the queue grows, which is what real visitors would cause.
+
+### Step by step
+
+1. Ask how real users arrive.
+2. Choose arrival rate or user count.
+3. Check the tool actually achieved it.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Public traffic is mostly open | Model arrivals |
+| 2 | If the generator is saturated, results are wrong | Monitor it too |
+
+### In detail
 
 **Closed:** a fixed number of users, each waits for an answer before the next request. When the system slows, load *falls*. **Open:** requests arrive at a fixed rate regardless. Public traffic behaves like the open model.
 
@@ -103,7 +223,49 @@ export default function () {
 }
 ```
 
+### Common mistakes
+
+- Using fixed users to model public traffic.
+- Ignoring dropped iterations.
+
+### Say it in an interview
+
+"With a closed model a slow system throttles the test, so I use arrival rates for public APIs."
+
 ## Planning a load test
+
+**What it is.** Writing down the question and the pass mark before running anything.
+
+**How it works.** Goal, traffic mix from real data, data volume, environment, target numbers, what you watch on the server, and when you stop.
+
+### A worked example
+
+| Field | Entry |
+|---|---|
+| Question | Can checkout take the sale-day peak? |
+| Load | 3× the busiest hour last month, arrival rate |
+| Data | 2 million orders in the database |
+| Pass | p95 < 500 ms, errors < 0.5% |
+| Watch | CPU, database connections, queue age |
+| Stop | errors > 5% for one minute |
+
+### Step by step
+
+1. Get real traffic mix and peaks.
+2. Define pass criteria.
+3. Prepare realistic data volume.
+4. Run a small baseline.
+5. Ramp, observe, report and decide.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | An empty database lies | Use realistic size |
+| 2 | Change one thing between runs | Or you cannot explain a difference |
+| 3 | Tell people before loading | Avoid false incidents |
+
+### In detail
 
 1. **Goal:** what decision will this support?
 2. **Model:** real mix and peak from production data, plus growth.
@@ -121,7 +283,52 @@ export default function () {
 
 **Web vitals:** LCP (loading), INP (response to input), CLS (layout shift). "Good" is commonly LCP ≤ 2.5 s, INP ≤ 200 ms, CLS ≤ 0.1, at the 75th percentile of real users. Lab tools find regressions; field data shows the truth.
 
+### Common mistakes
+
+- No pass criteria before the run.
+- Tiny data and a warm cache.
+
+### Say it in an interview
+
+"The plan states the question, the model of traffic, the pass mark and what decision follows."
+
 ## Observability
+
+**What it is.** Being able to ask new questions about a running system from the signals it sends.
+
+| Signal | Answers |
+|---|---|
+| Metrics | how many, how fast, over time |
+| Logs | what happened in one place |
+| Traces | where time went for one request across services |
+
+### Picture it
+
+A car: the dashboard (metrics) says the engine is hot, the trip recorder (trace) shows when and on which stretch, the mechanic's notes (logs) say the hose leaked.
+
+### A worked example
+
+```json
+{"level":"error","requestId":"a91f","route":"/checkout","msg":"payment timeout","ms":5003}
+```
+
+Search the request id `a91f` and you get the same request in every service.
+
+### Step by step
+
+1. Instrument requests with an id.
+2. Emit metrics, structured logs and traces.
+3. Start from the user symptom.
+4. Narrow with traces, explain with logs.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | High-cardinality values do not belong in metric labels | Cost explodes |
+| 2 | Do not log personal data | Legal and security risk |
+
+### In detail
 
 ```mermaid
 flowchart LR
@@ -144,7 +351,52 @@ Monitoring tells you *that* something is wrong. Observability lets you ask *why*
 
 For tests: send a trace id with each test request, and link it in the failure report. Triage time drops sharply.
 
+### Common mistakes
+
+- Collecting everything and asking nothing.
+- High-cardinality values such as user ids as metric labels.
+
+### Say it in an interview
+
+"Metrics tell me that something is wrong, traces where, logs why."
+
 ## SLI, SLO, SLA, error budget
+
+**What it is.** An **SLI** is a measurement (share of good requests). An **SLO** is your target for it (99.9 % over 30 days). An **SLA** is a promise to a customer with consequences. The **error budget** is the failure the SLO still allows.
+
+**How it works.** 99.9 % over 30 days allows 0.1 % of 43,200 minutes, about 43 minutes of full outage.
+
+### A worked example
+
+A 99.9% SLO over 30 days with 1,000,000 requests allows 1,000 failures. A bad deploy on day 10 fails 700. 300 remain for 20 days, so the team slows releases and fixes the cause.
+
+### Step by step
+
+1. Pick what users feel.
+2. Define the good/total ratio.
+3. Set a target and window.
+4. Alert on fast budget burn.
+5. Agree what happens when it is gone.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | 100% is the wrong target | No room for change |
+| 2 | The SLO is stricter than the SLA | Warning before penalty |
+
+### In detail
+
+| Item | Worked example |
+|---|---|
+| Good event | Checkout completes successfully in at most 500 ms |
+| Eligible event | A checkout request included in the measurement |
+| SLI | 9,975 good / 10,000 eligible = 99.75% |
+| SLO | At least 99.9% good for the chosen window |
+| Budget | 0.1% × 10,000 = 10 allowed bad requests |
+| Actual | 25 bad requests, or 2.5 times the allowed budget |
+
+An **SLA** is an agreement that can define obligations or remedies. In an interview, say exactly which events are counted and where they are observed. If client timeouts disappear from the denominator because the server never saw those requests, the metric may look better than the experience. Use the measurement point that best represents the promise.
 
 ```mermaid
 pie title 30 days at an SLO of 99% (exaggerated for visibility)
@@ -163,11 +415,85 @@ Budget left: ship faster. Budget spent: reliability work goes first. It turns an
 
 You can treat your CI the same way: SLO "95% of pull request runs finish in 10 minutes" and "99% have no infrastructure failure".
 
+### Common mistakes
+
+- A 100% target.
+- A budget with no agreed action when it is spent.
+
+### Say it in an interview
+
+"The budget turns reliability into a shared decision: while it lasts we ship, when it is spent we stabilise."
+
 ## Testing in production
+
+**What it is.** Checking behaviour where real users are, in a controlled way.
+
+**How it works.** Canaries, feature flags, synthetic checks that act like users, and monitoring.
+
+### A worked example
+
+A synthetic check signs in with a marked test account every five minutes, adds an item and stops before payment. It tells you checkout is broken before a customer does, and marked traffic stays out of sales reports.
+
+### Step by step
+
+1. Choose what only production can show.
+2. Limit the audience.
+3. Watch defined signals.
+4. Have an off switch.
+5. Clean up test data.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Never endanger real users' money or data | Use test accounts |
+| 2 | Exclude test traffic from business numbers | Mark it |
+
+### In detail
 
 Canary releases, synthetic checks of critical journeys, shadow traffic, feature flags, real user monitoring. Rules: marked test accounts, no side effects on real users, excluded from business metrics, a quick stop switch.
 
+### Common mistakes
+
+- No way to tell test traffic from real.
+- No kill switch.
+
+### Say it in an interview
+
+"It complements pre-release testing; it does not replace it."
+
 ## Chaos engineering
+
+**What it is.** Breaking something on purpose to learn whether the system copes.
+
+**How it works.** State what should stay normal, inject one failure, watch, stop at a limit you set in advance.
+
+### A worked example
+
+| Step | Entry |
+|---|---|
+| Steady state | error rate below 0.1% |
+| Hypothesis | killing one of three instances does not raise it |
+| Injection | stop one instance |
+| Stop rule | errors above 1% |
+| Finding | errors rose for 20 s: health checks were too slow |
+
+### Step by step
+
+1. Define steady state.
+2. State a hypothesis.
+3. Inject one failure with a small blast radius.
+4. Observe and stop if limits break.
+5. Fix and repeat.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Start outside production | Then small in production |
+| 2 | No monitoring, no experiment | You cannot judge it |
+
+### In detail
 
 ```mermaid
 flowchart LR
@@ -188,7 +514,42 @@ flowchart LR
 
 Start in staging. Without monitoring and a stop switch, you are not ready. Good first experiments: a slow dependency (often worse than a dead one), a killed instance, an expired certificate.
 
+### Common mistakes
+
+- No hypothesis.
+- No stop condition.
+
+### Say it in an interview
+
+"I test that recovery works before a real failure tests it for us."
+
 ## Incidents
+
+**What it is.** An unplanned problem that hurts users and needs action now.
+
+**How it works.** Detect, declare, stop the harm (often roll back), then find the cause, then write a review.
+
+### Picture it
+
+A kitchen fire: put it out, then ask why the oil was left on. Not the other way round.
+
+### Step by step
+
+1. Declare and name a lead.
+2. Limit harm.
+3. Communicate on a rhythm.
+4. Verify recovery.
+5. Review and track actions.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Mitigate before diagnosing | Users first |
+| 2 | Write a timeline as you go | Memory is unreliable |
+| 3 | Blameless reviews | People then tell what happened |
+
+### In detail
 
 ```mermaid
 flowchart LR
@@ -207,7 +568,24 @@ flowchart LR
 
 Ask "what made this seem reasonable at the time?" rather than "who did it?" An SDET's strongest question is: "which check could have caught this, at the cheapest layer?" Sometimes the honest answer is faster detection or rollback instead of another test.
 
+### Common mistakes
+
+- Hunting the cause before reducing harm.
+- A review that blames a person.
+
+### Say it in an interview
+
+"I would confirm impact, stop the harm, keep people informed, then investigate and add the missing check."
+
 ## In depth: reading a load test
+
+| Order to read the table | Evidence |
+|---|---|
+| Compare offered load and completions | 400 offered, only 310 completed per second |
+| Check latency before that point | p95 already exceeds its target at 300 |
+| Find a resource that looks saturated | All 20 database connections are in use |
+
+A **bottleneck** is the resource or limit that constrains the system at that load. A full connection pool is a clue. Measure time waiting to acquire a connection and time holding it. If many calls wait, profile the long queries or transactions before assuming a larger pool will help. Repeat at the same offered load after changing one factor.
 
 Target: 300 requests per second, p95 below 300 ms.
 
@@ -230,6 +608,10 @@ The target failed: at 300, p95 is 420 ms. Report it exactly like this: result, b
 
 ## In depth: alerts from an error budget
 
+**Compute one burn rate.** At 0.6% bad requests with 0.1% allowed, divide 0.6 by 0.1. The rate is 6×.
+
+A **burn rate** expresses how fast you're using the allowed failures, relative to a rate that would use the entire budget over the period. For a fresh 30-day budget and steady traffic, 30 ÷ 6 is about five days. If most traffic arrives during the day, reason directly from eligible request counts and budget remaining. Use a short and a long alerting window to distinguish a sustained problem from a brief spike.
+
 SLO: 99.9% in 30 days, so 0.1% may fail. **Burn rate** = current error rate ÷ allowed error rate.
 
 | Error rate now | Burn rate | Budget lasts | Reaction |
@@ -242,6 +624,14 @@ SLO: 99.9% in 30 days, so 0.1% may fail. **Burn rate** = current error rate ÷ a
 Why is this better than "alert at 1% errors"? A fixed limit knows nothing about duration or promise. One bad minute at night wakes someone for nothing, and 0.5% for a week never triggers, although it uses up the budget. In practice, combine a long window (is it serious?) with a short one (is it *still* happening?).
 
 ## In depth: an incident, minute by minute
+
+| Time in the example | What changed in your understanding |
+|---|---|
+| 14:06 | A recent deployment is a plausible cause and rollback is available |
+| 14:11 | Rollback did not reduce failures, so the next hypothesis needs new evidence |
+| 14:13 | Region-specific traces narrow the likely failing dependency |
+
+**Mitigation** reduces current harm. **Diagnosis** explains the cause. After every action, compare the same customer-facing measure from before and after. Give one person ownership of coordination while others investigate, so nobody mistakes a plausible explanation for a recovery signal.
 
 | Time | What happens | Good move |
 |---|---|---|

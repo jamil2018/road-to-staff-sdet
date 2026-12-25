@@ -17,7 +17,61 @@ flowchart LR
   classDef key fill:#fff3bf,stroke:#e67700,color:#111
 ```
 
+## How to study this chapter
+
+A **graph** is things and the connections between them: builds and dependencies, pages and links, rooms and doors.
+
+```mermaid
+flowchart LR
+  A["Model it"]:::key --> B["Walk it: BFS, DFS"]:::sys --> C["Cycles, order"]:::sys --> D["Weights: Dijkstra"]:::sys --> E["Groups: union-find"]:::good
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
+## Start by drawing one build’s dependencies
+
+~~~mermaid
+flowchart LR
+  A["Build the app"]:::sys --> B["Run API tests"]:::sys
+  A --> C["Run UI tests"]:::sys
+  B --> D["Publish combined report"]:::good
+  C --> D
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+~~~
+
+A **graph** has nodes and edges. Here each node is a job and an arrow `A → B` means A must finish before B. This is a **directed** graph because reversing an arrow changes the relationship. A **cycle** would be a path that returns to its start. If publishing were also a prerequisite for building, no job on that cycle could go first.
+
+An **in-degree** counts arrows pointing into a node. Start with Build at zero. Removing it makes API and UI available. Report starts at two and becomes available only after both test jobs finish. This produces a **topological order**, an execution order that respects every dependency.
+
 ## Finding the graph
+
+**What it is.** Many problems hide a graph. Name the **nodes** and the **edges** first.
+
+```ts
+const graph = new Map<string, string[]>([['build', ['test']], ['test', ['deploy']], ['deploy', []]]);
+```
+
+### A worked example
+
+"Turn `hit` into `cog` changing one letter at a time." Nodes are words; an edge joins words differing in one letter; "fewest changes" means BFS.
+
+### Step by step
+
+1. What is a state or thing?
+2. What leads to what?
+3. Directed, weighted?
+4. Build the adjacency list.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Grids are graphs | No need to build a list |
+| 2 | Sparse graphs use lists | A matrix wastes memory |
+
+### In detail
 
 | Problem | Node | Edge |
 |---|---|---|
@@ -30,7 +84,47 @@ flowchart LR
 
 The last line is the most important trick in hard problems: **put into the state everything that changes what you may do next.** The same cell with a new key is a new node.
 
+### Common mistakes
+
+- Choosing the node too small. If a key or a remaining budget changes what you may do, it belongs in the node.
+- Adding an edge in one direction only when the relation goes both ways.
+- Forgetting nodes that have no edges.
+
+### In testing work
+
+Test dependencies, service calls and page navigation are all graphs. Drawing one shows which tests a change can affect.
+
+### Say it in an interview
+
+"Each word is a node and a one-letter change is an edge."
+
+Then they usually push:
+
+- **"How big is this graph?"** Count the nodes and edges aloud; the cost follows from them.
+
 ## BFS, correct
+
+**What it is.** Breadth-first search visits all nodes one step away, then two steps, and so on.
+
+**How it works.** A queue holds what to visit next, a set holds what is already claimed.
+
+<!-- sim: bfs -->
+
+### Step by step
+
+1. Queue the start and mark it.
+2. Take the next.
+3. Add unseen neighbours and mark them.
+4. Track levels if distance is needed.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | First arrival is shortest | Unweighted only |
+| 2 | Several starts can be queued at once | Multi-source BFS |
+
+### In detail
 
 ```ts
 const seen = new Set([start]);
@@ -59,7 +153,45 @@ minute 0    minute 1    minute 2    minute 4
 
 **From both ends:** when start and goal are known, search from both and meet in the middle. With branching b and depth d: b^(d/2) twice instead of b^d.
 
+### Common mistakes
+
+- Marking nodes when they are taken out, so one node is queued many times.
+- Using BFS when edges have different costs.
+- Using DFS for "fewest steps".
+
+### In testing work
+
+A crawler that explores an application breadth first finds the shortest route to each page, which makes the shortest reproduction steps. It needs the visited set, or it loops between two pages.
+
+### Say it in an interview
+
+"I mark on enqueue so no node is queued twice."
+
 ## Cycles
+
+**What it is.** A path that returns to where it started.
+
+**How it works.** In a directed graph, DFS with three states: not seen, in the current path, finished. Reaching a node that is in the current path means a cycle.
+
+### A worked example
+
+Build `A → B → C → A` can never start: each waits for another. DFS from A marks A, B, C as "in path"; C points to A, which is in the path, so there is a cycle.
+
+### Step by step
+
+1. Mark "in path" on entry.
+2. Visit neighbours.
+3. A neighbour in the path means a cycle.
+4. Mark "done" on exit.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | A visited flag alone is not enough when directed | Two paths are not a cycle |
+| 2 | Undirected: ignore the edge you came from | Or use union-find |
+
+### In detail
 
 - **Undirected:** a visited neighbor that is not where you came from. Or: union-find connects two that already belong together.
 - **Directed:** three colors. White: new. Gray: on the current path. Black: finished. **An edge to gray is a cycle.** An edge to black is not: two paths may lead to the same place.
@@ -77,7 +209,52 @@ function hasCycle(graph: number[][]): boolean {
 }
 ```
 
+### Common mistakes
+
+- One visited flag in a directed graph, which calls a diamond (two paths to the same node) a cycle.
+- Starting from one node only and missing a cycle in another part.
+
+### In testing work
+
+Circular dependencies between test fixtures or packages show up as hangs or strange undefined imports. A check in CI can reject them and print the loop.
+
+### Say it in an interview
+
+"Three colours separate "on the current path" from "finished"."
+
+Then they usually push:
+
+- **"Print the cycle."** Keep the current path in a list; when you meet a node on it, cut the list from that node.
+
 ## Topological sort
+
+**What it is.** An order in which every task comes after the tasks it needs.
+
+**How it works.** Repeatedly take a task with no unmet needs and remove it. If tasks are left over, there is a cycle.
+
+### Picture it
+
+Getting dressed: socks before shoes. Any order that never breaks a "before" rule is valid.
+
+### A worked example
+
+`lint → build`, `test → deploy`, `build → deploy`. Start with `lint` and `test`, which need nothing; then `build`; then `deploy`.
+
+### Step by step
+
+1. Count incoming edges.
+2. Queue those with none.
+3. Remove one and lower its neighbours' counts.
+4. Compare the output size with the node count.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Only for directed graphs without cycles | Leftovers prove a cycle |
+| 2 | The order may not be unique | Say so |
+
+### In detail
 
 Take away what has no open dependency, and repeat. If something is left: a cycle. O(V + E).
 
@@ -85,7 +262,58 @@ Take away what has no open dependency, and repeat. If something is left: a cycle
 
 **How long with unlimited machines?** The longest path: `finish[job] = duration + max(finish[dependencies])`. That is the critical path of a CI pipeline: a nice link to your work.
 
+### In code
+
+```ts
+function order(n: number, edges: [number, number][]): number[] | null {
+  const next: number[][] = Array.from({ length: n }, () => []);
+  const need = new Array(n).fill(0);
+  for (const [a, b] of edges) { next[a].push(b); need[b]++; }   // a before b
+  const ready = need.flatMap((c, i) => (c === 0 ? [i] : []));
+  for (let head = 0; head < ready.length; head++)
+    for (const m of next[ready[head]]) if (--need[m] === 0) ready.push(m);
+  return ready.length === n ? ready : null;                     // null means a cycle
+}
+```
+
+### Common mistakes
+
+- Reading the edge direction backwards. Say "a must come before b" aloud.
+- Asserting one exact order in a test when several are valid. Check that every edge is respected.
+
+### In testing work
+
+This is how a pipeline orders jobs: everything with no open need can run in parallel.
+
+### Say it in an interview
+
+"Kahn's algorithm gives the order and detects cycles together."
+
 ## Dijkstra
+
+**What it is.** The cheapest path when edges have different costs.
+
+**How it works.** Always continue from the cheapest reached node, using a heap, and improve its neighbours' costs.
+
+### A worked example
+
+A to B costs 4, A to C costs 1, C to B costs 2. Finish A (0), then C (1); through C, B improves from 4 to 3; finish B (3).
+
+### Step by step
+
+1. Start cost zero.
+2. Pop the cheapest.
+3. Skip stale entries.
+4. Relax neighbours and push.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Negative edges break it | Use Bellman-Ford |
+| 2 | Cost O((V+E) log V) | With a binary heap |
+
+### In detail
 
 Always settle the nearest open node. Why may you? Every other way to it leads over a node that is already farther away, and costs are not negative.
 
@@ -103,7 +331,45 @@ Always settle the nearest open node. Why may you? Every other way to it leads ov
 - **A\*:** Dijkstra plus an estimate of the rest. Correct if the estimate is never too high.
 - **All pairs:** Floyd-Warshall, three loops, O(V³). The middle node must be the *outer* loop.
 
+### Common mistakes
+
+- Marking a node final when it is pushed, not when it is popped.
+- Not skipping old heap entries.
+- Using it with negative costs.
+
+### In testing work
+
+Good cases: unreachable target, start equals target, two routes of equal cost, and a cheap long route against an expensive short one.
+
+### Say it in an interview
+
+"Once popped with the smallest cost, a node cannot be improved."
+
 ## Union-find
+
+**What it is.** A structure that answers "are these two in the same group?" while groups are being joined.
+
+**How it works.** Each item points to a parent; the top one names the group. Path compression keeps the chains short.
+
+### Picture it
+
+Clubs that merge: each member knows who they report to, and the chair at the top names the club.
+
+### Step by step
+
+1. Each item is its own parent.
+2. Find follows parents.
+3. Union links the two roots.
+4. Compress paths.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Same root means same group | The only question it answers |
+| 2 | It does not split groups | Removal needs another method |
+
+### In detail
 
 ```mermaid
 flowchart BT
@@ -121,13 +387,106 @@ Each group has a representative. `find` walks up and shortens the way. Best when
 
 **Minimum spanning tree (Kruskal):** sort edges by cost; take each one that connects two different groups. Union-find does the check. O(E log E).
 
+### In code
+
+```ts
+const parent = Array.from({ length: n }, (_, i) => i);
+const find = (x: number): number => (parent[x] === x ? x : (parent[x] = find(parent[x])));
+const union = (a: number, b: number) => { parent[find(a)] = find(b); };
+```
+
+### Common mistakes
+
+- Joining the items instead of their roots.
+- Comparing `parent[a] === parent[b]` instead of `find(a) === find(b)`.
+
+### In testing work
+
+Grouping failures: if test A shares an error with B, and B with C, all three belong to one investigation.
+
+### Say it in an interview
+
+"With compression and union by size, operations are almost constant."
+
 ## Clone, bipartite, bridges
+
+**What it is.** Three classic uses of a walk: copy a graph, split it into two sides, find edges whose removal disconnects it.
+
+### A worked example
+
+Bipartite check: colour A red, neighbours blue, their neighbours red. In a triangle the third edge joins two blues, so two sides are impossible.
+
+### Step by step
+
+1. Clone: map old to new while walking.
+2. Bipartite: colour neighbours opposite.
+3. Bridges: track the earliest node reachable.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Create the copy before recursing | Handles cycles |
+| 2 | An odd cycle means not bipartite | The test |
+
+### In detail
 
 - **Clone a graph:** map from old to new. Put the copy into the map *before* visiting neighbors, or cycles never end.
 - **Bipartite** (two groups, no edge inside a group): color in turns with BFS. Two neighbors with the same color: impossible. Do not forget separate parts.
 - **Bridges** (connections whose loss splits the network): DFS with entry times and "lowest reachable time" (Tarjan). Rare; know that it exists and is O(V + E).
 
+### In code
+
+```ts
+function clone(n: GraphNode, made = new Map<GraphNode, GraphNode>()): GraphNode {
+  if (made.has(n)) return made.get(n)!;
+  const copy: GraphNode = { value: n.value, next: [] };
+  made.set(n, copy);                                   // before visiting neighbours
+  copy.next = n.next.map(m => clone(m, made));
+  return copy;
+}
+```
+
+### Common mistakes
+
+- Returning the original node inside the copy, so the two graphs stay linked.
+- Checking bipartiteness from one start when the graph has several parts.
+
+### In testing work
+
+Test a copy by changing it and asserting the original did not change. Equality alone passes for a shared reference. A bridge is a single point of failure, which is where a resilience test belongs.
+
+### Say it in an interview
+
+"The map doubles as the visited set."
+
 ## Basics you must be able to explain
+
+**What it is.** The definitions behind everything above.
+
+### A worked example
+
+| Question | Tool |
+|---|---|
+| fewest steps | BFS |
+| explore all, find cycles | DFS |
+| order with prerequisites | topological sort |
+| cheapest with weights | Dijkstra |
+| same group | union-find |
+
+### Step by step
+
+1. Define.
+2. Cost.
+3. When.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | BFS uses a queue, DFS a stack | Core fact |
+
+### In detail
 
 **A graph is things and connections.** *Directed:* "A needs B" is not "B needs A". *Weighted:* connections have a cost. A tree is a graph that is connected and has no cycle.
 
@@ -158,7 +517,28 @@ function buildGraph(n: number, edges: [number, number][], directed: boolean): nu
 
 **Why does BFS find the shortest path?** It visits everything at distance 1, then everything at distance 2, and so on. When it reaches the goal for the first time, all shorter distances have already been checked. DFS may reach the goal by a long detour first.
 
+### Common mistakes
+
+- Saying DFS finds the shortest path.
+- Quoting O(n²) for a walk over an adjacency list, which is O(V + E).
+
+### In testing work
+
+When someone asks "what else can this change break?", they are asking for everything reachable in the reversed dependency graph.
+
+### Say it in an interview
+
+"A tree is a connected graph without cycles."
+
 ## In depth: course order, complete
+
+| State | Ready tasks |
+|---|---|
+| `1` requires `0`; `2` requires `0` | 0 |
+| Finish 0; both dependent counts become zero | 1 and 2 |
+| Finish both | Empty, and all three tasks were emitted |
+
+A **prerequisite count** is how many dependencies are still unfinished. Decrement each dependent count once when a prerequisite finishes. If the ready queue empties while some tasks remain, at least one cycle prevents a complete order. Include a disconnected task in your test because a valid ordering must include tasks with no edges too.
 
 *Tasks 0 to n−1. `[a, b]` means: a needs b. Give a valid order, or say that there is none.*
 
@@ -191,9 +571,16 @@ This is what a CI system does with `needs:`. What is in `ready` at the same time
 
 ## In depth: a state with more than a position
 
+| At cell (1, 2) | Future options |
+|---|---|
+| Reached in 3 steps with 0 breaks left | Can only use open cells |
+| Reached in 4 steps with 1 break left | Can cross one more wall and might still reach the goal sooner |
+
+A **state** must contain enough information to decide the next legal moves. Position alone merges histories that have different options. Use a visited key that includes the remaining budget, then apply ordinary breadth-first layering over those states. If you optimize with dominance, prove why an already seen state was reached no later with at least as many breaks left.
+
 *Fewest steps through a grid with walls (1), if you may break through at most k walls.*
 
-A normal BFS marks cells as visited. That is wrong here: reaching a cell *with a remaining break* is better than reaching it without, even if it was later. The state is `(row, column, breaks left)`.
+A normal BFS marks cells as visited. That is wrong here: reaching a cell with a remaining break gives you more possible next moves, even if you got there later. Keep both states if the earlier one has fewer breaks available. The state is `(row, column, breaks left)`.
 
 ```ts
 function shortestWithBreaks(grid: number[][], k: number): number {

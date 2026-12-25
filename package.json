@@ -8,6 +8,7 @@
   "scripts": {
     "prep": "node tools/prep.mjs",
     "study": "node viewer/server.mjs",
+    "study:test": "node --test viewer/study.test.mjs",
     "lab": "node lab/server.mjs",
     "lab:test": "playwright test --config lab/playwright.config.ts",
     "lab:answers": "playwright test --config lab/playwright.answers.config.ts"

@@ -26,7 +26,66 @@ mindmap
 > [!TIP]
 > **Remember:** The cheapest layer that can catch the bug.
 
+## How to study this chapter
+
+First the words, then how to choose test cases, then where to run them, then how to decide what matters most.
+
+```mermaid
+flowchart LR
+  A["Words"]:::sys --> B["Design cases"]:::key --> C["Choose a layer"]:::sys --> D["Rank by risk"]:::key --> E["Measure and report"]:::good
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
+## Start with a rule you can test three ways
+
+| What you want to know | Where to check | Evidence |
+|---|---|---|
+| Is the price rule correct? | Pricing function | Delivery becomes free at exactly 5,000 cents |
+| Does the service apply the rule? | Checkout API | The returned order summary uses the expected fee |
+| Does the shopper see the result? | Browser | The amount shown at checkout matches the rule |
+
+A **boundary** is where expected behavior changes. Try 4,999, 5,000, and 5,001 cents. The middle case catches a developer using `>` where the rule requires `>=`. An **assertion** compares what happened with what should happen. A **test layer** is the part of the system you exercise to get that evidence.
+
+When asked for a test strategy, name the harm first. Here it is an unexpected fee. Explain why many small price checks and a small number of end-to-end journeys cover more failure modes than making every check drive a browser.
+
 ## Vocabulary
+
+**What it is.** A test is an experiment: you set up a situation, do something, and compare what happened with what should happen.
+
+```ts
+const cart = new Cart([{ price: 100 }]);  // arrange: the situation
+const total = cart.total('SAVE10');       // act: do one thing
+expect(total).toBe(90);                   // assert: compare
+```
+
+**How it works.** The "should" comes from somewhere: a requirement, a rule, an old version, common sense. That source is called the **oracle**. Without an oracle you cannot fail a test.
+
+### Step by step
+
+1. Set up a known situation (arrange).
+2. Do exactly one thing (act).
+3. Compare the result with your oracle (assert).
+4. If they differ, decide which is wrong: the product, the test or the requirement.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | A test needs an expected result | "It did not crash" proves very little |
+| 2 | One reason to fail per test | A red test then names the problem |
+| 3 | Passing shows only that these cases worked | Say what you did not test |
+| 4 | A defect can exist without a failure | "No bug reports" is not evidence of quality |
+
+### Common mistakes
+
+| Mistake | Do this instead |
+|---|---|
+| Asserting only that a page loaded | Assert the value the user cares about |
+| Using "regression", "sanity" and "smoke" loosely | Say what you run and why |
+
+### In detail
 
 - **Error, defect, failure:** a person makes an error, which leaves a defect in code, which causes a failure when run.
 - **Verification / validation:** built it right / built the right thing.
@@ -70,7 +129,46 @@ Severity is a technical judgment and rarely changes. Priority is a business deci
 
 **Why shift left, really?** A misunderstanding found in a design talk costs a sentence. The same one found in production costs a fix, a release, support, and corrected data. You may hear "100 times more expensive"; the origin of that number is weak, so do not quote it. Argue with the mechanism: later discovery means more work built on top, and more people involved.
 
+### Say it in an interview
+
+"Testing is comparing behaviour with an expectation from some oracle. It can show bugs exist, never that they are absent, so I choose checks by risk and I am open about what is left out."
+
+Then they usually push:
+
+- **"What if there is no specification?"** I find another oracle: the previous version, a relation that must hold, a domain expert, or I write the expectation down and have the owner confirm it.
+
 ## Test design techniques
+
+**What it is.** Methods for picking a few inputs that stand for millions.
+
+**How it works.** Take the rule "age 18 to 65 gets cover".
+
+| Technique | Idea | Cases |
+|---|---|---|
+| Equivalence classes | inputs treated the same need one example | 10, 30, 80 |
+| Boundaries | mistakes live at the edges | 17, 18, 65, 66 |
+| Decision table | combine conditions | member or not × coupon or not |
+| State transitions | test moves between states | paid → refunded, never shipped → cart |
+| Pairwise | cover every pair of options, not every combination | browser × OS × language |
+
+### Step by step
+
+1. Read the rule and list every input and state that affects the outcome.
+2. Group values that the system should treat alike.
+3. Add the edges of every ordered group.
+4. Combine conditions in a table where rules interact, and draw states where history matters.
+5. Add invalid input and repeats, then add the cases you distrust from experience.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | One case per class is enough only if the class is right | Ask where the code branches |
+| 2 | Test both sides of each boundary | `>` written for `>=` is caught |
+| 3 | Invalid transitions are tests too | Refusals are where serious bugs hide |
+| 4 | No technique gives all cases | State which risk each case covers |
+
+### In detail
 
 ```mermaid
 flowchart LR
@@ -147,7 +245,48 @@ fc.assert(fc.property(fc.array(fc.integer()), (xs) => {
 
 The tool tries hundreds of inputs. When one fails, it **shrinks** it: a failing list of 80 numbers becomes `[1, 0]`. Note the gap in this property: a function that returns `[0, 0, 0]` for any three numbers passes. You also need "contains the same items". Typical shapes to look for: round trip, unchanged total, same result when repeated, and equal to a simple slow version.
 
+### Common mistakes
+
+- Testing many values from one group and none at its edges.
+- A decision table with impossible combinations left in and real ones left out.
+
+### Say it in an interview
+
+"I start with equivalence classes so I do not repeat myself, add boundaries because that is where off-by-one mistakes are, use a decision table when rules combine and a state model when history matters. Then I spend remaining time exploring the risky parts."
+
+Then they usually push:
+
+- **"You have 200 combinations and time for 20."** I check which factors interact, use pairwise for the rest and add the known dangerous combinations by hand.
+
 ## Layers
+
+**What it is.** The level of the system at which you run a check: one function, a few parts together, or the whole product.
+
+**How it works.** The more parts are involved, the more realistic the test, and the slower and less precise it is.
+
+| Layer | Checks | Speed | When it fails you know |
+|---|---|---|---|
+| Unit | one function | milliseconds | the exact function |
+| Integration | code with a real database or service | seconds | the connection |
+| End to end | the product as a user | tens of seconds | only that something is wrong |
+
+### Step by step
+
+1. Write down the bug you want to catch.
+2. Ask which parts must be real for that bug to appear.
+3. Choose the smallest test that includes those parts.
+4. Keep a few end-to-end journeys to prove the parts are connected.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Lowest layer that can catch the bug | Faster feedback and a clearer failure |
+| 2 | A mock proves your assumption, not the other system | Pair mocks with contract or integration tests |
+| 3 | The pyramid is a result, not a target | The shape follows where your risks are |
+| 4 | Do not test the same rule at every layer | Duplicates cost time and fail together |
+
+### In detail
 
 ```mermaid
 flowchart TD
@@ -189,7 +328,51 @@ Follow-up you will get: **"Which do you prefer?"** Fakes and stubs, because they
 
 Over-mocking gives tests that pass while production fails. Mock at boundaries you do not own, and use contract tests to keep mocks honest.
 
+### Common mistakes
+
+- Checking business rules only through the UI.
+- Mocking the very thing whose behaviour is in doubt.
+
+### Say it in an interview
+
+"I put each check at the cheapest layer that can catch the bug with confidence. Logic goes into unit tests, anything about the database or queue into integration tests, agreements between services into contract tests, and a few journeys stay end to end."
+
+Then they usually push:
+
+- **"Your team has 900 UI tests and a slow build."** I find which of them check logic, move those down, keep the journeys, and show the time saved and that the same bugs are still caught.
+
 ## Risk-based testing
+
+**What it is.** Spending the most effort where failure would hurt most.
+
+**How it works.** For each area estimate how likely a failure is (new code, complex, often broken) and how bad it is (money, data, safety, many users). Multiply in your head and sort.
+
+### Step by step
+
+1. List the things that could go wrong, as harms to users or the business.
+2. Judge likelihood from change, complexity and history.
+3. Judge impact from money, data, safety, reach and whether it can be undone.
+4. Sort, test from the top, and write down what you skip.
+5. Revisit after incidents and large changes.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Risk is likelihood times impact | A rare unrecoverable bug can outrank a common cosmetic one |
+| 2 | Name the harm, not the feature | "A customer is charged twice", not "payments" |
+| 3 | Skipping is a decision with an owner | Record who accepted it |
+| 4 | Monitoring is part of the answer | Deferred areas still need detection |
+
+### In detail
+
+| Defect | Likely harm | First evidence to get |
+|---|---|---|
+| One order charges twice | Money lost and support work | Two concurrent retries create one charge effect |
+| Promo text wraps awkwardly | Poor readability | Check at the supported widths most likely to break |
+| Receipt email is delayed | Customer may retry checkout | Order completes and the delay is visible to operations |
+
+**Risk** combines how bad a failure would be and how likely it is. Rank risks with reasons. Recent changes and known failure history can inform likelihood. Revenue loss, accessibility barriers, and inability to recover can inform impact. Say what you would defer if you have two hours and how the team would detect trouble in the deferred area. The prioritization is part of your answer.
 
 ```mermaid
 quadrantChart
@@ -213,7 +396,59 @@ Risk = likelihood × impact.
 
 Spend effort from the top. Say what you will *not* test and why. That is a staff signal.
 
+### Common mistakes
+
+- Ranking by what is easy to test.
+- Never revisiting the ranking after incidents.
+
+### Say it in an interview
+
+"I rank harms by likelihood and impact, spend effort from the top, and say clearly what I am not testing and how we would notice if it broke."
+
+Then they usually push:
+
+- **"The product manager says everything is critical."** I ask which failure we would roll a release back for, and use those as the top tier.
+
 ## Metrics
+
+**What it is.** A number that stands for something you care about. It is never the thing itself.
+
+**How it works.** Start from a decision: "what would we do differently if this number changed?" If nothing, do not collect it.
+
+### Picture it
+
+A thermometer tells you there is a fever, not the illness. A team that is rewarded for a low reading will find a way to cool the thermometer.
+
+### A worked example
+
+A team reports "coverage rose from 60% to 85%". Then you look:
+
+```ts
+it('applies the coupon', () => {
+  applyCoupon(cart, 'SAVE10');   // the line runs, so it counts as covered
+});                              // nothing is checked
+```
+
+Coverage went up and nothing is safer. A better report: escaped defects per month, first-attempt flake rate, and minutes from push to result.
+
+### Step by step
+
+1. Name the decision the number should support.
+2. Define exactly what is counted and from where.
+3. Take a baseline before changing anything.
+4. Pair it with a counter-measure.
+5. Review whether anyone acted on it, and remove it if not.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | A target changes behaviour | Expect gaming of any single number |
+| 2 | Averages hide the tail | Look at p95 or the worst cases |
+| 3 | Coverage shows execution only | Use mutation testing to judge assertions |
+| 4 | Trends beat single values | Compare a team with its own past |
+
+### In detail
 
 | Metric | Useful for | Trap |
 |---|---|---|
@@ -228,13 +463,91 @@ Spend effort from the top. Say what you will *not* test and why. That is a staff
 
 Goodhart's law: when a measure becomes a target, it stops being a good measure. Pair metrics so that one checks the other, such as speed with change failure rate.
 
+### Common mistakes
+
+- Making a number a target, so people work on the number.
+- Reporting a figure with no decision attached.
+
+### Say it in an interview
+
+"I pick a few metrics tied to decisions, such as escaped defects, change failure rate, time to feedback and flake rate, and I pair speed with safety so that neither is gamed."
+
+Then they usually push:
+
+- **"Leadership asks for 90% coverage."** I explain what coverage does not show, propose covering named risks with a check for each, and use coverage to find blind spots.
+
 ## What to automate
+
+**What it is.** A choice between a person doing a check and a program doing it.
+
+**How it works.** Automation costs time to write and keeps costing to maintain. It pays back when the check is repeated often, has a clear expected result and protects something important.
+
+### A worked example
+
+A check takes 10 minutes by hand. Automating takes 8 hours, plus 1 hour of upkeep a month.
+
+| Runs per month | Saved per month | Pays back after |
+|---|---|---|
+| 1 | 10 min − 60 min upkeep | never |
+| 20 (each working day) | 200 − 60 = 140 min | about 3.5 months |
+| 200 (every pull request) | 2,000 − 60 = 1,940 min | about a week |
+
+The same script is a waste or a bargain depending on how often it runs.
+
+### Step by step
+
+1. Count how often the check runs.
+2. Ask whether the expected result is clear and stable.
+3. Estimate build, maintenance and triage time.
+4. Compare with the manual time and the cost of missing the bug.
+5. Automate at the lowest useful layer and give it an owner.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Unstable features cost more to automate | Wait, or test below the UI |
+| 2 | A check nobody reads has no value | Delete or repair it |
+| 3 | Automation does not explore | Keep time for people to look |
+
+### In detail
 
 Automate when a check is repeated, stable, objective and valuable. Keep people for new features, usability and judgment.
 
 Return estimate: `(manual minutes × runs) − (build + maintenance + triage)`. Say plainly when automation is not worth it.
 
+### Common mistakes
+
+- Automating a feature that is still changing daily.
+- Ignoring upkeep.
+
+### Say it in an interview
+
+"I automate what is repeated, objective and valuable, and keep human time for new, unclear and experiential things. I also count maintenance, not only writing time."
+
 ## Answering "how would you test X?"
+
+**What it is.** The most common SDET interview question. It tests your order of thinking, not the number of cases you can list.
+
+**How it works.** Ask who uses it and what matters, name the risks, choose layers, give concrete cases, and say how you would know in production that it works.
+
+### Step by step
+
+1. Clarify users, goal, scale and what failure costs.
+2. Sketch the parts and the data flow.
+3. Rank the top five risks.
+4. Give a check and a layer for each, then non-functional needs.
+5. Close with release, monitoring, what you skip and who owns it.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Ask before listing | Cases depend on the answers |
+| 2 | Prioritise aloud | Ten ranked risks beat fifty unordered cases |
+| 3 | End in production | Testing does not stop at release |
+
+### In detail
 
 ```mermaid
 flowchart LR
@@ -254,6 +567,19 @@ Use **CRAFT**:
 5. **Trade-offs and tracking:** what you skip, what gates release, what you monitor after release, how you roll back.
 
 A senior answer lists many test cases. A staff answer ranks risk, fits checks to layers, covers release and production, and names who owns what.
+
+### Common mistakes
+
+- Listing cases before asking what matters.
+- Forgetting failures, permissions and recovery.
+
+### Say it in an interview
+
+"Before I list cases, may I ask who uses this, what the worst failure would be and what already exists? Then I will rank the risks and place a check for each."
+
+Then they usually push:
+
+- **"You have one day instead of one week."** I keep the top two risks, one journey and production monitoring, and name the rest as accepted gaps.
 
 ## Worked example: "Test a money transfer feature"
 
@@ -285,9 +611,40 @@ A senior answer lists many test cases. A staff answer ranks risk, fits checks to
 
 ## Bug reports
 
+**What it is.** A message that lets someone who was not there see the problem and decide how urgent it is.
+
+**How it works.** Title (what fails, where), steps, expected, actual, evidence, impact.
+
+### Step by step
+
+1. Reproduce it and reduce the steps to the minimum.
+2. Write expected against actual.
+3. Attach evidence: log, trace, request id, screenshot.
+4. State impact and frequency.
+5. Follow it until fixed or explicitly accepted.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | The title states effect and condition | It can be triaged without opening |
+| 2 | Facts before theories | Mark guesses as guesses |
+| 3 | Severity and priority differ | Each has its own owner |
+
+### In detail
+
 Title with effect and condition, environment, minimal steps, expected, actual, evidence, frequency, impact.
 
 > **Double tap on Send creates two transfers on slow networks.** Android 15, build 812, 3G. 5 of 5 tries. Impact: customers lose money and support must reverse it by hand.
+
+### Common mistakes
+
+- "It does not work."
+- No steps, environment or expected result.
+
+### Say it in an interview
+
+"A good report lets someone who was not there reproduce it and judge urgency: what fails, under which condition, how often, who is hurt, with evidence."
 
 ## Questions with model answers
 
@@ -300,6 +657,10 @@ Title with effect and condition, environment, minimal steps, expected, actual, e
 **Who owns quality?** The whole team. I own making quality cheap and visible: tools, standards, feedback, coaching.
 
 ## In depth: test design on one real rule
+
+**Separate the decisions.** Eligibility starts at $50 → calculate 10% → apply the $20 ceiling → apply shipping and coupon-use rules.
+
+A **derived boundary** comes from a calculation. Solve `0.10 × order = 20` to get $200. Check just below, on, and above both $50 and $200 using the product's rounding rule. Then use a decision table for combinations such as member status, expired coupon, and prior use. Each test should say which rule it would catch if that rule were wrong.
 
 Definitions of techniques are easy. Interviewers give you a rule and watch. Take this one:
 
@@ -327,6 +688,14 @@ Notice that $200.00 alone proves nothing about the cap: with or without the cap,
 **Step 5. Layers.** Steps 1 and 2 are pure calculation: unit tests, milliseconds. Step 3 needs a database. Step 4 needs a real database, because a mock has no locks. One UI test shows that the discount appears and that the charged amount equals the shown amount.
 
 ## In depth: why coverage lies, shown in code
+
+| Evidence | Question it answers |
+|---|---|
+| Line or branch coverage | Did the test execute this code or take this path? |
+| Expected value at $50 | Would the test notice the wrong threshold? |
+| Expected value for a large order | Would the test notice the missing cap? |
+
+A **mutant** is a small deliberate edit to production logic used to challenge the assertions. A mutant **survives** when tests still pass. For `>= 50` changed to `> 50`, a call at exactly $50 exposes the difference. A discount call whose return value is ignored can add coverage while catching neither wrong value.
 
 ```ts
 function discount(total: number): number {
@@ -356,6 +725,14 @@ Three of four mutants survive with 100% coverage. Mutation score = killed ÷ all
 
 ## In depth: when mocks give false confidence
 
+| Moment | Registration A | Registration B |
+|---|---|---|
+| Read | Email absent | Email absent |
+| Insert | Writes the email | Attempts to write the same email |
+| Desired result | One succeeds | One gets a defined conflict |
+
+A **mock** is a stand-in whose behavior the test controls. It can prove that the service calls insert after a lookup returns empty. Check the concurrency claim with the real database constraint and two requests overlapping at the same point. Verify both the responses and that the stored email appears once under the product's normalization rule.
+
 ```ts
 // Production code
 const user = await repo.findByEmail(email);
@@ -375,6 +752,10 @@ The rule: a mock repeats *your belief* about the other side. It can test your lo
 **When mocks are right:** a failure that is hard to cause (timeout, disk full), something with a cost (SMS, payment), or a pure question of logic ("do we retry three times?").
 
 ## In depth: making a risk ranking defensible
+
+**Work one row.** A 10% quarterly chance of a $200,000 incident gives `0.10 × $200,000 = $20,000` in expected cost.
+
+**Expected cost** is an average across repeated quarters under the assumptions, even if a single quarter has no incident. Show where the chance estimate came from. Then ask whether the ranking changes if the estimate is wrong by a factor of two. Irreversible harm, required controls, and slow detection can still justify earlier work than the arithmetic alone suggests.
 
 "High, medium, low" invites the question "says who?". Use rough numbers and show your reasoning:
 

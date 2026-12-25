@@ -21,7 +21,66 @@ mindmap
 
 Only test the security of systems you own or have written permission to test.
 
+## How to study this chapter
+
+Three separate risks that share one habit: think of a user you did not design for, such as an attacker, a person using a keyboard only, or a person on a weak phone network.
+
+## Start with three ways checkout can fail
+
+| Risk | Check | Expected result |
+|---|---|---|
+| Authorization | With two synthetic test accounts, ask the test API for each owner's order using each account | Each account can read only the order it is permitted to read |
+| Accessibility | Complete checkout with Tab and Enter and check field names with a screen reader | A keyboard user can find and operate the controls |
+| Mobile lifecycle | Background the app immediately after checkout and reopen it | Order status recovers without a second submission |
+
+**Authentication** establishes identity. **Authorization** decides what that identity may do. **Accessibility** concerns whether people with different abilities can use the product. **App lifecycle** covers transitions such as foreground, background, and restart.
+
+The checks need different evidence. Inspect focus and accessible names for the keyboard journey. For mobile recovery, verify both what the shopper sees and how many orders the server stored.
+
 ## Security
+
+**What it is.** Making sure people can only do and see what they are allowed to, even when they try not to follow the rules.
+
+**How it works.** Never trust what comes from the client. The server checks identity, rights and input on every request.
+
+| Weakness | In plain words | A test |
+|---|---|---|
+| Broken access control | user A reaches user B's data | change the id in the request |
+| Injection | input is run as a command | send quotes and code as data |
+| XSS | your page runs another person's script | store `<img onerror>` and view it |
+| Secrets exposed | keys in code or logs | scan the repository and logs |
+
+### Step by step
+
+1. Draw what comes in from outside.
+2. Ask who could misuse each entry.
+3. Test identity, permission per object, input and secrets.
+4. Add scanners for dependencies and code.
+5. Report privately with impact.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Check on the server | The UI can be bypassed |
+| 2 | Allow lists beat block lists | Attackers find what you forgot |
+| 3 | Scanners find only part | Authorization logic needs your own tests |
+
+### Common mistakes
+
+| Mistake | Do this instead |
+|---|---|
+| Testing only with your own account | Use two users and two roles |
+
+### In detail
+
+| Identity in a test environment | Request | Expected decision |
+|---|---|---|
+| Signed-in shopper A | Read A's order | Allow |
+| Signed-in shopper B | Read A's order | Refuse |
+| Unauthenticated caller | Read A's order | Require authentication or refuse |
+
+An **access control matrix** lists who can perform each action on each kind of resource. Seed synthetic orders and check the application’s own policy. Verify what the service returns and that it records no unauthorized change. Keep examples scoped to the test environment and accounts you provisioned.
 
 ```mermaid
 flowchart LR
@@ -88,7 +147,46 @@ The last test is the staff part: a new endpoint *cannot* be added without someon
 
 **Hashing passwords: why slow?** A normal hash such as SHA-256 is fast: a graphics card tries billions per second. Argon2 and bcrypt are slow on purpose, so an attacker manages perhaps thousands. The *salt*, a random value per user, makes equal passwords look different, so that one prepared table does not break all.
 
+### Say it in an interview
+
+"My first security tests are authorization ones: can one user reach another's objects, or a lower role do a higher role's action."
+
+Then they usually push:
+
+- **"How do you prevent XSS?"** Encode output for its context, avoid raw HTML, and add a content security policy as a second layer.
+
 ## Accessibility
+
+**What it is.** A product that people can use with a keyboard, a screen reader, low vision or other limits.
+
+**How it works.** **WCAG** is the standard, built on four ideas: perceivable, operable, understandable, robust. Screen readers read the role and name of each element.
+
+### Step by step
+
+1. Use the keyboard alone through the main flow.
+2. Check focus order and visibility.
+3. Check names and roles with a screen reader or the accessibility tree.
+4. Check contrast and zoom.
+5. Add automated scans to CI.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Native elements first | A real `button` has keyboard support built in |
+| 2 | Every control needs a name | Icons need labels |
+| 3 | Do not rely on colour alone | Add text or shape |
+| 4 | Automated pass is not accessible | Manual checks remain |
+
+### In detail
+
+| Action | Observe |
+|---|---|
+| Tab to a checkout field | The focus indicator is visible and focus order is logical |
+| Hear the field in a screen reader | Its name describes the purpose |
+| Submit an incomplete form | The error is perceivable and the user can fix it |
+
+**Focus** is the element currently receiving keyboard input. An **accessible name** is the label assistive tools can expose. A scan can find some missing properties. To test checkout use, try a full keyboard journey and compare the order, labels, and error recovery to what a shopper needs.
 
 ```mermaid
 mindmap
@@ -160,7 +258,47 @@ await expect(page.getByRole('button', { name: 'Delete' })).toBeFocused();
 
 **What does axe find?** Missing labels, contrast, invalid ARIA. Not: whether "image123" is a useful description, whether the order makes sense, or whether the process can be completed. Studies give different shares, often between a third and a half of the problems. So say "part of them", not a precise number.
 
+### Common mistakes
+
+- Trusting an automated scan as proof.
+- Never trying the keyboard alone.
+- `aria` labels added where a native element would do.
+
+### Say it in an interview
+
+"I automate what rules can detect, check keyboard and screen reader by hand on key flows, and role-based locators make tests push for better markup."
+
 ## Mobile
+
+**What it is.** Testing apps on phones, where the network, battery, screen and operating system vary.
+
+**How it works.** Test logic in unit tests, screens on emulators, and device-specific risks on a few real devices chosen from your users' data.
+
+### Step by step
+
+1. Pick devices and OS versions from usage data.
+2. Test logic without a device.
+3. Run UI journeys on emulators.
+4. Run risky cases on real devices.
+5. Watch crash reports after release.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Old app versions stay installed | APIs must remain compatible |
+| 2 | Releases cannot be rolled back quickly | Use feature flags and staged rollout |
+| 3 | Network and interruptions are normal | Test them |
+
+### In detail
+
+| Change during checkout | State you should verify afterward |
+|---|---|
+| Rotate the device | Current form data and focus where appropriate |
+| Background then reopen the app | Reliable order status |
+| Lose connectivity during submit | Recoverable status and one durable order |
+
+A **lifecycle transition** changes whether the app is active, backgrounded, or restarted. Capture the known state before the transition and the expected state after it. For a test interrupted during checkout, the UI alone may report a retry even though the server completed the first request. Count the durable order and verify the recovery message.
 
 ```mermaid
 stateDiagram-v2
@@ -205,6 +343,15 @@ You cannot roll back an installed app. So use server-side flags, staged rollout,
 | Native (Swift, Kotlin) | Two code bases: business rules are tested twice, or shared through the API |
 | React Native, Flutter | Logic once. Flutter draws its own controls, so check that identifiers reach the accessibility tree |
 | WebView | Switch the context in Appium. The browser version depends on the device |
+
+### Common mistakes
+
+- Testing on one new phone and fast wifi.
+- Never interrupting the app with a call, a lock or lost network.
+
+### Say it in an interview
+
+"The big difference from web is that we cannot take a release back, so compatibility and staged rollout matter."
 
 ## Under fire: follow-ups with spoken answers
 

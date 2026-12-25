@@ -3,7 +3,42 @@
 > [!TIP]
 > **Remember:** the engine runs your code, the host schedules it, and types vanish before either one starts.
 
+## How to study this chapter
+
+Read chapter 2 first, above all its event loop section. This deep dive goes one floor down: how the engine runs code, how Node orders work, and what types really are.
+
+## Start with a test runner that gets slower
+
+| Evidence | What it suggests | Check next |
+|---|---|---|
+| CPU is busy and timers fire late | Synchronous work occupies the JavaScript thread | Profile the slow test or reporter |
+| Old test objects keep accumulating | Something still references them | Compare heap snapshots after repeated runs |
+| Each request is slow while CPU is quiet | Time may be spent waiting on I/O | Compare network and service timings |
+
+A **runtime** is the program that executes your JavaScript. The **call stack** tracks functions currently running. The **heap** holds objects. A **reference** is a link to an object. If a reporter stores every test result forever, those results stay reachable as long as the reporter lives. Clear or bound that collection and measure again. Look for a stable baseline after batches of work rather than expecting memory to fall after every test.
+
 ## How code becomes fast, and slow again
+
+**What it is.** The engine does not run your source text. It first turns it into simpler instructions, and speeds up the parts that run often.
+
+**How it works.** Parse, produce bytecode, run it, watch which functions are hot and what kinds of values they receive, compile those into machine code that assumes the same kinds keep coming. When the assumption breaks, throw that code away.
+
+### Step by step
+
+1. Parse to a tree.
+2. Interpret bytecode.
+3. Collect type feedback.
+4. Optimise hot functions.
+5. Deoptimise when assumptions fail.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Consistent shapes are faster | Create fields in one order |
+| 2 | Measure before tuning | Most test code is waiting, not computing |
+
+### In detail
 
 ```mermaid
 flowchart TD
@@ -20,7 +55,35 @@ V8 gives objects with the same properties, added in the same order, a shared **h
 
 **Garbage collection** is generational. New objects are collected often and cheaply; survivors move to an old area, which is collected less often. An object lives while something *reachable* refers to it. Typical leaks: a growing `Map` cache, listeners never removed, timers, and closures that hold a large object.
 
+### Picture it
+
+A barista who sees "flat white" fifty times in a row starts preparing it before you finish speaking. The first different order makes them stop and think again. The engine's shortcut is that habit, and dropping it is deoptimisation.
+
+### Common mistakes
+
+- Timing a function once. The first runs are interpreted, so warm up and measure many runs.
+- Micro-tuning test code that spends its time waiting for a browser.
+- Calling every growing memory figure a leak. Take several heap snapshots after garbage collection and see what keeps growing.
+
+### In testing work
+
+A long-running worker that slows down over hundreds of tests usually holds on to something: listeners, a result array, page objects. Restarting workers hides it; a heap snapshot names it.
+
+### Say it in an interview
+
+"V8 starts quickly by interpreting and speeds up hot code using assumptions it can abandon."
+
+Then they usually push:
+
+- **"How would you prove it is a leak?"** Repeat the same action many times, force collection, and show that the retained objects rise with the count.
+
 ## Node's event loop in detail
+
+**Start here.** Chapter 2 explains what the loop is, its pieces and its rules, with three step-through simulations. In short: one thread runs your code, ready callbacks wait in queues, the loop visits the queues in phases, and microtasks run after every callback.
+
+<!-- sim: event-loop-phases -->
+
+### Going further
 
 ```mermaid
 flowchart TD
@@ -63,7 +126,41 @@ Trace:
 
 Output: `1 3 6 2 4 5`.
 
+### Common mistakes
+
+- Treating `await` as if it blocked the thread. It only pauses that function.
+- Expecting `forEach` to wait for async callbacks.
+
+### In testing work
+
+Many parallel file reads in a reporter can queue behind the small thread pool while the CPU looks idle. Limit concurrency and measure before raising the pool size.
+
 ## Async patterns that fail in production
+
+**What it is.** Code that works in a demo and fails under errors, load or time.
+
+**How it works.** Each pattern below breaks one of these rules: every promise has someone waiting for it, work that may be abandoned can be cancelled, shared state is protected across an `await`, and a fast producer is slowed to the speed of the consumer.
+
+### Picture it
+
+A waiter who takes orders and never checks the kitchen: most days fine, until one dish burns and nobody notices.
+
+### Step by step
+
+1. Find every promise.
+2. Check who awaits it.
+3. Check its deadline and cancellation.
+4. Check the concurrency bound.
+5. Check shared state across awaits.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Unhandled rejections stop Node | Attach handlers early |
+| 2 | Retries need limits and idempotency | Or they make it worse |
+
+### In detail
 
 **Errors in started-but-not-awaited promises**
 
@@ -103,7 +200,45 @@ It does not protect against other processes. For that, use the database.
 
 **Backpressure:** if a producer is faster than a consumer, memory grows. `stream.pipeline` slows the source and handles errors and cleanup.
 
+### Common mistakes
+
+- A timeout that stops waiting but leaves the work running, so it still writes data later.
+- Retrying an action that is not safe to repeat.
+- A mutex in one process used to protect data that several processes change.
+
+### In testing work
+
+Force the bad paths: make one of two parallel calls fail first, abort half way, and send the same request twice. Then assert that nothing is left running or half written.
+
+### Say it in an interview
+
+"My review questions for async code are: who waits, for how long, how many at once, and what if it fails halfway."
+
+Then they usually push:
+
+- **"`all` or `allSettled`?"** `all` fails at the first rejection while the rest carry on. `allSettled` waits for every result, which is what cleanup needs.
+
 ## The type system, deeper
+
+**What it is.** Think of a type as a **set of allowed values**. `boolean` has two, `'a' | 'b'` has two, `never` has none.
+
+**How it works.** A value fits a type if it belongs to the set. `A | B` is values in either. `A & B` is values in both. A **generic** is a type with a blank that is filled in at use.
+
+### Step by step
+
+1. Model the data as sets.
+2. Use unions for alternatives.
+3. Narrow before use.
+4. Derive types instead of repeating them.
+
+### Key rules
+
+| # | Rule | What follows from it |
+|---|---|---|
+| 1 | Simple types first | Clever types cost readers |
+| 2 | Generate types from a schema where possible | One source of truth |
+
+### In detail
 
 **Types are sets.** `string | number` is a union of sets. `never` is the empty set. `unknown` is everything. `A extends B` asks: is A a subset of B?
 
@@ -140,6 +275,28 @@ declare function getUser(id: UserId): Promise<unknown>;
 ```
 
 **Where TypeScript is unsound on purpose:** `any`, `as`, array index access without `noUncheckedIndexedAccess`, method bivariance, and wrong declaration files. Know these: "Can typed code still throw a type error at runtime?" Yes.
+
+### Picture it
+
+A type is a gate with a guest list. `unknown` lets everyone in but lets nobody do anything until checked. `never` has an empty list.
+
+### Common mistakes
+
+- `as SomeType` on data from outside. It checks nothing at run time.
+- A type so clever that nobody can read its error message.
+- One object with many optional fields where a discriminated union would rule out bad combinations.
+
+### In testing work
+
+Types cannot test what an API really sends. Validate replies with a run-time schema and derive the TypeScript type from it, so the two cannot drift.
+
+### Say it in an interview
+
+"A discriminated union makes the invalid states impossible to write."
+
+Then they usually push:
+
+- **"`type` or `interface`?"** Both describe object shapes. Unions need `type`; interfaces can be reopened and extended. Pick one convention.
 
 ## Ladders
 
@@ -179,9 +336,17 @@ declare function getUser(id: UserId): Promise<unknown>;
 
 ## In depth: finding a leak, with numbers
 
+| Measure | If it rises each batch | Next evidence |
+|---|---|---|
+| Peak memory | Could be temporary allocations | Compare post-collection baselines |
+| Post-collection heap | Objects stay reachable over comparable batches | Compare heap snapshots and retaining paths |
+| Process memory while heap stays flat | Could be buffers, browser processes, or native memory | Break down memory by process and category |
+
+A **retaining path** connects an object to a live root such as a global variable. Before calling growth a leak, ask whether those objects are still needed and whether the baseline stabilizes. Run repeated equal-sized batches with and without the suspected retained references. A flatter post-collection baseline strengthens the diagnosis.
+
 A runner uses 300 MB after 100 tests, 520 MB after 200 and 740 MB after 300.
 
-1. **Leak or normal?** After forced collection (`node --expose-gc`, then `global.gc()`), the values are 280, 495, 710. They still rise, so it is a leak: about 2.2 MB per test.
+1. **Leak or normal?** After forced collection (`node --expose-gc`, then `global.gc()`), the values are 280, 495, 710. The post-collection baseline rises by about 2.2 MB per test. That suggests retained memory. Use the snapshots to find what is still reachable and whether the process needs it.
 2. **What remains?** Take a heap snapshot after test 100 and after test 200, and compare. 100 more objects of the type `Response`, each with a large body.
 3. **Who holds them?** The retainer path reads: `Response ← Array ← closure ← EventEmitter listeners ← context`. So: a listener in a worker-scoped fixture collects all responses.
 4. **Repair:** store only status and URL, or remove the listener after each test.
