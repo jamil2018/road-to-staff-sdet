@@ -87,9 +87,19 @@ That sentence, "I'd make the size configurable for testability", is what separat
 
 **Skip:** every file type. Conversion belongs to its own service.
 
+### Common mistakes
+
+- Testing only the successful upload.
+- Using huge files in every run.
+- Forgetting that another user might resume or read your upload.
+
 ### Say it in an interview
 
 "The oracle is the checksum of the stored file against the original."
+
+Then they usually push:
+
+- **"Two tabs upload the same file."** Each needs its own upload session, or the server must join them safely. Ask which, then test it.
 
 ## Case 2: search
 
@@ -132,9 +142,19 @@ Harder, because there is no single right answer.
 
 **Follow-up: "Ranking got better on average, but one customer is angry."** Averages hide groups. Report by segment, add this query to the judged set, and decide whether it is a rule ("exact product code must be first") or a preference.
 
+### Common mistakes
+
+- Asserting an exact result list against live data.
+- A fixed sleep for indexing.
+- Forgetting permissions, which is the one failure that cannot be taken back.
+
 ### Say it in an interview
 
 "Adding a filter must never add results."
+
+Then they usually push:
+
+- **"How do you know the judged set is still right?"** Refresh it from real queries on a schedule and have people grade the new ones.
 
 ## Case 3: one-time login codes
 
@@ -187,9 +207,19 @@ Every arrow is a test, and so is every *missing* arrow: using a used code, an ex
 
 **How do tests get the code?** Best: a test inbox or a fake SMS provider in the test environment. Bad: a fixed code "000000" that may reach production. If a bypass must exist, the production build must *fail* when it is configured.
 
+### Common mistakes
+
+- Testing the happy path and expiry, but not guessing.
+- Writing codes into logs.
+- A new code that leaves the old one valid.
+
 ### Say it in an interview
 
 "I would test the clock boundaries, reuse, parallel verification and attempt limits."
+
+Then they usually push:
+
+- **"SMS can arrive late."** Decide whether a resend replaces the code, and test the old one arriving after the new one.
 
 ## Case 4: "Migrate the billing database with no downtime"
 
@@ -236,9 +266,19 @@ A **shadow read** compares new and old storage while still serving the current a
 
 **The key insight:** the comparison in step 4 is the best test you can have, because it uses all production data. Pre-release tests only have to make it safe enough to *start*.
 
+### Common mistakes
+
+- Comparing only row counts.
+- A backfill that overwrites a newer value with an older one.
+- Calling it reversible without having rehearsed the way back.
+
 ### Say it in an interview
 
 "Reconciliation of money is my release gate."
+
+Then they usually push:
+
+- **"The two writes disagree."** Say which store is the truth at each phase, record the difference, and repair from the truth.
 
 ## Case 5: you have two days
 
@@ -278,9 +318,19 @@ A manager says: "The feature is late. You have two days for testing."
 
 You did not say "no", and you did not say "fine". You **traded coverage for a smaller blast radius**.
 
+### Common mistakes
+
+- Trying to run the whole old regression list.
+- Reporting "tested" without saying what was not.
+- Accepting a risk that is not yours to accept.
+
 ### Say it in an interview
 
 "Here is what I covered, what I did not and who accepts it."
+
+Then they usually push:
+
+- **"It still broke in production."** Show the written list: was this a risk you named and someone accepted, or one you missed? The answer changes what you fix.
 
 ## Choosing pre-release or production checks
 
@@ -318,6 +368,11 @@ quadrantChart
   Cache behavior: [0.25, 0.8]
   Data migration: [0.88, 0.8]
 ```
+
+### Common mistakes
+
+- Using production as the first test of irreversible actions.
+- A production check that creates real orders or emails real people.
 
 ### Say it in an interview
 
