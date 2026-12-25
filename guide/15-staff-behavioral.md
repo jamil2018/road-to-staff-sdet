@@ -56,6 +56,14 @@ If nobody collected a metric, describe an observation you can defend. Then ask w
 
 **How it works.** "Tell me about a time when..." asks for one real event. The interviewer listens for the size of the problem, what **you** decided, and what changed.
 
+### Picture it
+
+A driving instructor does not ask what you know about braking. They watch what you did when the child ran out. Stories are the closest an interviewer can get to watching.
+
+### A worked example
+
+"Tell me about a disagreement" is testing how you handle another view. A weak answer says who was right. A strong one says what the other person was worried about, what you did to find out who was right, and what changed afterwards.
+
 ### Step by step
 
 1. Hear which quality the question is about.
@@ -92,6 +100,18 @@ If nobody collected a metric, describe an observation you can defend. Then ask w
 **What it is.** A shape that keeps a story short and complete.
 
 **How it works.** **S**ituation, **T**ask, **A**ction, **R**esult, plus what you learned and the trade-off you accepted. Spend most of the time on Action.
+
+### A worked example
+
+With invented content, to show the proportions:
+
+| Part | Seconds | Example |
+|---|---|---|
+| Situation | 15 | "Releases waited two days for manual checks." |
+| Task | 10 | "I was asked to shorten that." |
+| Action | 60 | "I listed what was checked, automated the riskiest ten first, agreed who owns failures." |
+| Result | 15 | "The wait fell to half a day." |
+| Trade-off, lesson | 20 | "We left visual checks manual. I'd involve support earlier." |
 
 ### Step by step
 
@@ -230,6 +250,10 @@ Choose something with weight. "I argued for [X] because [reason]. After [time] w
 
 **How it works.** Write the facts once, then practise telling each from different angles: conflict, failure, influence.
 
+### A worked example
+
+One event, several questions: a flaky release pipeline can answer "a hard technical problem" (how you found the cause), "influence" (how you got another team to change) and "a mistake" (the first fix that did not work).
+
 ### Step by step
 
 1. List events from recent work.
@@ -281,6 +305,10 @@ If a story is really missing, create it now: write a one-page proposal for a cro
 
 **How it works.** Understand what they care about, show evidence, offer a small reversible trial, share credit, write it down.
 
+### A worked example
+
+A team refuses your new framework. Asking why, you learn they ship next week and fear a rewrite. You offer to add only the new reporter to their old tests, one hour of work. After a month the reports help them, and they ask about the rest.
+
 ### Step by step
 
 1. Learn their goals.
@@ -327,6 +355,19 @@ flowchart LR
 
 **How it works.** Problem with evidence, goal, options with costs, your recommendation, plan, risks, how you will know it worked.
 
+### A worked example
+
+```text
+Problem:        1 in 4 builds is red without a real fault (last 30 days)
+Goal:           under 1 in 50 by the end of the quarter
+Options:        retries / fix top causes / new tool
+Recommendation: fix the top three causes, shared data first
+Cost and risk:  two engineers for six weeks; other causes may surface
+Owner, review:  [name], review in three weeks
+```
+
+The numbers are illustrations. Use yours.
+
 ### Step by step
 
 1. Problem and evidence.
@@ -355,6 +396,14 @@ One or two pages: problem with data, goals and non-goals, options with trade-off
 **What it is.** Your plan for a new job, often asked in interviews.
 
 **How it works.** First month: learn and listen. Second: fix one visible pain. Third: propose the longer direction with evidence.
+
+### A worked example
+
+| Days | Do | Output |
+|---|---|---|
+| 1-30 | Meet the teams, read incidents, run the suite | A one-page map of pains |
+| 31-60 | Fix one daily annoyance | Before and after number |
+| 61-90 | Propose the next step with others | A short written plan with owners |
 
 ### Step by step
 
@@ -416,6 +465,10 @@ Do not arrive with "at my last company we...". Learn why things are as they are.
 **What it is.** How you sound while telling a story.
 
 **How it works.** Start with the headline, keep it near two minutes, then stop and let them ask.
+
+### A worked example
+
+Start with "We cut release checking from two days to half a day, and here is how." A listener now knows where the story goes. Starting with the history of the team loses them before the point.
 
 ### Step by step
 

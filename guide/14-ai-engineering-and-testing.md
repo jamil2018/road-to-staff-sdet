@@ -299,6 +299,10 @@ flowchart TD
 
 **How it works.** A person or a deterministic check verifies the result before it counts.
 
+### A worked example
+
+Ask a model for tests of a discount function, then break the function on purpose (`>=` to `>`). If every generated test still passes, they only look like tests. Keep the ones that go red.
+
 ### Step by step
 
 1. Pick a narrow task.
@@ -336,6 +340,10 @@ Principle: **let AI create and suggest; let deterministic checks decide.** An LL
 **What it is.** A way to present your AI experience: the problem, your design, how you measured it, what failed.
 
 **How it works.** Use your own facts and numbers only. Where you have none, say how you would measure.
+
+### A worked example
+
+A shape to fill with your own facts: *"Each red build took [time] to read. I built a step that collects logs and groups failures, with a model suggesting a category. I checked it against [n] failures labelled by hand. It was right in [x], and it was weak on [y], so those go to a person."*
 
 ### Step by step
 

@@ -51,6 +51,10 @@ A **recruiter screen** is an early conversation about fit and logistics. Ask wha
 
 **How it works.** Read the duties and the level, not only the title.
 
+### A worked example
+
+Two adverts both say "SDET". One lists "execute regression cycles". The other lists "own the test platform used by eight teams". The second is the staff-shaped job, whatever the title.
+
 ### Step by step
 
 1. Search several titles.
@@ -81,6 +85,13 @@ Given your profile, also search **developer productivity** and **AI quality or e
 **What it is.** A one or two page argument that you fit this role. Its job is to get a conversation.
 
 **How it works.** Each line: what you did, for whom, and what changed, with a number you can defend.
+
+### A worked example
+
+| Weak | Stronger shape |
+|---|---|
+| "Responsible for automation testing." | "Built [what] used by [who], reducing [measure] from [a] to [b]." |
+| "Worked with CI/CD." | "Cut pipeline time from [a] to [b] minutes by [how]." |
 
 ### Step by step
 
@@ -129,6 +140,10 @@ Summary example:
 **What it is.** Finding openings and getting a real person to look at you.
 
 **How it works.** Referrals and direct contact usually do better than applying cold. Track each application and follow up.
+
+### A worked example
+
+A simple tracker: company, role, contact, date applied, next step, date to follow up. Review it weekly. Many applications with no replies points at the resume; many screens with no next round points at the screen.
 
 ### Step by step
 
@@ -179,6 +194,11 @@ flowchart TD
 
 **How it works.** Have your pitch ready, ask about the process and level, and avoid naming a salary before you know the range and the role.
 
+### A worked example
+
+> Recruiter: "What salary are you expecting?"
+> You: "I'd like to understand the level and scope first. What range is budgeted for this role?"
+
 ### Step by step
 
 1. Give your pitch.
@@ -207,6 +227,12 @@ Ask: level, rounds, language, AI policy, timeline, reason for the opening.
 **What it is.** Agreeing the terms after they decide they want you.
 
 **How it works.** Know your minimum, compare the whole package, ask politely with a reason, and get it in writing.
+
+### A worked example
+
+> "Thank you, I'm glad to have the offer. From our talks the role covers several teams. Given that, could the base be [number]? If the base is fixed, is there flexibility elsewhere?"
+
+Then stop talking and let them answer.
 
 ### Step by step
 
@@ -314,6 +340,10 @@ If yes: "Yes, I need to answer by [date]. You're my preference, because [reason]
 
 **How it works.** Write down the questions while you remember them and find the weakest one.
 
+### A worked example
+
+After three loops, write the hardest question from each. If two were about system design, that is your next two weeks, not another pass over what already went well.
+
 ### Step by step
 
 1. Thank them.
@@ -341,6 +371,10 @@ Ask for feedback once, politely. Look for patterns: no replies means resume or t
 **What it is.** Executing what you practised.
 
 **How it works.** Test your setup, sleep, bring your stories and questions, and after each round let it go.
+
+### A worked example
+
+A card beside your screen: clarify first, say the plan, check in, test the answer. Nerves remove memory, so read the card.
 
 ### Step by step
 

@@ -53,6 +53,14 @@ Imagine that the browser suite passed on a test environment built from commit A,
 
 **How it works.** A change is pushed, a machine builds it, runs checks and produces an **artifact** (the thing you deploy).
 
+### Picture it
+
+A bakery that bakes small batches all day finds a bad bag of flour within an hour. One that bakes once a month finds it after a month of bread.
+
+### A worked example
+
+One change on its way: push → build → tests → artifact `shop:4f2a` → deployed to staging → the *same* `shop:4f2a` deployed to production. With delivery a person presses the last button. With deployment nobody does.
+
 ### Step by step
 
 1. A developer pushes a small change.
@@ -243,6 +251,21 @@ Other systems use the same ideas: GitLab has stages, `needs` and `rules`; Jenkin
 
 **How it works.** A **key** is built from whatever decides the result, for example a hash of the lock file. Same key: restore. New key: build again and save.
 
+### A worked example
+
+```yaml
+- uses: actions/cache@v4
+  with:
+    path: ~/.npm
+    key: npm-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+```
+
+| You change | Key | Result |
+|---|---|---|
+| a source file | same | restore packages, save minutes |
+| `package-lock.json` | new | install again, save a new cache |
+| nothing, but the operating system | new | no mixing of Linux and Windows files |
+
 ### Step by step
 
 1. Compute the key from inputs.
@@ -271,6 +294,16 @@ Key the cache by what defines the content: OS plus the lock file hash. Cache dow
 **What it is.** Running only the tests that a change can affect.
 
 **How it works.** A map from changed files to tests, built from dependencies or coverage history.
+
+### A worked example
+
+| Changed file | Tests run | Why |
+|---|---|---|
+| `cart/discount.ts` | cart tests and checkout journey | they import it |
+| `README.md` | none | no code |
+| `package-lock.json` | everything | anything may change |
+
+The risk is a dependency the map does not know, such as a setting read at run time. That is why the full suite still runs on a schedule.
 
 ### Step by step
 
@@ -370,6 +403,10 @@ Test flags in the states that will exist in production: on, off and the default 
 
 **How it works.** The four classic ones: how often you deploy, how long a change takes to reach production, how often a change causes a failure, and how long recovery takes.
 
+### A worked example
+
+A team deploys once a month and one release in three breaks. Looking closer, a change waits 9 days for manual regression. The measures point at the wait. Automating the critical checks allows weekly releases, each smaller, so fewer of them break. You then compare the same four numbers three months later.
+
 ### Step by step
 
 1. Collect from the delivery system, not by hand.
@@ -397,6 +434,20 @@ Deployment frequency, lead time for changes, change failure rate, time to restor
 **What it is.** A pipeline can read secrets and deploy to production, so it is a target.
 
 **How it works.** Give each job the least rights it needs, use short-lived credentials, pin third-party actions, and do not give secrets to code from untrusted forks.
+
+### Picture it
+
+The pipeline is a robot holding the keys to production, and it follows whatever instructions are in the repository.
+
+### A worked example
+
+```yaml
+permissions:
+  contents: read        # nothing else by default
+  id-token: write       # ask the cloud for a short-lived role
+```
+
+With this, a malicious test script cannot push code, and there is no stored cloud key to steal.
 
 ### Step by step
 

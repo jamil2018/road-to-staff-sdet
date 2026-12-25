@@ -118,6 +118,10 @@ Real systems differ, but the shape is right: from 50% to 80% almost nothing seem
 
 **How it works.** Choose the question first; the shape of the traffic follows from it.
 
+### Picture it
+
+A lift: does it carry the normal crowd (load), at what weight does it stop (stress), what if a whole bus arrives at once (spike), and is it still fine after running all week (soak)?
+
 ### Step by step
 
 1. State the question.
@@ -164,6 +168,10 @@ The gradual line is a **load** test. The sudden peak is a **spike** test. A **so
 **What it is.** Two ways to create load.
 
 **How it works.** **Closed:** a fixed number of virtual users, each waits for a reply before sending again. **Open:** requests arrive at a set rate, whether or not earlier ones finished.
+
+### A worked example
+
+The server slows from 0.1 s to 2 s per request. With 100 closed users, throughput drops from 1,000 to 50 requests per second: the test stops pushing. With an open rate of 500 per second, requests keep arriving and the queue grows, which is what real visitors would cause.
 
 ### Step by step
 
@@ -215,6 +223,17 @@ export default function () {
 
 **How it works.** Goal, traffic mix from real data, data volume, environment, target numbers, what you watch on the server, and when you stop.
 
+### A worked example
+
+| Field | Entry |
+|---|---|
+| Question | Can checkout take the sale-day peak? |
+| Load | 3× the busiest hour last month, arrival rate |
+| Data | 2 million orders in the database |
+| Pass | p95 < 500 ms, errors < 0.5% |
+| Watch | CPU, database connections, queue age |
+| Stop | errors > 5% for one minute |
+
 ### Step by step
 
 1. Get real traffic mix and peaks.
@@ -263,6 +282,18 @@ export default function () {
 | Logs | what happened in one place |
 | Traces | where time went for one request across services |
 
+### Picture it
+
+A car: the dashboard (metrics) says the engine is hot, the trip recorder (trace) shows when and on which stretch, the mechanic's notes (logs) say the hose leaked.
+
+### A worked example
+
+```json
+{"level":"error","requestId":"a91f","route":"/checkout","msg":"payment timeout","ms":5003}
+```
+
+Search the request id `a91f` and you get the same request in every service.
+
 ### Step by step
 
 1. Instrument requests with an id.
@@ -309,6 +340,10 @@ For tests: send a trace id with each test request, and link it in the failure re
 **What it is.** An **SLI** is a measurement (share of good requests). An **SLO** is your target for it (99.9 % over 30 days). An **SLA** is a promise to a customer with consequences. The **error budget** is the failure the SLO still allows.
 
 **How it works.** 99.9 % over 30 days allows 0.1 % of 43,200 minutes, about 43 minutes of full outage.
+
+### A worked example
+
+A 99.9% SLO over 30 days with 1,000,000 requests allows 1,000 failures. A bad deploy on day 10 fails 700. 300 remain for 20 days, so the team slows releases and fixes the cause.
 
 ### Step by step
 
@@ -365,6 +400,10 @@ You can treat your CI the same way: SLO "95% of pull request runs finish in 10 m
 
 **How it works.** Canaries, feature flags, synthetic checks that act like users, and monitoring.
 
+### A worked example
+
+A synthetic check signs in with a marked test account every five minutes, adds an item and stops before payment. It tells you checkout is broken before a customer does, and marked traffic stays out of sales reports.
+
 ### Step by step
 
 1. Choose what only production can show.
@@ -393,6 +432,16 @@ Canary releases, synthetic checks of critical journeys, shadow traffic, feature 
 **What it is.** Breaking something on purpose to learn whether the system copes.
 
 **How it works.** State what should stay normal, inject one failure, watch, stop at a limit you set in advance.
+
+### A worked example
+
+| Step | Entry |
+|---|---|
+| Steady state | error rate below 0.1% |
+| Hypothesis | killing one of three instances does not raise it |
+| Injection | stop one instance |
+| Stop rule | errors above 1% |
+| Finding | errors rose for 20 s: health checks were too slow |
 
 ### Step by step
 
@@ -439,6 +488,10 @@ Start in staging. Without monitoring and a stop switch, you are not ready. Good 
 **What it is.** An unplanned problem that hurts users and needs action now.
 
 **How it works.** Detect, declare, stop the harm (often roll back), then find the cause, then write a review.
+
+### Picture it
+
+A kitchen fire: put it out, then ask why the oil was left on. Not the other way round.
 
 ### Step by step
 

@@ -60,6 +60,10 @@ Start a diagnosis with the evidence you have. If S3 responds with `AccessDenied`
 
 **How it works.** A **region** is a geographic area. It holds several **availability zones**, which are separate data centres. An **account** is the boundary for resources and billing.
 
+### Picture it
+
+Renting instead of owning: a flat (account) in a city (region) with several separate buildings (zones). If one building loses power the others still stand.
+
 ### Step by step
 
 1. Choose an account and region.
@@ -189,6 +193,18 @@ Default is deny. An explicit deny always wins. Give the least privilege. Use rol
 
 **How it works.** It is split into **subnets**. A public subnet has a route to the internet gateway. A private one does not, and reaches out through a NAT gateway. **Security groups** are firewalls around each resource.
 
+### A worked example
+
+```mermaid
+flowchart LR
+  I["Internet"]:::sys --> L["Load balancer<br/>public subnet"]:::key --> A["App<br/>private subnet"]:::good --> D["Database<br/>private subnet"]:::good
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
+Only the load balancer can be reached from outside. The database accepts connections only from the app's security group.
+
 ### Step by step
 
 1. Create a VPC and subnets in several zones.
@@ -258,6 +274,10 @@ Typical layout: load balancer in public subnets, application and database in pri
 | EKS | Kubernetes workloads | teams already on Kubernetes |
 | Lambda | only a function | short, event-driven jobs |
 
+### Picture it
+
+EC2 is renting a car, Fargate is a taxi that brings your luggage in a standard box, Lambda is a parcel courier: one short trip, paid per trip.
+
 ### Step by step
 
 1. Measure run time, memory and burst size.
@@ -324,6 +344,10 @@ flowchart TD
 | RDS | tables with SQL | relational data |
 | DynamoDB | items by key | very high, simple access |
 
+### A worked example
+
+A test run produces three things, and each has a natural home: the trace files go to S3, the list of runs with search and joins to RDS, and "status of run 8812 right now", read thousands of times, to DynamoDB.
+
 ### Step by step
 
 1. List the access patterns.
@@ -365,6 +389,10 @@ Presigned S3 URLs give temporary access to one object: a clean way to share a pr
 | SQS | a queue: one worker gets each message |
 | SNS | publish once, copy to many |
 | EventBridge | route events by their content |
+
+### A worked example
+
+A test run finishes. SNS publishes "run finished" once. One SQS queue feeds the chat notifier and another the statistics service. If statistics is down, its queue keeps the messages and the notifier is not affected.
 
 ### Step by step
 
@@ -414,6 +442,10 @@ sequenceDiagram
 
 **How it works.** **CloudWatch** keeps logs, metrics and alarms. **CloudTrail** records who called which AWS API. **X-Ray** follows one request across services.
 
+### A worked example
+
+"Tests started timing out at 14:00." A CloudWatch graph shows database CPU rising at 13:58. CloudTrail shows a change to the database instance size at 13:57, made by a pipeline role. Three tools, three different questions.
+
 ### Step by step
 
 1. Emit logs with ids.
@@ -443,6 +475,17 @@ sequenceDiagram
 **What it is.** AWS resources described in files: CloudFormation, CDK or Terraform.
 
 **How it works.** The tool turns your files into API calls and keeps track of what it created, so it can change or remove it.
+
+### A worked example
+
+```ts
+new s3.Bucket(this, 'Reports', {
+  blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
+  lifecycleRules: [{ expiration: Duration.days(30) }],
+});
+```
+
+This CDK code states the safety and retention rules where a reviewer can see them.
 
 ### Step by step
 
@@ -480,6 +523,23 @@ const reports = new s3.Bucket(this, 'Reports', {
 **What it is.** A worked example that joins the pieces above.
 
 **How it works.** Read it as one story: a request arrives, a job is queued, a worker picks it up, results are stored, and someone is told.
+
+### A worked example
+
+```mermaid
+sequenceDiagram
+  participant CI
+  participant API
+  participant Q as SQS
+  participant W as Worker
+  participant S as S3
+  CI->>API: start run
+  API->>Q: one message per shard
+  W->>Q: take a shard
+  W->>S: upload results and traces
+  W->>Q: delete the message
+  API-->>CI: combined result
+```
 
 ### Step by step
 
@@ -538,6 +598,10 @@ Alternatives to mention: hosted runners (less work, less control), EKS (if the c
 
 **How it works.** Know what charges by time (running machines, NAT gateways), by request and by stored size. Tag resources with an owner, set budgets and alerts, and stop what is idle.
 
+### A worked example
+
+Forty runners at an illustrative $0.20 an hour, left on all month, cost `40 × 0.20 × 730 = $5,840`. Running them 8 hours on 22 workdays costs `40 × 0.20 × 176 = $1,408`. Check real prices before quoting them.
+
 ### Step by step
 
 1. Tag everything.
@@ -566,6 +630,10 @@ Tag by team and environment, set budgets and alerts, stop idle environments at n
 **What it is.** Words for how much failure you can accept.
 
 **How it works.** **RTO** is how long you may be down. **RPO** is how much data you may lose, measured in time. **Multi-AZ** survives the loss of a zone.
+
+### A worked example
+
+Backups every hour and a restore that takes two hours means: up to 1 hour of data lost (RPO) and at least 2 hours down (RTO). If the business can lose 5 minutes, hourly backups do not meet it, however reliable they are.
 
 ### Step by step
 
@@ -606,6 +674,10 @@ You can then say: "I've built keyless CI access to AWS with a least-privilege ro
 **What it is.** Honest wording for a skill you are still building.
 
 **How it works.** Say what you have done, what you have only studied, and how you would learn the rest.
+
+### A worked example
+
+> "I've used S3 and IAM roles in a pipeline. I've studied ECS but haven't operated it in production. For your shards I'd start with Fargate and measure image pull time, because I expect that to matter."
 
 ### Step by step
 

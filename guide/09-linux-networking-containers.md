@@ -60,6 +60,18 @@ npm test > results.log 2>&1   # send both outputs to a file
 echo $?                       # 0 means success, anything else is failure
 ```
 
+### A worked example
+
+A runner job dies without an error message:
+
+```bash
+echo $?            # 137 = 128 + 9: the process was killed
+dmesg | tail       # "Out of memory: Killed process ... chrome"
+free -h            # how much memory there is
+```
+
+The test did not fail. The machine ran out of memory, so fewer workers or a bigger runner is the fix.
+
 ### Step by step
 
 1. Find the process.
@@ -162,6 +174,10 @@ sequenceDiagram
 | connection timed out | a firewall or routing drops the packets |
 | certificate error | TLS |
 | 502 or 504 | a proxy could not get an answer from the app |
+
+### Picture it
+
+Phoning a company: look up the number (DNS), the line connects (TCP), you confirm who you are talking to and speak privately (TLS), then you ask your question (HTTP).
 
 ### Step by step
 
@@ -462,6 +478,20 @@ kubectl rollout undo deployment/app -n test
 
 **How it works.** A pull request opens, automation creates the services and test data, tests run, the environment is removed on close or after a time limit.
 
+### Picture it
+
+A rented rehearsal room: set up for you, used, cleared. No one else's chairs are in the way.
+
+### A worked example
+
+```mermaid
+flowchart LR
+  P["PR opened"]:::sys --> C["Create env pr-42"]:::sys --> S["Seed data"]:::sys --> T["Run tests"]:::key --> D["Delete on close<br/>or after 48 h"]:::good
+  classDef good fill:#d8f3dc,stroke:#2d6a4f,color:#111
+  classDef key fill:#fff3bf,stroke:#e67700,color:#111
+  classDef sys fill:#dbeafe,stroke:#1d4ed8,color:#111
+```
+
 ### Step by step
 
 1. A trigger requests an environment.
@@ -495,6 +525,22 @@ One short-lived environment per pull request, usually a namespace.
 **What it is.** Describing servers, networks and databases in files instead of clicking in a console.
 
 **How it works.** A tool compares the files with what exists and shows a **plan** of changes before applying them.
+
+### A worked example
+
+```hcl
+resource "aws_s3_bucket" "reports" {
+  bucket = "shop-test-reports"
+}
+```
+
+```text
+$ terraform plan
+  + aws_s3_bucket.reports   will be created
+Plan: 1 to add, 0 to change, 0 to destroy.
+```
+
+Read the last line every time. A surprising "destroy" is the warning.
 
 ### Step by step
 
